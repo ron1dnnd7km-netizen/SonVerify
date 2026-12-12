@@ -1,92 +1,87 @@
-var SMS_API_KEY = process.env.SMS_API_KEY || 'YOUR_API_KEY_HERE';
-var apiBase = 'https://sms-bus.com/api/control';
+// sms-provider.js — thin wrapper around the sms-bus.com REST API.
+//
+// index.js requires this module in three places:
+//   • /api/numbers/request  -> getCountryCode() / getServiceCode() / getNumber()
+//   • /api/numbers/:id (DELETE) -> cancel()
+//   • loadProviderMaps()     -> setMaps()
+//
+// It keeps the country/service maps that loadProviderMaps() populates from the
+// sms-bus list endpoints, and proxies getNumber/cancel to sms-bus. Returning a
+// consistent shape ({ success, requestId, phone } / { success, message }) keeps
+// the calling routes simple and avoids per-route fetch logic.
 
-// DYNAMIC MAPS (Will be filled automatically from SMS-Bus API)
-var dynamicServiceMap = {};
-var dynamicCountryMap = {};
+var SMS_API_TOKEN = process.env.SMS_API_KEY || 'd4a7951968ed4e59a647a0ac1d1af637';
+var SMS_API_BASE = 'https://sms-bus.com/api/control';
 
-var smsBus = {
-  // This function is called by server.js on startup
-  setMaps: function(serviceMap, countryMap) {
-    dynamicServiceMap = serviceMap;
-    dynamicCountryMap = countryMap;
-    console.log("[SMS-PROVIDER] Loaded " + Object.keys(dynamicServiceMap).length + " services and " + Object.keys(dynamicCountryMap).length + " countries from API.");
-  },
+// Maps populated by setMaps(). Defaults to empty; loadProviderMaps() fills them.
+var serviceCodeMap = {}; // { "tg": "1", "wa": "2", ... }  (sms-bus code -> numeric id)
+var countryCodeMap = {}; // { "us": "12", "gb": "16", ... } (ISO code -> numeric id)
 
-  getNumber: async function(service, country) {
-    try {
-      var url = apiBase + '/get/number?token=' + SMS_API_KEY + '&country_id=' + country + '&project_id=' + service;
-      
-      console.log("[SMS-PROVIDER] Calling: ", url);
+function setMaps(serviceMap, countryMap) {
+  if (serviceMap && typeof serviceMap === 'object') serviceCodeMap = serviceMap;
+  if (countryMap && typeof countryMap === 'object') countryCodeMap = countryMap;
+}
 
-      var response = await fetch(url);
-      var data = await response.json();
+function getCountryCode(isoCode) {
+  if (!isoCode) return null;
+  var key = String(isoCode).toLowerCase().trim();
+  return countryCodeMap[key] || null;
+}
 
-      if (data.code === 200 && data.data && data.data.request_id) {
-        console.log("[SUCCESS] Got number:", data.data.number);
-        return { success: true, requestId: String(data.data.request_id), phone: data.data.number };
-      }
-
-      var errorMsg = data.message || 'No numbers available. Try a different country.';
-      if (data.code === 50002) errorMsg = 'No numbers available for this country/service combination.';
-      if (data.code === 50201) errorMsg = 'Insufficient balance in your SMS provider account.';
-      if (data.code === 401) errorMsg = 'Invalid SMS API Key.';
-      
-      return { success: false, error: errorMsg };
-    } catch (err) { return { success: false, error: 'Connection failed: ' + err.message }; }
-  },
-
-  checkCode: async function(requestId) {
-    try {
-      var url = apiBase + '/get/sms?token=' + SMS_API_KEY + '&request_id=' + requestId;
-      var response = await fetch(url);
-      var data = await response.json();
-
-      if (data.code === 200 && data.data) {
-        return { success: true, code: data.data };
-      }
-      if (data.code === 50101) return { success: false, waiting: true };
-      if (data.code === 50102) return { success: false, waiting: false, error: 'Number expired' };
-      
-      return { success: false, waiting: true, error: data.message };
-    } catch (err) { return { success: false, waiting: true, error: err.message }; }
-  },
-
-  cancel: async function(requestId) {
-    try {
-      var url = apiBase + '/cancel?token=' + SMS_API_KEY + '&request_id=' + requestId;
-      var response = await fetch(url);
-      var data = await response.json();
-      return data.code === 200;
-    } catch (err) { return false; }
-  },
-
-  complete: async function(requestId) { return true; },
-
-  getServiceCode: function(serviceName, serviceId) {
-    if (serviceId && dynamicServiceMap[serviceId.toLowerCase()]) {
-      return dynamicServiceMap[serviceId.toLowerCase()];
-    }
-    
-    // NO FALLBACK. If the API provider doesn't have it, fail cleanly.
-    console.error("[SMS-PROVIDER] ERROR: Service '" + serviceId + "' is not supported by the API.");
-    return null; 
-  },
-
-  getCountryCode: function(country) {
-    if (!country) {
-      console.error("[SMS-PROVIDER] ERROR: No country was selected.");
-      return null;
-    }
-    
-    if (dynamicCountryMap[country.toLowerCase()]) {
-      return dynamicCountryMap[country.toLowerCase()];
-    }
-    
-    // NO FALLBACK. If the API provider doesn't have it, fail cleanly.
-    console.error("[SMS-PROVIDER] ERROR: Country '" + country + "' is not supported by the API.");
-    return null;
+function getServiceCode(serviceName, serviceId) {
+  // Prefer the explicit id if it already looks numeric; otherwise map by name/code.
+  if (serviceId && /^\d+$/.test(String(serviceId))) return String(serviceId);
+  if (serviceName) {
+    var key = String(serviceName).toLowerCase().trim();
+    if (serviceCodeMap[key]) return String(serviceCodeMap[key]);
   }
-};
+  if (serviceId) {
+    var key2 = String(serviceId).toLowerCase().trim();
+    if (serviceCodeMap[key2]) return String(serviceCodeMap[key2]);
+  }
+  return null;
+}
 
-module.exports = smsBus;
+// Buy a number from sms-bus. Returns { success, requestId, phone } on success.
+async function getNumber(projectId, countryId) {
+  try {
+    var url = SMS_API_BASE + '/get/number?token=' + encodeURIComponent(SMS_API_TOKEN) +
+      '&country_id=' + encodeURIComponent(String(countryId)) +
+      '&project_id=' + encodeURIComponent(String(projectId));
+    var response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    var data = await response.json();
+    if (!data || data.code !== 200) {
+      return { success: false, error: (data && (data.message || data.error)) || 'No number available' };
+    }
+    var payload = data.data || data;
+    var requestId = payload.request_id || payload.id || payload.activation_id || payload.order_id;
+    var phone = payload.number || payload.phone || payload.phone_number;
+    if (!requestId || !phone) {
+      return { success: false, error: 'Provider response missing id or phone' };
+    }
+    return { success: true, requestId: String(requestId), phone: String(phone) };
+  } catch (err) {
+    return { success: false, error: 'Could not reach SMS provider: ' + err.message };
+  }
+}
+
+// Cancel an activation (status=8 = cancel/refund on sms-bus). Best-effort.
+async function cancel(requestId) {
+  try {
+    var url = SMS_API_BASE + '/set/status?token=' + encodeURIComponent(SMS_API_TOKEN) +
+      '&request_id=' + encodeURIComponent(String(requestId)) + '&status=8';
+    var response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    var data = await response.json();
+    return { success: data && data.code === 200, message: data && data.message };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+module.exports = {
+  setMaps: setMaps,
+  getCountryCode: getCountryCode,
+  getServiceCode: getServiceCode,
+  getNumber: getNumber,
+  cancel: cancel
+};

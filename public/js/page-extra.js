@@ -11,6 +11,16 @@ var rentAreaCodeMap = {
 
 function getRentAreaCode(cc) { return rentAreaCodeMap[(cc || '').toLowerCase()] || null; }
 
+// Virtual Card & Gift Card services are not live yet. Any attempt to use them
+// surfaces this "Coming Soon" notice (reuses the existing popup helper).
+function cardsComingSoon(featureName) {
+  if (typeof window.showComingSoon === 'function') {
+    window.showComingSoon(featureName || 'This service');
+  } else if (typeof showToast === 'function') {
+    showToast((featureName || 'This service') + ' — Coming Soon', 'info');
+  }
+}
+
 // =======================================================================
 // ===== FALLBACK RENT DATA =====
 // =======================================================================
@@ -507,7 +517,11 @@ function renderRentPage(main) {
   rentUsingFallback = false;
   
   main.innerHTML =
-    '<div class="page-header"><div><h1 class="page-title"><i class="fas fa-calendar-alt" style="color:var(--accent);margin-right:10px;"></i>Rent Number</h1><p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">Get a dedicated number for extended use</p></div></div>' +
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-calendar-alt" style="color:var(--accent);font-size:18px;"></i>Rent Number</h1><p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Get a dedicated number for extended use</p></div></div>' +
     '<div style="display:flex;align-items:center;justify-content:center;padding:60px 20px;"><i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);margin-right:12px;"></i><span style="color:var(--text-muted);">Loading...</span></div>';
   
   loadRentPageData(main);
@@ -629,7 +643,11 @@ function renderRentPageContent(main, rentCountryOptions) {
   if (rentCountryOptions.length === 0) countryOptionsHTML = '<option value="">Loading...</option>';
 
   main.innerHTML =
-    '<div class="page-header"><div><h1 class="page-title"><i class="fas fa-calendar-alt" style="color:var(--accent);margin-right:10px;"></i>Rent Number</h1><p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">Get a dedicated number for extended use</p></div></div>' +
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-calendar-alt" style="color:var(--accent);font-size:18px;"></i>Rent Number</h1><p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Get a dedicated number for extended use</p></div></div>' +
     '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:24px;">' +
       '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;"><div style="width:40px;height:40px;border-radius:10px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;"><i class="fas fa-cog" style="color:var(--accent);"></i></div><div><h2 style="font-size:16px;font-weight:700;margin:0;">Rental Configuration</h2></div></div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">' +
@@ -906,7 +924,9 @@ window.fetchSmsForRental = async function(rentalId) {
   var rental = activeRentals.find(function(r) { return r.id === rentalId; });
   if (!rental) return;
   try {
-    var d = await fetch('/api/v2/rent/sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rentalId: rental.smsFetchId || rental.id, orderId: rental.id }) }).then(function(r) { return r.json(); });
+    var rentalArea = String(rental.countryCode || rental.areaCode || '').toUpperCase();
+    var rentalPhone = String(rental.phone || '').replace(/[^0-9]/g, '');
+    var d = await fetch('/api/v2/rent/sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rentalId: rental.smsFetchId || rental.id, orderId: rental.id, area_code: rentalArea, mobile_number: rentalPhone }) }).then(function(r) { return r.json(); });
     var hasNew = false;
     rental.sms = rental.sms || [];
     if (d.data) {
@@ -1011,8 +1031,20 @@ window.executeRenewRental = async function(rentalId) {
     if (typeof window.updateBalanceDisplay === 'function') window.updateBalanceDisplay(sb);
     if (sb < renewCost) { showInsufficientBalanceWarning(renewCost, sb); if (btn) { btn.innerHTML = '<i class="fas fa-redo"></i> Renew'; btn.disabled = false; } return; }
     var rental = activeRentals.find(function(r) { return r.id === rentalId; });
-    var cc = rental ? rental.countryCode : 'us';
-    var ad = await window.smsbusCreateRent(cc, selectedRenewMonths, ue);
+    var cc = rental ? (rental.countryCode || rental.areaCode || 'us') : 'us';
+    var areaCode = String(cc).toUpperCase();
+    var mobileNumber = rental ? String(rental.phone || '').replace(/[^0-9]/g, '') : '';
+    if (!mobileNumber) { throw new Error('Rental phone number is missing'); }
+    var renewResponse = await fetch('/api/v2/rent/renew', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ area_code: areaCode, mobile_number: mobileNumber, time: selectedRenewMonths })
+    });
+    var renewData = await renewResponse.json().catch(function() { return {}; });
+    var ad = renewData.data || renewData;
+    if (!renewResponse.ok || renewData.code === 401 || renewData.code >= 50000) {
+      throw new Error(renewData.message || renewData.error || 'Unable to renew rental');
+    }
     var newExpires = ad.expire_at || new Date(Date.now() + selectedRenewMonths * 30 * 24 * 3600000).toISOString();
     if (rental) { rental.expiresAt = newExpires; rental.durationMonths = (rental.durationMonths || 0) + selectedRenewMonths; rental.planName = rental.durationMonths + ' Month' + (rental.durationMonths > 1 ? 's' : ''); rental.cost = (rental.cost || 0) + renewCost; }
     await fetch('/api/rentals/renew', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ue, rentalId: rentalId, months: selectedRenewMonths, cost: renewCost, newExpiresAt: newExpires }) }).then(function(r) { return r.json(); }).then(function(d) { if (d.balance !== undefined && typeof window.updateBalanceDisplay === 'function') window.updateBalanceDisplay(d.balance); }).catch(function() {});
@@ -1037,7 +1069,12 @@ function renderCardsPage(main) {
   window._giftFormAmount = '';
 
   main.innerHTML =
-    '<div class="page-header"><div><h1 class="page-title"><i class="far fa-credit-card" style="color:var(--accent);margin-right:10px;"></i>My Cards</h1><p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">Manage your virtual and gift cards</p></div></div>' +
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="far fa-credit-card" style="color:var(--accent);font-size:18px;"></i>My Cards</h1><p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Manage your virtual and gift cards</p></div>' +
+    '</div>' +
     '<div style="display:flex;gap:4px;margin-bottom:24px;background:var(--bg-card);border-radius:12px;padding:4px;border:1px solid var(--border);">' +
       '<button id="tabVirtual" onclick="switchCardTab(\'virtual\')" style="flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:var(--accent);color:#fff;"><i class="fas fa-credit-card" style="margin-right:6px;"></i>Virtual Cards</button>' +
       '<button id="tabGift" onclick="switchCardTab(\'gift\')" style="flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:transparent;color:var(--text-secondary);"><i class="fas fa-gift" style="margin-right:6px;"></i>Gift Cards</button>' +
@@ -1047,6 +1084,8 @@ function renderCardsPage(main) {
 }
 
 window.switchCardTab = function(tab) {
+  // Gift Cards are not live yet — surface Coming Soon and stay on the Virtual tab.
+  if (tab === 'gift') { cardsComingSoon('Gift Cards'); return; }
   cardTabActive = tab;
   giftCardStep = 1;
   selectedGiftCard = null;
@@ -1138,20 +1177,11 @@ window.copyCardInfo = function(cardId) {
   navigator.clipboard.writeText(text).then(function() { showToast('Copied', 'success'); }).catch(function() { showToast('Failed', 'error'); });
 };
 
-window.showTopUpCardModal = function(cardId) { showToast('Top up coming soon', 'info'); };
+window.showTopUpCardModal = function(cardId) { cardsComingSoon('Card Top-Up'); };
 
 window.showNewCardModal = function() {
-  var modal = document.createElement('div');
-  modal.id = 'newCardModal';
-  modal.className = 'modal-overlay show';
-  modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
-  modal.innerHTML = '<div class="modal" style="width:360px;max-width:90vw;"><div class="modal-header"><h2 class="modal-title">Select Card Type</h2><button class="modal-close" onclick="document.getElementById(\'newCardModal\').remove()"><i class="fas fa-times"></i></button></div><div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">' +
-    virtualCardTypes.map(function(t) {
-      return '<div onclick="selectCardType(\'' + t.id + '\')" style="position:relative;padding:16px;background:var(--bg-primary);border:2px solid var(--border);border-radius:14px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor=\'var(--accent)\'" onmouseout="this.style.borderColor=\'var(--border)\'">' +
-        (t.badge ? '<span style="position:absolute;top:-6px;right:-6px;font-size:9px;padding:2px 8px;background:#f59e0b;color:#000;border-radius:8px;font-weight:700;">' + t.badge + '</span>' : '') +
-        '<div style="display:flex;align-items:center;gap:12px;"><div style="width:44px;height:28px;border-radius:6px;background:' + t.gradient + ';"></div><div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">' + t.name + '</div><div style="font-size:12px;color:var(--text-muted);">' + t.brand + '</div></div></div></div>';
-    }).join('') + '</div></div>';
-  document.body.appendChild(modal);
+  // Virtual card ordering is not live yet.
+  cardsComingSoon('Virtual Cards');
 };
 
 window.selectCardType = function(typeId) {
@@ -1235,6 +1265,9 @@ window.goBackToAmountStep = function() { cardCreationStep = 1; renderVirtualCard
 window.cancelCardCreation = function() { selectedCardForPurchase = null; cardCreationStep = 1; window._vcFormName = ''; window._vcFormAddress = ''; window._vcFormAmount = ''; renderVirtualCardsTab(document.getElementById('cardsContent')); };
 
 window.createVirtualCard = function() {
+  // Safety net: virtual card creation is disabled (Coming Soon).
+  cardsComingSoon('Virtual Cards');
+  return;
   var n = document.getElementById('vcCardName');
   var a = document.getElementById('vcCardAddress');
   var cn = n ? n.value.trim() : (window._vcFormName || '').trim();
@@ -1298,7 +1331,7 @@ function renderGiftCardsTab(container) {
     contentHTML =
       '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px;"><div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:48px;border-radius:12px;background:var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:22px;">' + (selCard ? selCard.icon : '💳') + '</div><div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">' + (selCard ? selCard.name : '') + '</div><div style="font-size:12px;color:var(--text-muted);">' + ci.flag + ' • ' + ci.symbol + (selCard ? selCard.min : '') + ' – ' + ci.symbol + (selCard ? selCard.max : '') + '</div></div></div></div>' +
       '<div style="margin-bottom:14px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Recipient Email <span style="color:var(--danger);">*</span></label><input type="email" id="giftRecipientEmail" placeholder="recipient@email.com" value="' + sEmail.replace(/"/g, '&quot;') + '" style="width:100%;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="window._giftFormEmail=this.value;updateGiftProceedBtn()"></div>' +
-      '<div style="margin-bottom:16px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Card Amount (' + ci.currency + ') <span style="color:var(--danger);">*</span></label><div style="position:relative;"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--text-muted);">' + ci.symbol + '</span><input type="number" id="giftCardAmount" min="' + (selCard ? selCard.min : 0) + '" max="' + (selCard ? selCard.max : 0) + '" placeholder="' + (selCard ? selCard.min : '') + '" value="' + sAmount + '" style="width:100%;padding:12px 14px 12px:30px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="window._giftFormAmount=this.value;updateGiftProceedBtn()"></div></div>';
+      '<div style="margin-bottom:16px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Card Amount (' + ci.currency + ') <span style="color:var(--danger);">*</span></label><div style="position:relative;"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--text-muted);">' + ci.symbol + '</span><input type="number" id="giftCardAmount" min="' + (selCard ? selCard.min : 0) + '" max="' + (selCard ? selCard.max : 0) + '" placeholder="' + (selCard ? selCard.min : '') + '" value="' + sAmount + '" style="width:100%;padding:12px 14px 12px 30px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="window._giftFormAmount=this.value;updateGiftProceedBtn()"></div></div>';
   }
 
   var btnHTML = '';
@@ -1327,6 +1360,9 @@ window.selectGiftCountry = function(code) { selectedGiftCountry = code; giftCard
 window.selectGiftCardType = function(id) { selectedGiftCard = giftCardTypes[selectedGiftCountry].find(function(c) { return c.id === id; }); giftCardStep = 3; window._giftFormEmail = ''; window._giftFormAmount = selectedGiftCard ? String(selectedGiftCard.min) : ''; renderGiftCardsTab(document.getElementById('cardsContent')); };
 
 window.purchaseGiftCard = function() {
+  // Safety net: gift card purchasing is disabled (Coming Soon).
+  cardsComingSoon('Gift Cards');
+  return;
   if (!selectedGiftCard) { showToast('Complete all steps', 'error'); return; }
   var eEl = document.getElementById('giftRecipientEmail');
   var aEl = document.getElementById('giftCardAmount');
@@ -1392,5 +1428,203 @@ window.renderRentPage = renderRentPage;
 window.renderCardsPage = renderCardsPage;
 window.renderSharedCardPage = renderSharedCardPage;
 window.loadHistory = function() { return typeof loadUnifiedHistory === 'function' ? loadUnifiedHistory() : Promise.resolve(); };
+
+// =======================================================================
+// ===== eSIM NUMBERS PAGE =====
+// =======================================================================
+var esimAccounts = [];
+var esimLoading = false;
+var esimCountry = 'us';
+
+var esimPlans = [
+  { id: 'esim-1gb-7d', name: 'eSIM Data 1GB / 7 Days', price: 4.50, data: '1 GB', duration: '7 days' },
+  { id: 'esim-5gb-30d', name: 'eSIM Data 5GB / 30 Days', price: 14.00, data: '5 GB', duration: '30 days' },
+  { id: 'esim-10gb-30d', name: 'eSIM Data 10GB / 30 Days', price: 24.00, data: '10 GB', duration: '30 days' },
+  { id: 'esim-unlimited-30d', name: 'eSIM Unlimited / 30 Days', price: 39.00, data: 'Unlimited', duration: '30 days' }
+];
+
+function renderEsimPage(main) {
+  main.innerHTML =
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-sim-card" style="color:var(--accent);font-size:18px;"></i>eSIM Numbers</h1>' +
+    '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Instant data eSIMs for travel — activate in minutes, no physical SIM required.</p></div></div>' +
+    '<div id="esimContent" style="display:flex;flex-direction:column;gap:20px;">' +
+      '<div style="text-align:center;padding:40px 20px;"><i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);"></i><div style="margin-top:12px;color:var(--text-muted);">Loading your eSIMs...</div></div>' +
+    '</div>';
+  window.loadEsimPageData();
+}
+
+window.loadEsimPageData = function() {
+  var content = document.getElementById('esimContent');
+  var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (!email || !content) { if (content) renderEsimPlans(content); return; }
+
+  fetch('/api/esim/' + encodeURIComponent(email))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      esimAccounts = Array.isArray(data) ? data : (data && data.accounts ? data.accounts : []);
+      renderEsimPlans(content);
+    })
+    .catch(function() { renderEsimPlans(content); });
+};
+
+function renderEsimPlans(container) {
+  var plansHTML = '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;">' +
+    '<h2 style="font-size:16px;margin:0 0 16px;color:var(--text-primary);"><i class="fas fa-bolt" style="color:var(--accent);margin-right:8px;"></i>Available eSIM Plans</h2>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">' +
+    esimPlans.map(function(p) {
+      return '<div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--bg-primary);">' +
+        '<div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">' + p.name + '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;"><i class="fas fa-database" style="margin-right:4px;"></i>' + p.data + ' &nbsp; <i class="far fa-clock" style="margin-right:4px;"></i>' + p.duration + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<span style="font-size:18px;font-weight:800;color:var(--accent);">$' + p.price.toFixed(2) + '</span>' +
+          '<button onclick="window.purchaseEsim(\'' + p.id + '\')" style="padding:8px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Get eSIM</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') +
+    '</div></div>';
+
+  var activeHTML = '';
+  if (esimAccounts.length > 0) {
+    activeHTML = '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;">' +
+      '<h2 style="font-size:16px;margin:0 0 16px;color:var(--text-primary);"><i class="fas fa-check-circle" style="color:var(--accent);margin-right:8px;"></i>Your Active eSIMs (' + esimAccounts.length + ')</h2>' +
+      esimAccounts.map(function(a) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">' +
+          '<div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">' + (a.provider || 'eSIM') + (a.phone ? ' — ' + a.phone : '') + '</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Status: ' + (a.status || 'active') + (a.details ? ' · ' + a.details : '') + '</div></div>' +
+          '<button onclick="window.deleteEsim(' + a.id + ')" style="padding:6px 12px;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:8px;font-size:12px;cursor:pointer;">Remove</button>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  container.innerHTML = plansHTML + activeHTML;
+}
+
+window.purchaseEsim = function(planId) {
+  var plan = esimPlans.find(function(p) { return p.id === planId; });
+  var featureName = plan ? plan.name : 'This eSIM plan';
+  if (typeof window.showComingSoon === 'function') {
+    window.showComingSoon(featureName);
+  } else if (typeof showToast === 'function') {
+    showToast(featureName + ' — Coming Soon', 'info');
+  }
+};
+
+window.deleteEsim = function(id) {
+  if (!confirm('Remove this eSIM?')) return;
+  fetch('/api/esim/' + id, { method: 'DELETE' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { showToast(data.error, 'error'); return; }
+      showToast('eSIM removed', 'info');
+      window.loadEsimPageData();
+    })
+    .catch(function() { showToast('Error removing eSIM', 'error'); });
+};
+
+// =======================================================================
+// ===== iMESSAGE NUMBERS PAGE =====
+// =======================================================================
+var imessageAccounts = [];
+var imessageProviders = [
+  { id: 'im-apple-id', name: 'Apple ID iMessage', price: 8.00, desc: 'Dedicated Apple ID with iMessage activated' },
+  { id: 'im-us-number', name: 'US iMessage Number', price: 12.00, desc: 'US phone number with iMessage & FaceTime' },
+  { id: 'im-uk-number', name: 'UK iMessage Number', price: 15.00, desc: 'UK phone number with iMessage enabled' }
+];
+
+function renderImessagePage(main) {
+  main.innerHTML =
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fab fa-apple" style="color:var(--accent);font-size:18px;"></i>iMessage Numbers</h1>' +
+    '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Get a dedicated Apple ID or phone number with iMessage activated for verification.</p></div></div>' +
+    '<div id="imessageContent" style="display:flex;flex-direction:column;gap:20px;">' +
+      '<div style="text-align:center;padding:40px 20px;"><i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);"></i><div style="margin-top:12px;color:var(--text-muted);">Loading your iMessage accounts...</div></div>' +
+    '</div>';
+  window.loadImessagePageData();
+}
+
+window.loadImessagePageData = function() {
+  var content = document.getElementById('imessageContent');
+  var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (!email || !content) { if (content) renderImessageProviders(content); return; }
+
+  fetch('/api/imessage/' + encodeURIComponent(email))
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      imessageAccounts = Array.isArray(data) ? data : (data && data.accounts ? data.accounts : []);
+      renderImessageProviders(content);
+    })
+    .catch(function() { renderImessageProviders(content); });
+};
+
+function renderImessageProviders(container) {
+  var providersHTML = '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;">' +
+    '<h2 style="font-size:16px;margin:0 0 16px;color:var(--text-primary);"><i class="fas fa-shopping-bag" style="color:var(--accent);margin-right:8px;"></i>Available iMessage Accounts</h2>' +
+    '<div style="display:flex;flex-direction:column;gap:12px;">' +
+    imessageProviders.map(function(p) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-primary);">' +
+        '<div><div style="font-size:14px;font-weight:700;color:var(--text-primary);">' + p.name + '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' + p.desc + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:12px;">' +
+          '<span style="font-size:18px;font-weight:800;color:var(--accent);">$' + p.price.toFixed(2) + '</span>' +
+          '<button onclick="window.purchaseImessage(\'' + p.id + '\')" style="padding:8px 14px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Purchase</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') +
+    '</div></div>';
+
+  var activeHTML = '';
+  if (imessageAccounts.length > 0) {
+    activeHTML = '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;">' +
+      '<h2 style="font-size:16px;margin:0 0 16px;color:var(--text-primary);"><i class="fas fa-check-circle" style="color:var(--accent);margin-right:8px;"></i>Your iMessage Accounts (' + imessageAccounts.length + ')</h2>' +
+      imessageAccounts.map(function(a) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">' +
+          '<div><div style="font-size:14px;font-weight:600;color:var(--text-primary);">' + (a.provider || 'iMessage') + (a.email_address ? ' — ' + a.email_address : '') + '</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Status: ' + (a.status || 'active') + (a.details ? ' · ' + a.details : '') + '</div></div>' +
+          '<button onclick="window.deleteImessage(' + a.id + ')" style="padding:6px 12px;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:8px;font-size:12px;cursor:pointer;">Remove</button>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  container.innerHTML = providersHTML + activeHTML;
+}
+
+window.purchaseImessage = function(providerId) {
+  var provider = imessageProviders.find(function(p) { return p.id === providerId; });
+  var featureName = provider ? provider.name : 'This iMessage number';
+  if (typeof window.showComingSoon === 'function') {
+    window.showComingSoon(featureName);
+  } else if (typeof showToast === 'function') {
+    showToast(featureName + ' — Coming Soon', 'info');
+  }
+};
+
+window.deleteImessage = function(id) {
+  if (!confirm('Remove this iMessage account?')) return;
+  fetch('/api/imessage/' + id, { method: 'DELETE' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { showToast(data.error, 'error'); return; }
+      showToast('iMessage account removed', 'info');
+      window.loadImessagePageData();
+    })
+    .catch(function() { showToast('Error removing iMessage account', 'error'); });
+};
+
+// ===== eSIM / iMessage router exports =====
+window.renderEsimPage = renderEsimPage;
+window.renderImessagePage = renderImessagePage;
+// Alias so preLoadPageData('cards') can refresh card data before rendering.
+window.loadCardsPageData = function() { return (typeof window.loadUserCards === 'function') ? window.loadUserCards() : Promise.resolve(); };
+
+console.log('page-extra.js loaded: Rent, Cards, Share, eSIM & iMessage pages registered');
 
 console.log('page-extra.js loaded: Rent, Cards & Share pages registered');

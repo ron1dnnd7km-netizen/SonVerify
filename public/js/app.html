@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <div id="authPages"></div>
@@ -56,25 +56,28 @@
       <div class="nav-left">
         <!-- Mobile Logo - data-notranslate added -->
         <div class="nav-center-logo" style="display:none;" data-notranslate>
-       <img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="SonVerify" class="logo-img-mobile">
-        SonVerify <span>
-</div>
+          <img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify" class="logo-img-mobile">
+          Sonverify
+        </div>
         <!-- Desktop Logo - data-notranslate added -->
         <div class="logo" data-notranslate>
-       <img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="SonVerify" class="logo-img">
-       SonVerify <span>
-      </div>
-        <div class="nav-links">
-          <!-- AFTER (add data-i18n to each span) -->
-          <button class="nav-link" data-page="numbers"> <i class="fas fa-home"></i><span data-i18n="Home">Home</span> </button>
+          <img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify" class="logo-img">
+          Sonverify
+        </div>
+        <!-- Desktop nav pills (hidden on mobile; mobile uses hamburger + bottom nav) -->
+        <div class="nav-links top-nav-desktop-only">
+          <button class="nav-link active" data-page="numbers"> <i class="fas fa-home"></i><span data-i18n="Home">Home</span> </button>
           <button class="nav-link" data-page="rent"><i class="fas fa-calendar-alt"></i> <span data-i18n="Rent Number">Rent Number</span></button>
+          <button class="nav-link" data-page="cards"><i class="far fa-credit-card"></i> <span data-i18n="Virtual Card">Virtual Card</span></button>
+          <button class="nav-link" data-page="esim"><i class="fas fa-sim-card"></i> <span data-i18n="eSIM">eSIM</span></button>
+          <button class="nav-link" data-page="imessage"><i class="fab fa-apple"></i> <span data-i18n="iMessage">iMessage</span></button>
           <button class="nav-link" data-page="history">
           <i class="fas fa-history"></i>
           <span data-i18n="History">History</span>
           </button>
           <button class="nav-link" data-page="help">
-    <i class="fas fa-question-circle"></i>
-    <span data-i18n="Help">Help</span>
+            <i class="fas fa-question-circle"></i>
+            <span data-i18n="Help">Help</span>
           </button>
           <button class="nav-link" data-page="contacts">
           <i class="fas fa-envelope"></i>
@@ -83,12 +86,13 @@
         </div>
       </div>
       <div class="nav-right">
-        <div class="balance-badge" id="balanceBadge" style="cursor:pointer;" onclick="navigateTo('deposit')" role="button" tabindex="0">
+        <!-- Balance + language + user menu: desktop only (mobile reaches them via hamburger sidebar) -->
+        <div class="balance-badge top-nav-desktop-only" id="balanceBadge" style="cursor:pointer;" onclick="navigateTo('deposit')" role="button" tabindex="0">
           <i class="fas fa-wallet"></i>
           <span id="balanceAmount">$0.00</span>
         </div>
-        <button type="button" class="notification-btn"><i class="fas fa-bell"></i><span class="dot"></span></button>
-        <div class="language-menu">
+        <button type="button" class="notification-btn" id="notificationBtn" onclick="handleBellClick()" aria-label="View notifications" title="View notifications"><i class="fas fa-bell"></i><span class="notif-badge" id="notifBadge" style="display:none;">0</span></button>
+        <div class="language-menu top-nav-desktop-only">
           <button type="button" class="language-btn" id="desktopLangBtn">
             <span class="language-flag" id="desktopLangFlag">🇬🇧</span>
             <i class="fas fa-chevron-down" style="font-size:10px;margin-left:2px;"></i>
@@ -99,7 +103,7 @@
             <button type="button" onclick="changeLanguage('ru')"><span>🇷🇺</span> <span data-i18n="Russian">Русский</span></button>
           </div>
         </div>
-        <div class="user-menu">
+        <div class="user-menu top-nav-desktop-only">
           <div class="user-info">
             <div class="user-avatar" id="userAvatarDisplay">AS</div>
             <span class="user-email" id="userEmailDisplay">user@email.com</span>
@@ -117,13 +121,19 @@
       </div>
     </nav>
 
+    <!-- Urgent admin alert banner (shown to logged-in users when an active alert exists) -->
+    <div id="urgentAlertBanner" class="urgent-alert-banner" style="display:none;"></div>
+
     <div class="main-layout">
       <aside class="sidebar" id="sidebar">
         <div class="mobile-dropdown-content">
           <ul class="mobile-menu-list">
             <li class="menu-section-title" data-i18n="Menu">Menu</li>
-            <li><button type="button" class="menu-nav-btn" data-page="numbers" onclick="handleNav('numbers')"><i class="fas fa-home"></i> <span data-i18n="Home">Home</span></button></li>
+            <li><button type="button" class="menu-nav-btn active" data-page="numbers" onclick="handleNav('numbers')"><i class="fas fa-home"></i> <span data-i18n="Home">Home</span></button></li>
             <li><button class="menu-nav-btn" data-page="rent" onclick="handleNav('rent')"><i class="fas fa-calendar-alt"></i> Rent Number</button></li>
+            <li><button type="button" class="menu-nav-btn" data-page="cards" onclick="handleNav('cards')"><i class="far fa-credit-card"></i> <span data-i18n="Virtual Card">Virtual Card</span></button></li>
+            <li><button type="button" class="menu-nav-btn" data-page="esim" onclick="handleNav('esim')"><i class="fas fa-sim-card"></i> <span data-i18n="eSIM Numbers">eSIM Numbers</span></button></li>
+            <li><button type="button" class="menu-nav-btn" data-page="imessage" onclick="handleNav('imessage')"><i class="fab fa-apple"></i> <span data-i18n="iMessage Numbers">iMessage Numbers</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="deposit" onclick="handleNav('deposit')"><i class="fas fa-wallet"></i> <span data-i18n="Add Funds">Add Funds</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="history" onclick="handleNav('history')"><i class="fas fa-clock-rotate-left"></i> <span data-i18n="History">History</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="settings" onclick="handleNav('settings')"><i class="fas fa-gift"></i> <span data-i18n="Referral Program">Referral Program</span></button></li>
@@ -155,12 +165,6 @@
             <li><button type="button" onclick="handleDeleteAccount()" class="delete-btn"><i class="fas fa-trash-can"></i> <span data-i18n="Delete Account">Delete Account</span></button></li>
           </ul>
         </div>
-        <div class="search-box">
-          <div class="search-input-wrap">
-            <i class="fas fa-search"></i>
-            <input type="text" class="search-input" id="serviceSearch" data-i18n-placeholder="Search services..." placeholder="Search services...">
-          </div>
-        </div>
         <div class="sidebar-section">
           <div class="sidebar-title" data-i18n="Recommended">Recommended</div>
           <div id="recommendedList"></div>
@@ -181,6 +185,22 @@
       <main class="main-content" id="mainContent"></main>
     </div>
   </div>
+
+  <!-- ===== MOBILE BOTTOM NAVIGATION (visible after login) ===== -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none;">
+    <button type="button" class="bottom-nav-item active" data-page="numbers" onclick="goToPage('numbers')">
+      <i class="fas fa-house"></i><span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-page="deposit" onclick="goToPage('deposit')">
+      <i class="fas fa-wallet"></i><span>Wallet</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-page="history" onclick="goToPage('history')">
+      <i class="fas fa-right-left"></i><span>Transactions</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-page="settings" onclick="goToPage('settings')">
+      <i class="fas fa-gear"></i><span>Settings</span>
+    </button>
+  </nav>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -216,12 +236,13 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/data.js"></script>
-  <script src="js/sidebar.js?v=6"></script>
-  <script src="js/modal.js"></script>
-  <script src="js/page-extra.js?v=6"></script>
-  <script src="js/pages.js?v=6"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/app.js?v=6"></script>
+  <!-- Order matters: data.js defines global arrays first, then UI/side/modal, then pages, then auth, then app.js init -->
+  <script src="js/data.js?v=18"></script>
+  <script src="js/sidebar.js?v=10"></script>
+  <script src="js/modal.js?v=10"></script>
+  <script src="js/page-extra.js?v=11"></script>
+  <script src="js/pages.js?v=23"></script>
+  <script src="js/auth.js?v=11"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

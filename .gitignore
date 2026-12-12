@@ -1,4 +1,8 @@
 node_modules/
 .env
-smsvirtual.db
-smsvirtual.db-journal
+*.bak
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

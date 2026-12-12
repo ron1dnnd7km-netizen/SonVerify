@@ -1,21 +1,21 @@
 {
-  "name": "sms-virtual-code",
+  "name": "sonverify",
   "version": "1.0.0",
+  "description": "Sonverify — Virtual Phone Numbers & SMS Verification Service",
+  "main": "index.js",
   "scripts": {
-    "dev": "node server.js",
-    "start": "node server.js",
-    "test": "echo test"
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^12.9.0",
-    "cors": "^2.8.6",
-    "cryptomus": "^0.0.0",
-    "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "express-rate-limit": "^8.5.2",
-    "jsonwebtoken": "^9.0.3",
-    "pg": "^8.20.0",
-    "sqlite3": "^6.0.1"
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0"
   }
 }

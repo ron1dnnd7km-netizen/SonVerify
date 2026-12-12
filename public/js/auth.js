@@ -97,10 +97,23 @@ function checkSession() {
 }
 
 // ====== SHOW/HIDE FUNCTIONS ======
+// On the dashboard (/app) we show the login form INLINE in #authPages rather
+// than redirecting away to the marketing landing page. Redirecting away was
+// why visiting /app bounced the user to / and the dashboard never appeared.
+// Callers that explicitly want the marketing site can still navigate to '/'
+// directly (e.g. logout()).
 function showLanding() {
-  document.getElementById('authPages').style.display = 'block';
-  document.getElementById('appPages').style.display = 'none';
-  renderLanding();
+  var authPages = document.getElementById('authPages');
+  var appPages = document.getElementById('appPages');
+  if (authPages && appPages) {
+    // Show the inline auth view on the dashboard shell.
+    authPages.style.display = 'block';
+    appPages.style.display = 'none';
+    if (typeof renderLogin === 'function') renderLogin();
+    return;
+  }
+  // Fallback: if we're not on the dashboard shell, go to the marketing site.
+  window.location.replace('/');
 }
 
 function showLogin() {
@@ -122,19 +135,22 @@ function showForgotPassword() {
 }
 
 function showApp() {
+  window.currentUser = currentUser;
   document.getElementById('authPages').style.display = 'none';
   document.getElementById('appPages').style.display = 'block';
   document.getElementById('userEmailDisplay').textContent = currentUser.email;
   document.getElementById('userAvatarDisplay').textContent = currentUser.email.substring(0, 2).toUpperCase();
+  var bottomNav = document.getElementById('bottomNav');
+  if (bottomNav) bottomNav.style.display = 'flex';
   renderSidebar();
 }
 
 function logout() {
   currentUser = null;
+  window.currentUser = null;
   localStorage.removeItem('smsvc_user');
   sessionStorage.removeItem('smsvc_user');
-  if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
-  showLanding();
+  window.location.replace('/');
 }
 
 // ====== API CALLS ======
@@ -177,7 +193,7 @@ function renderLanding() {
         <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
           <i class="fas fa-comment-dots"></i>
         </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">SonVerify <span style="color:var(--accent);"></span></span>
+        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
       </div>
       <div style="display:flex;gap:8px;flex-shrink:0;">
         <button class="btn btn-secondary" onclick="showLogin()" style="padding:8px 14px;font-size:13px;">Log In</button>
@@ -264,7 +280,7 @@ function renderLanding() {
 
     <!-- FOOTER -->
     <footer style="padding:40px clamp(16px, 5vw, 40px);text-align:center;border-top:1px solid var(--border);margin-top:40px;">
-      <p style="font-size:13px;color:var(--text-muted);">SonVerify &copy; 2025. All rights reserved.</p>
+      <p style="font-size:13px;color:var(--text-muted);">Sonverify &copy; 2025. All rights reserved.</p>
     </footer>
   `;
 }
@@ -277,7 +293,7 @@ function renderLogin() {
         <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
           <i class="fas fa-comment-dots"></i>
         </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">SonVerify <span style="color:var(--accent);"></span></span>
+        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
       </div>
       <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Don't have an account? <a href="#" onclick="event.preventDefault();showSignup()" style="color:var(--accent);font-weight:600;text-decoration:none;">Sign up</a></div>
     </nav>
@@ -329,7 +345,7 @@ function renderSignup() {
         <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
           <i class="fas fa-comment-dots"></i>
         </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">SonVerify <span style="color:var(--accent);"></span></span>
+        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
       </div>
       <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Already have an account? <a href="#" onclick="event.preventDefault();showLogin()" style="color:var(--accent);font-weight:600;text-decoration:none;">Log in</a></div>
     </nav>
@@ -388,7 +404,7 @@ function renderForgotPassword() {
         <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
           <i class="fas fa-comment-dots"></i>
         </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">SonVerify <span style="color:var(--accent);"></span></span>
+        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
       </div>
       <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Remember your password? <a href="#" onclick="event.preventDefault();showLogin()" style="color:var(--accent);font-weight:600;text-decoration:none;">Log in</a></div>
     </nav>

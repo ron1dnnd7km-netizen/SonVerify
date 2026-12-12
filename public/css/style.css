@@ -293,16 +293,25 @@ body::before {
 }
 
 .notification-btn {
-  position: relative; width: 36px; height: 36px;
-  border-radius: 8px; background: none; border: 1px solid var(--border);
-  color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
-  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  position: relative; width: 40px; height: 40px;
+  border-radius: 50%; background: none; border: none;
+  color: var(--text-primary); cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
 }
-.notification-btn:hover { color: var(--text-primary); border-color: var(--text-muted); background: rgba(0,0,0,0.04); }
-.notification-btn .dot {
-  position: absolute; top: 6px; right: 6px;
-  width: 7px; height: 7px; background: var(--danger);
-  border-radius: 50%; border: 2px solid #fff;
+.notification-btn:hover { color: var(--accent); background: rgba(12,196,123,0.08); }
+.notification-btn .notif-badge {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  background: #e74c3c; color: #fff;
+  border-radius: 9px; border: 2px solid var(--bg-card);
+  font-size: 10px; font-weight: 700; line-height: 13px;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+}
+/* Desktop-only items in the top bar (hidden on mobile — reachable via hamburger) */
+.top-nav-desktop-only { display: flex; align-items: center; gap: 20px; }
+@media (max-width: 799px) {
+  .top-nav-desktop-only { display: none !important; }
 }
 
 /* ===== UTILITIES & ACTIONS ===== */
@@ -959,8 +968,11 @@ div[style*="repeat(auto-fit,minmax(150px"] > div > div:last-child {
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    padding: 0 12px;
-    height: 55px;
+    padding: 0 16px;
+    height: 56px;
+    background: var(--bg-card);
+    border-bottom: none;
+    box-shadow: none;
   }
 
   .nav-left {
@@ -984,15 +996,19 @@ div[style*="repeat(auto-fit,minmax(150px"] > div > div:last-child {
   }
 
   .nav-links,
-  .notification-btn,
   .language-menu,
-  .user-menu {
+  .user-menu,
+  .balance-badge {
     display: none !important;
   }
 
+  /* Keep the notification bell visible on mobile (red badge + bell). */
+  .notification-btn { display: flex !important; }
+
   .logo {
-    font-size: 15px;
-    gap: 6px;
+    font-size: 19px;
+    font-weight: 800;
+    gap: 10px;
   }
 
   .logo-icon {
@@ -1834,7 +1850,7 @@ div[style*="repeat(auto-fit,minmax(150px"] > div > div:last-child {
 
 .card-transaction-icon {
   width: 42px;
-  height: 42px;
+  height:  42px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -1902,8 +1918,6 @@ div[style*="repeat(auto-fit,minmax(150px"] > div > div:last-child {
 }
 
 
-
- 
 
 /* Card Status */
 .card-status {
@@ -2173,5 +2187,89 @@ link[rel="icon"] {
 /* Apple touch icon styling */
 link[rel="apple-touch-icon"] {
   border-radius: 20%;
+}
+
+/* ===== MOBILE BOTTOM NAVIGATION ===== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  padding: 8px 5px calc(8px + env(safe-area-inset-bottom));
+  z-index: 50;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+}
+.bottom-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 0;
+  position: relative;
+  transition: color 0.2s;
+}
+.bottom-nav-item i {
+  font-size: 20px;
+}
+.bottom-nav-item.active {
+  color: var(--accent);
+}
+.bottom-nav-item.active::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+/* On wider screens, center the bar like a floating pill */
+@media (min-width: 800px) {
+  .bottom-nav {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 22px 22px 0 0;
+  }
+}
+/* Give the page content room so the bar never overlaps the bottom */
+@media (max-width: 799px) {
+  .main-content {
+    padding-bottom: 84px;
+  }
+}
+
+/* "Coming Soon" popup entrance animation */
+@keyframes csPop {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ===== URGENT ADMIN ALERT BANNER (shown to logged-in users) ===== */
+/* Normal document flow: sits between the top-nav and the main layout so it
+   pushes page content down instead of overlapping it. */
+.urgent-alert-banner {
+  position: relative;
+  z-index: 90;
+  animation: slideDownAlert 0.25s ease-out;
+}
+@keyframes slideDownAlert {
+  from { transform: translateY(-8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 

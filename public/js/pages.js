@@ -1,23 +1,10 @@
 // This must be BEFORE renderMainContent because renderMainContent uses 'render' + 'Page' pattern
-
-// ===== RENT PAGE - TOP LEVEL FUNCTION (ADD TO TOP OF page.js, before renderMainContent) =====
-function renderRentPage(main) {
-  // Check if page-extra.js has the real function
-  if (typeof window.renderRentPage === 'function') {
-    return window.renderRentPageContent(main);
-  }
-  
-  // Otherwise, show loading state and try again shortly after
-  console.log('⚠️ renderRentPage not found in global scope, trying to load page-extra.js...');
-  
-  setTimeout(function() {
-    if (typeof window.renderRentPage === 'function') {
-      window.renderRentPageContent(main);
-    } else {
-      console.warn('⚠️ page-extra.js still not loaded after delay');
-    }
-  }, 300);
-}
+//
+// NOTE: The real renderRentPage is defined further down in this file (search for
+// "function renderRentPage(main)" below). An earlier copy-paste duplicate used to
+// live here and called window.renderRentPageContent (which does not exist),
+// causing an infinite-recursion / ReferenceError. That duplicate has been removed.
+// page-extra.js supplies renderRentPageContent / loadRentPageData.
 
 // ===== FORCE BALANCE FIX - MUST BE FIRST LINE =====
 (function() {
@@ -358,37 +345,64 @@ window.showToast = function(message, type) {
   }, 3000);
 };
 
-// ===== FIX: GRACE PERIOD TRACKER (5 minutes minimum for received codes) =====
-// ===== GRACE PERIOD - 5 minutes for received codes =====
+// ===== FIX: GRACE PERIOD - 5 minute received-code removal =====
 window.gracePeriodTimers = window.gracePeriodTimers || {};
-var GRACE_PERIOD_MS = 300000; // 5 minutes (300,000 ms)
+var GRACE_PERIOD_MS = 300000;
 
 window.startGracePeriod = function(numberId) {
+  if (!numberId) return;
+  numberId = String(numberId);
   if (window.gracePeriodTimers[numberId]) return;
-  
-  console.log('✅ Grace period STARTED for', numberId, '- will stay visible for 5 minutes');
-  
-  window.gracePeriodTimers[numberId] = setTimeout(function() {
+
+  var storageKey = 'smsvc_grace_' + numberId;
+  var storedUntil = parseInt(localStorage.getItem(storageKey) || '0', 10);
+  var graceUntil = storedUntil > Date.now() ? storedUntil : (Date.now() + GRACE_PERIOD_MS);
+  if (!storedUntil || storedUntil <= Date.now()) localStorage.setItem(storageKey, String(graceUntil));
+
+  var remaining = Math.max(0, graceUntil - Date.now());
+  console.log('Grace period STARTED for', numberId, '- visible for', Math.ceil(remaining / 1000), 'seconds');
+
+  var finish = function() {
     delete window.gracePeriodTimers[numberId];
-    
-    console.log('✅ Grace period ENDED for', numberId, '- removing now');
-    // Remove from active numbers array
-    window.activeNumbers = window.activeNumbers.filter(function(n) { return n.id !== numberId; });
-    
-    // Refresh silently
-    if (window.currentPage === 'numbers' && typeof renderMainContent === 'function') {
-      renderMainContent();
+    localStorage.removeItem(storageKey);
+    if (typeof window.addPersistedExpiredId === 'function') window.addPersistedExpiredId(numberId);
+
+    window.activeNumbers = (window.activeNumbers || []).filter(function(n) {
+      var ids = [n.id, n.provider_request_id].map(function(v) { return v == null ? '' : String(v); });
+      return ids.indexOf(numberId) === -1;
+    });
+    if (window._numbersCache) {
+      window._numbersCache.data = (window._numbersCache.data || []).filter(function(n) {
+        var ids = [n.id, n.provider_request_id].map(function(v) { return v == null ? '' : String(v); });
+        return ids.indexOf(numberId) === -1;
+      });
     }
-  }, GRACE_PERIOD_MS);
+
+    // Mark the server number expired/completed. The server sees existing code
+    // and does not refund, then excludes it from active-number responses.
+    fetch('/api/numbers/' + encodeURIComponent(numberId) + '/expire', { method: 'POST' })
+      .catch(function() {});
+
+    if (window.currentPage === 'numbers' && typeof renderMainContent === 'function') renderMainContent();
+  };
+
+  if (remaining <= 0) {
+    finish();
+  } else {
+    window.gracePeriodTimers[numberId] = setTimeout(finish, remaining);
+  }
 };
 
 window.clearGracePeriod = function(numberId) {
+  numberId = String(numberId || '');
   if (window.gracePeriodTimers[numberId]) {
     clearTimeout(window.gracePeriodTimers[numberId]);
     delete window.gracePeriodTimers[numberId];
-    console.log('✅ Grace period CLEARED for', numberId);
   }
+  localStorage.removeItem('smsvc_grace_' + numberId);
 };
+
+
 
 // ===== FIX: CANADIAN AREA CODE DETECTION FOR FLAG =====
 var CANADIAN_AREA_CODES = ['204','226','236','249','250','263','289','306','343','354','365','367','368','382','387','403','416','418','431','437','438','450','474','506','514','519','548','579','581','584','587','600','604','613','639','647','672','683','705','709','742','753','778','780','782','807','819','825','867','873','879','902','905'];
@@ -684,8 +698,8 @@ function getServiceIconData(serviceName, serviceId, existingIcon) {
     'line': 'https://upload.wikimedia.org/wikipedia/commons/3/3e/LINE_logo.svg',
     'vk': 'https://upload.wikimedia.org/wikipedia/commons/f/f7/VKontakte_logo.svg',
     'tinder': 'https://upload.wikimedia.org/wikipedia/commons/c/cb/Tinder_logo.svg',
-    'bumble': 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Bumble_logo.svg',
-    'hinge': 'https://upload.wikimedia.org/wikipedia/commons/5/5f/Hinge_logo.svg',
+    'bumble': 'https://upload.wikimedia.org/wikipedia/commons/8/8e/Bumble_Logo_2024.svg',
+    'hinge': 'https://upload.wikimedia.org/wikipedia/commons/8/87/Hinge_logo.svg',
     'yandex': 'https://upload.wikimedia.org/wikipedia/commons/5/51/Yandex_logo.svg',
     'baidu': 'https://upload.wikimedia.org/wikipedia/commons/9/91/Baidu_logo.svg',
     'shopee': 'https://upload.wikimedia.org/wikipedia/commons/8/8e/Shopee_logo.svg',
@@ -811,6 +825,36 @@ function getServiceIconData(serviceName, serviceId, existingIcon) {
   return { html: '<i class="fas fa-mobile-alt"></i>', color: 'var(--text-secondary)', bg: 'rgba(0,0,0,0.05)' };
 }
 
+// ===== ACTIVE NUMBER CARD =====
+function renderActiveNumberCard(n) {
+  var phone = n.phone || n.number || '';
+  var code = n.code || '';
+  var serviceName = n.service_name || n.serviceName || n.service_id || 'SMS Verification';
+  var status = n.status === 'received' ? 'Code received' : 'Waiting for SMS';
+  var createdAt = n.created_at ? new Date(String(n.created_at).replace(' ', 'T')) : null;
+  var totalTime = parseInt(n.total_time || n.totalTime || 300, 10);
+  var elapsed = createdAt && !isNaN(createdAt.getTime()) ? Math.floor((Date.now() - createdAt.getTime()) / 1000) : 0;
+  var timeLeft = Math.max(0, totalTime - elapsed);
+  var minutes = Math.floor(timeLeft / 60);
+  var seconds = timeLeft % 60;
+  var ico = getServiceIconData(serviceName, n.service_id || n.serviceId, n.service_icon || n.serviceIcon);
+
+  return '<div class="active-number-card" style="background:var(--bg-primary);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">' +
+    '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+      '<div style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;background:' + ico.bg + ';color:' + ico.color + ';">' + ico.html + '</div>' +
+      '<div style="min-width:0;"><div style="font-size:13px;font-weight:700;margin-bottom:4px;">' + serviceName + '</div>' +
+      '<div style="font-family:JetBrains Mono,monospace;font-size:16px;font-weight:800;letter-spacing:1px;">' + (phone || 'Assigning number...') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);margin-top:5px;">' + status + (code ? ' • Code: <strong style="color:var(--accent);font-size:14px;">' + code + '</strong>' : '') + '</div></div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-left:auto;">' +
+      (phone ? '<button type="button" onclick="copyNumber(' + JSON.stringify(phone).replace(/'/g, '\\u0027') + ')" style="border:1px solid var(--border);background:var(--bg-card);border-radius:9px;padding:8px 10px;cursor:pointer;"><i class="fas fa-copy"></i></button>' : '') +
+      '<span style="font-size:12px;font-weight:700;color:' + (code ? 'var(--accent)' : 'var(--text-muted)') + ';">' + (code ? 'Received' : minutes + ':' + (seconds < 10 ? '0' : '') + seconds) + '</span>' +
+      '<button type="button" onclick="cancelNumber(' + JSON.stringify(n.id) + ')" style="border:1px solid #ef4444;color:#ef4444;background:transparent;border-radius:9px;padding:8px 10px;cursor:pointer;"><i class="fas fa-times"></i></button>' +
+    '</div>' +
+  '</div>';
+}
+window.renderActiveNumberCard = renderActiveNumberCard;
+
 // ===== FIX: renderNumbersPage - Show WAITING and RECEIVED numbers =====
 function renderNumbersPage(main) {
   var now = Date.now();
@@ -821,12 +865,12 @@ function renderNumbersPage(main) {
     if (n._expiredHandled) return false;
     
     // Skip explicitly expired status
-    if (n.status === 'expired') return false;
+    if (n.status === 'expired' || n.status === 'cancelled') return false;
     
     // Skip if in the handled set
     var phone = (n.phone || '').replace(/[^\d]/g, '');
     var lockKey = phone || n.id;
-    if (lockKey && window._expiredHandledIds && window._expiredHandledIds.has(lockKey)) {
+    if (n.status !== 'received' && lockKey && window._expiredHandledIds && window._expiredHandledIds.has(lockKey)) {
       return false;
     }
     
@@ -868,14 +912,7 @@ function renderNumbersPage(main) {
     ? visibleNumbers.map(renderActiveNumberCard).join('')
     : '<div style="padding:22px;border:1px dashed var(--border);border-radius:14px;color:var(--text-secondary);font-size:14px;">No active numbers yet. Buy one from below.</div>';
 
-  var mobileSearchHTML = '<div class="mobile-search-wrapper" style="margin-bottom:20px;">' +
-    '<div style="position:relative;">' +
-      '<i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>' +
-      '<input type="text" id="mobileServiceSearch" placeholder="Search services..." style="width:100%;padding:12px 14px 12px 40px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;transition:all 0.2s;" onfocus="this.style.borderColor=\'var(--accent)\';this.style.boxShadow=\'0 0 0 3px var(--accent-dim)\'" onblur="this.style.borderColor=\'var(--border)\';this.style.boxShadow=\'none\'" oninput="filterMobileServices(this.value)">' +
-    '</div>' +
-  '</div>';
-
-  var serviceGridHTML = '<div id="mobileServiceGridWrapper" style="margin-bottom:28px;">' +
+    var serviceGridHTML = '<div id="mobileServiceGridWrapper" style="margin-bottom:28px;">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
       '<h2 style="font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;">' +
         '<i class="fas fa-shopping-cart" style="color:var(--accent);font-size:16px;"></i> Get Virtual Number</h2>' +
@@ -929,11 +966,294 @@ function renderNumbersPage(main) {
       '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;"><strong>Bypass regional restrictions</strong> — Temporary numbers from different countries allow you to register on platforms without geographic barriers.</p>' +
     '</div>';
 
-  main.innerHTML = 
-    mobileSearchHTML + 
-    serviceGridHTML + 
-    activeSectionHTML + 
+  // ===== NEW WALLET-STYLE HOME =====
+  var bal = (typeof _balanceCache !== 'undefined' && _balanceCache.value) ? _balanceCache.value : 0;
+
+  // Wallet hero card (live balance, growth badge, View Wallet button -> deposit page)
+  var walletCardHTML =
+    '<section style="position:relative;overflow:hidden;background:linear-gradient(120deg,#c9fff0,#7bf2c5);color:#071d18;border-radius:27px;padding:30px;margin-bottom:28px;">' +
+      // Decorative rising chart squiggle (top-right)
+      '<svg width="170" height="90" viewBox="0 0 170 90" style="position:absolute;top:14px;right:10px;opacity:0.5;pointer-events:none;" fill="none">' +
+        '<path d="M5 75 Q 30 70 45 55 T 80 40 T 120 22 T 160 8" stroke="#008c50" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+        '<polyline points="150,14 160,8 156,20" stroke="#008c50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '</svg>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1;">' +
+        '<div>' +
+          '<div style="font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;">' +
+            '<i class="fas fa-wallet" style="color:#008c50;"></i> ' + t('USD Wallet') +
+            ' <i class="far fa-eye" id="homeWalletEye" onclick="window.toggleHomeBalance()" style="cursor:pointer;font-size:14px;color:#071d18;opacity:0.7;"></i>' +
+          '</div>' +
+          '<div id="homeWalletBalance" style="font-size:43px;font-weight:800;margin-top:12px;letter-spacing:-2px;">$' + bal.toFixed(2) + '</div>' +
+        '</div>' +
+        '<div style="background:#56e9b5;padding:10px 16px;border-radius:30px;font-weight:700;font-size:13px;color:#065f3e;align-self:flex-start;">↑ +12.5%</div>' +
+      '</div>' +
+      '<button onclick="goToPage(\'deposit\')" style="margin-top:25px;border:none;padding:14px 27px;border-radius:35px;background:#008c50;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;position:relative;z-index:1;">' +
+        t('View Wallet') + ' →</button>' +
+    '</section>';
+
+  // Quick Services heading + 6 service tiles (wired to real pages)
+  var servicesHeadingHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">' +
+      '<h2 style="font-size:22px;font-weight:800;">⚡ ' + t('Quick Services') + '</h2>' +
+      '<button onclick="goToPage(\'history\')" style="color:#008c50;font-weight:700;cursor:pointer;background:none;border:none;font-family:inherit;font-size:14px;">' + t('See All') + ' →</button>' +
+    '</div>';
+
+  var servicesGridHTML2 =
+    '<section style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:30px;">' +
+      '<div style="min-width:0;">' +
+        homeServiceTileAction('window.buyNumberFlow()', '#0cc47b', 'fas fa-arrow-up', t('Buy Number')) +
+      '</div>' +
+      homeServiceTile('rent', '#9333ea', 'fas fa-calendar-alt', t('Rent Number')) +
+      homeServiceTile('esim', '#1689ed', 'fas fa-sim-card', t('eSIM & iMessage Numbers')) +
+      homeServiceTile('settings', '#0cc47b', 'fas fa-arrow-down', t('Withdraw')) +
+      homeServiceTile('cards', '#f7a817', 'far fa-credit-card', t('Virtual Card')) +
+      homeServiceTile('deposit', '#0cc47b', 'fas fa-plus', t('Add Funds')) +
+    '</section>';
+
+  // Virtual Dollar Card promo banner
+  var promoHTML =
+    '<section style="background:linear-gradient(120deg,#d4fff1,#a1f5d7);color:#071d18;border-radius:25px;padding:28px;margin-bottom:30px;display:flex;justify-content:space-between;align-items:center;overflow:hidden;gap:15px;">' +
+      '<div>' +
+        '<h2 style="font-size:28px;margin-bottom:10px;line-height:1.2;font-weight:800;">' + t('Get a Virtual') + '<br>' + t('Dollar Card') + '</h2>' +
+        '<p style="font-size:14px;margin-bottom:18px;">' + t('Shop, pay and subscribe worldwide with ease.') + '</p>' +
+        '<button onclick="goToPage(\'cards\')" style="background:#008c50;color:#fff;border:none;padding:12px 23px;border-radius:30px;font-weight:700;cursor:pointer;font-family:inherit;">' +
+          t('Get Card') + ' →</button>' +
+      '</div>' +
+      '<div style="min-width:180px;max-width:240px;aspect-ratio:1.6;border-radius:16px;background:linear-gradient(145deg,#333,#050505);color:#f9c94c;padding:22px;transform:rotate(-9deg);box-shadow:0 15px 25px #008c5040;display:flex;flex-direction:column;justify-content:space-between;">' +
+        '<div style="width:35px;height:25px;background:linear-gradient(135deg,#ffe28a,#d99d18);border-radius:5px;"></div>' +
+        '<div style="font-size:22px;font-weight:800;text-align:right;">VISA</div>' +
+      '</div>' +
+    '</section>';
+
+  // Recent Activity removed from the home dashboard.
+  main.innerHTML =
+    walletCardHTML +
+    activeSectionHTML +
+    servicesHeadingHTML +
+    servicesGridHTML2 +
+    promoHTML +
     infoSectionsHTML;
+
+  // Refresh active numbers immediately on the Numbers page.
+  if (typeof loadNumbers === 'function') {
+    loadNumbers(true).catch(function() {});
+  }
+
+  // Refresh the hero balance once the latest balance resolves.
+  if (typeof loadBalance === 'function') {
+    loadBalance(true).then(function(v) {
+      var el = document.getElementById('homeWalletBalance');
+      if (el && typeof v === 'number') el.textContent = '$' + v.toFixed(2);
+    }).catch(function() {});
+  }
+}
+
+// Reusable page header WITH a back-to-home arrow. Renders the circular back
+// button used on the Get Virtual Number page, followed by a title (with optional
+// icon) and an optional subtitle. `title` may contain HTML (e.g. an icon <i>).
+// `subtitle` is optional. `target` is the page to go back to (default 'numbers').
+window.backHeader = function(title, subtitle, target) {
+  target = target || 'numbers';
+  var tTitle = (typeof t === 'function' && title) ? title : (title || '');
+  var tSub = (typeof t === 'function' && subtitle) ? subtitle : (subtitle || '');
+  return '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+    '<button onclick="goToPage(\'' + target + '\')" aria-label="' + (typeof t === 'function' ? t('Back') : 'Back') + '" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+      '<i class="fas fa-arrow-left"></i>' +
+    '</button>' +
+    '<div>' +
+      '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;">' + tTitle + '</h1>' +
+      (tSub ? '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">' + tSub + '</p>' : '') +
+    '</div>' +
+  '</div>';
+};
+
+// ===== Dedicated "Get Virtual Number" page (opened by the Buy Number tile) =====
+window.renderGetnumberPage = function(main) {
+
+  // Page header with a back-to-home affordance.
+  var headerHTML =
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="' + t('Back') + '" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div>' +
+        '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;">' +
+          '<i class="fas fa-shopping-cart" style="color:var(--accent);font-size:18px;"></i> ' + t('Get Virtual Number') +
+        '</h1>' +
+        '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">' + t('Pick a service below to receive your verification code.') + '</p>' +
+      '</div>' +
+    '</div>';
+
+  var searchHTML = '<div class="mobile-search-wrapper" style="margin-bottom:18px;">' +
+    '<div style="position:relative;">' +
+      '<i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>' +
+      '<input type="text" id="mobileServiceSearch" placeholder="Search services..." style="width:100%;padding:12px 14px 12px 40px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;" oninput="filterMobileServices(this.value)">' +
+    '</div>' +
+  '</div>';
+
+  // The service picker grid (reuses the shared dashboard list builder).
+  var gridHTML = '<div id="mobileServiceGridWrapper">' +
+    '<div id="mobileServiceGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;">' +
+      getDashboardServiceListHTML() +
+    '</div>' +
+  '</div>';
+
+  main.innerHTML = headerHTML + searchHTML + gridHTML;
+
+  // Keep the cached balance fresh in the background (the bar itself was removed).
+  if (typeof loadBalance === 'function') {
+    loadBalance(true).catch(function() {});
+  }
+}
+
+// Renders a single Home service tile (prototype-style circular icon + label).
+function homeServiceTile(page, color, iconClass, label) {
+  return homeServiceTileAction('goToPage(\'' + page + '\')', color, iconClass, label);
+}
+
+// Renders a Home service tile that runs a custom onclick action (not page nav).
+function homeServiceTileAction(action, color, iconClass, label) {
+  return '<button onclick="' + action + '" ' +
+    'style="width:100%;height:135px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:20px 10px;text-align:center;cursor:pointer;box-shadow:var(--shadow-sm);transition:.2s;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;" ' +
+    'onmouseover="this.style.transform=\'translateY(-5px)\';this.style.borderColor=\'' + color + '\'" ' +
+    'onmouseout="this.style.transform=\'translateY(0)\';this.style.borderColor=\'var(--border)\'">' +
+      '<span style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:23px;color:#fff;background:' + color + ';"><i class="' + iconClass + '"></i></span>' +
+      '<span style="font-size:12px;font-weight:700;line-height:1.3;color:var(--text-primary);">' + label + '</span>' +
+    '</button>';
+}
+
+// "Buy Number" Home tile: open the dedicated Get Virtual Number page.
+window.buyNumberFlow = function() {
+  goToPage('getnumber');
+};
+
+// Centered "Coming Soon" popup, reused by eSIM & iMessage service taps.
+window.showComingSoon = function(featureName) {
+  var name = featureName || 'This service';
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay show';
+  overlay.setAttribute('data-coming-soon', '1');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,22,0.55);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;';
+  overlay.innerHTML =
+    '<div style="background:var(--bg-card);border-radius:20px;max-width:360px;width:100%;padding:30px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);font-family:inherit;animation:csPop .2s ease;">' +
+      '<div style="width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,#12d98a,#008c50);display:grid;place-items:center;margin:0 auto 18px;color:#fff;font-size:30px;"><i class="fas fa-clock"></i></div>' +
+      '<h3 style="font-size:20px;font-weight:800;color:var(--text-primary);margin-bottom:6px;">' + t('Coming Soon') + '</h3>' +
+      '<div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:12px;">' + t(name) + '</div>' +
+      '<p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:22px;">' + t('This service is on the way. We\'re putting the finishing touches on it — please check back soon.') + '</p>' +
+      '<button type="button" class="cs-close" style="background:linear-gradient(135deg,#12d98a,#008c50);color:#fff;border:none;padding:12px 30px;border-radius:30px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;width:100%;">' + t('Got it') + '</button>' +
+    '</div>';
+  var close = function() { if (overlay.parentNode) overlay.remove(); };
+  overlay.querySelector('.cs-close').addEventListener('click', close);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); }
+  });
+  document.body.appendChild(overlay);
+};
+
+// Eye-icon toggle: hide/show the wallet balance on the Home hero card.
+window.toggleHomeBalance = function() {
+  var el = document.getElementById('homeWalletBalance');
+  var eye = document.getElementById('homeWalletEye');
+  if (!el) return;
+  if (el.dataset.hidden === '1') {
+    el.textContent = '$' + ((typeof _balanceCache !== 'undefined' && _balanceCache.value) ? _balanceCache.value : 0).toFixed(2);
+    el.dataset.hidden = '0';
+    if (eye) eye.className = 'far fa-eye';
+  } else {
+    el.dataset.real = el.textContent;
+    el.textContent = '••••';
+    el.dataset.hidden = '1';
+    if (eye) eye.className = 'far fa-eye-slash';
+  }
+};
+
+// Builds the Recent Activity list from real history (deposits, SMS, rent).
+function buildHomeRecentActivity(limit) {
+  var items = [];
+  var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+
+  // Deposits = money IN (+)
+  try {
+    var deps = window.depositHistoryData || [];
+    deps.forEach(function(d) {
+      if (d.status !== 'completed' && d.status !== 'success') return;
+      items.push({
+        title: t('Wallet Funded'),
+        sub: formatDateShort(d.created_at || d.date || d.createdAt),
+        amount: parseFloat(d.amount) || 0,
+        sign: '+',
+        ts: new Date(d.created_at || d.date || d.createdAt || 0).getTime() || 0
+      });
+    });
+  } catch (e) {}
+
+  // SMS number purchases = money OUT (-)
+  try {
+    var sms = (window.unifiedHistory && window.unifiedHistory.sms) ? window.unifiedHistory.sms : [];
+    sms.forEach(function(h) {
+      items.push({
+        title: t('Number Purchase') + (h.service_name ? ' · ' + h.service_name : ''),
+        sub: formatDateShort(h.created_at),
+        amount: h.refunded ? 0 : (parseFloat(h.cost) || 0),
+        sign: h.refunded ? '+' : '-',
+        ts: new Date(h.created_at || 0).getTime() || 0
+      });
+    });
+  } catch (e) {}
+
+  // Rent purchases = money OUT (-)
+  try {
+    var rent = (window.unifiedHistory && window.unifiedHistory.rent) ? window.unifiedHistory.rent : [];
+    rent.forEach(function(r) {
+      items.push({
+        title: t('Rent Number') + (r.plan_name ? ' · ' + r.plan_name : ''),
+        sub: formatDateShort(r.created_at),
+        amount: parseFloat(r.cost) || 0,
+        sign: '-',
+        ts: new Date(r.created_at || 0).getTime() || 0
+      });
+    });
+  } catch (e) {}
+
+  // Newest first, then take the requested number of rows.
+  items.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
+  items = items.slice(0, limit || 5);
+
+  if (items.length === 0) {
+    return '<div style="padding:22px;border:1px dashed var(--border);border-radius:14px;color:var(--text-secondary);font-size:14px;text-align:center;">' +
+      t('No recent activity yet') + '</div>';
+  }
+
+  return items.map(function(it) {
+    var isPositive = it.sign === '+' && it.amount > 0;
+    var amtColor = isPositive ? '#008c50' : '#e75a5a';
+    var iconBg = isPositive ? '#d8ffed' : '#ffe3e3';
+    var iconColor = isPositive ? '#009d5b' : '#e75a5a';
+    var iconChar = isPositive ? '↑' : '↓';
+    return '<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg-card);border:1px solid var(--border);border-radius:17px;padding:17px;box-shadow:var(--shadow-sm);">' +
+      '<div style="display:flex;align-items:center;gap:13px;">' +
+        '<div style="width:45px;height:45px;border-radius:50%;background:' + iconBg + ';color:' + iconColor + ';display:grid;place-items:center;font-size:22px;font-weight:800;">' + iconChar + '</div>' +
+        '<div><h3 style="font-size:14px;margin-bottom:5px;color:var(--text-primary);">' + it.title + '</h3>' +
+        '<p style="color:var(--text-muted);font-size:12px;">' + (it.sub || '') + '</p></div>' +
+      '</div>' +
+      '<div style="color:' + amtColor + ';font-weight:800;font-size:14px;">' + it.sign + '$' + it.amount.toFixed(2) + ' USD</div>' +
+    '</div>';
+  }).join('');
+}
+
+// Compact date formatter for activity rows.
+function formatDateShort(d) {
+  if (!d) return '';
+  var dt = new Date(d);
+  if (isNaN(dt.getTime())) {
+    dt = new Date(String(d).replace(' ', 'T') + 'Z');
+  }
+  if (isNaN(dt.getTime())) return String(d);
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var h = dt.getHours(); var m = dt.getMinutes(); var ampm = h >= 12 ? 'PM' : 'AM';
+  var hh = h % 12 || 12;
+  return months[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear() + ' • ' + hh + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
 }
 
 /* ===== MOBILE SEARCH FILTER ===== */
@@ -953,82 +1273,24 @@ window.filterMobileServices = function(query) {
   }
 };
 
-/* ===== Card for combined Number + Code display ===== */
-function renderActiveNumberCard(n) {
-  var totalTime = n.total_time || n.totalTime || 300;
-  var createdTimestamp = n.created_at;
-  
-  if (typeof createdTimestamp === 'string') {
-    createdTimestamp = new Date(createdTimestamp).getTime();
-    if (isNaN(createdTimestamp)) {
-      createdTimestamp = new Date(createdTimestamp.replace(' ', 'T') + 'Z').getTime();
+window.openDesktopServiceSearch = function(value) {
+  window.desktopServiceSearchValue = value || '';
+  if (typeof goToPage === 'function') goToPage('getnumber');
+};
+
+// Populate the search field after opening the Get Virtual Number page.
+var originalRenderGetnumberPage = window.renderGetnumberPage;
+window.renderGetnumberPage = function(main) {
+  originalRenderGetnumberPage(main);
+  if (window.desktopServiceSearchValue) {
+    var input = document.getElementById('mobileServiceSearch');
+    if (input) {
+      input.value = window.desktopServiceSearchValue;
+      if (typeof filterMobileServices === 'function') filterMobileServices(input.value);
+      input.focus();
     }
-  } else if (createdTimestamp instanceof Date) {
-    createdTimestamp = createdTimestamp.getTime();
-  } else if (typeof createdTimestamp === 'number') {
-    if (createdTimestamp < 10000000000) createdTimestamp *= 1000;
-  } else {
-    createdTimestamp = null;
   }
-  
-  var timeLeft;
-  if (createdTimestamp && !isNaN(createdTimestamp)) {
-    var elapsedSeconds = Math.floor((Date.now() - createdTimestamp) / 1000);
-    if (elapsedSeconds < 0) elapsedSeconds = 0;
-    timeLeft = totalTime - elapsedSeconds;
-  } else {
-    timeLeft = (n.time_left !== undefined && n.time_left !== null) ? n.time_left : (n.timeLeft || totalTime);
-  }
-  
-  if (timeLeft < 0) timeLeft = 0;
-  
-  var serviceName = n.service_name || (n.service ? n.service.name : 'Unknown');
-  var minutes = Math.floor(timeLeft / 60);
-  var seconds = timeLeft % 60;
-  var timerDisplay = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-  var existingIcon = n.service_icon || (n.service ? n.service.icon : '');
-  var ico = getServiceIconData(serviceName, n.service_id, existingIcon);
-  
-  var countryFlag = n.country_flag || getFlagFromPhone(n.phone, n.countryCode, n.country_code);
-  var phoneDisplay = (n.phone.charAt(0) !== '+' ? '+' : '') + n.phone;
-  var phoneCopy = phoneDisplay;
-  
-  var statusColors = { waiting: 'var(--warning)', received: 'var(--accent)', expired: 'var(--danger)' };
-  var statusLabels = { waiting: 'Waiting', received: 'Code Received', expired: 'Timeout' };
-  var statusColor = statusColors[n.status] || 'var(--text-muted)';
-  var statusLabel = statusLabels[n.status] || n.status;
-
-  var codeDisplay = '';
-  if (n.status === 'received' && n.code) {
-    codeDisplay = '<div style="font-family:JetBrains Mono,monospace;font-size:16px;font-weight:800;color:var(--accent);letter-spacing:3px;margin:0 8px;">' + n.code + '</div>';
-  }
-
-  var cancelBtn = (n.status === 'waiting')
-    ? '<button class="btn-sm cancel" onclick="cancelNumber(' + n.id + ')" style="padding:4px 8px;font-size:11px;background:var(--danger);color:white;border:none;border-radius:6px;cursor:pointer;"><i class="fas fa-times"></i></button>'
-    : '';
-
-  var timerHTML = '';
-  if (n.status === 'waiting') {
-    timerHTML = '<span style="font-family:JetBrains Mono,monospace;font-size:11px;font-weight:600;color:' + statusColor + ';min-width:35px;text-align:right;" id="timer-active-' + n.id + '" data-total-time="' + totalTime + '" data-created-at="' + (n.created_at || '') + '">' + timerDisplay + '</span>';
-  }
-
-  return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;' + (n.status === 'received' ? 'border-left:3px solid var(--accent);' : '') + '">' +
-    '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:150px;">' +
-      '<div style="font-size:18px;flex-shrink:0;">' + countryFlag + '</div>' +
-      '<div style="width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:' + ico.bg + ';color:' + ico.color + ';">' +
-        ico.html +
-      '</div>' +
-      '<div style="font-family:JetBrains Mono,monospace;font-size:13px;font-weight:700;word-break:break-all;">' + phoneDisplay + '</div>' +
-      '<button class="btn-sm copy" onclick="copyNumber(\'' + phoneCopy + '\')" style="padding:4px 6px;font-size:10px;flex-shrink:0;"><i class="fas fa-copy"></i></button>' +
-    '</div>' +
-    codeDisplay +
-    '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-      timerHTML +
-      '<span style="font-size:11px;font-weight:700;color:var(--accent);min-width:30px;text-align:right;">$' + n.cost.toFixed(2) + '</span>' +
-      cancelBtn +
-    '</div>' +
-  '</div>';
-}
+};
 
 // ===== FIX: handleExpiredNumber - Silent and robust duplicate prevention =====
 window._expiredHandledIds = window._expiredHandledIds || new Set();
@@ -1109,58 +1371,12 @@ window.loadDepositHistory = function() {
 
 // ===== SIMPLIFIED: Only update timer display, NO SMS checking (handled by polling) =====
 // ===== TIMER UPDATER - Two-pass to prevent modification during iteration =====
-async function checkExpiredNumbers() {
-  if (!window.activeNumbers || window.activeNumbers.length === 0) return;
-  
-  if (!window._expiredHandledIds) {
-    window._expiredHandledIds = new Set();
-  }
-  
-  // ✅ FIRST PASS: Collect expired numbers (don't modify array yet)
-  var expiredNumbers = [];
-  
-  window.activeNumbers.forEach(function(n) {
-    if (n.status !== 'waiting') return;
-    
-    // Check if already handled
-    if (n._expiredHandled) return;
-    
-    var normalizedPhone = (n.phone || '').replace(/[^\d]/g, '');
-    var lockKey = normalizedPhone || n.id;
-    if (lockKey && window._expiredHandledIds.has(lockKey)) return;
-    
-    // Find timer
-    var timerEl = document.getElementById('timer-active-' + n.id) ||
-                  document.getElementById('timer-wait-' + n.id) ||
-                  document.getElementById('timer-active-' + n.provider_request_id);
-    
-    if (!timerEl) return;
-    
-    // Read time
-    var timeStr = timerEl.textContent.trim();
-    var parts = timeStr.split(':');
-    var totalSeconds = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
-    
-    if (totalSeconds <= 0) {
-      timerEl.textContent = '00:00';
-      expiredNumbers.push(n); // Queue for handling
-      return;
-    }
-    
-    // Decrement
-    totalSeconds--;
-    var newTimeStr = String(Math.floor(totalSeconds / 60)).padStart(2, '0') + ':' + 
-                     String(totalSeconds % 60).padStart(2, '0');
-    timerEl.textContent = newTimeStr;
-  });
-  
-  // ✅ SECOND PASS: Handle expired numbers (after iteration is complete)
-  expiredNumbers.forEach(function(n) {
-    if (typeof window.handleExpiredNumber === 'function') {
-      window.handleExpiredNumber(n);
-    }
-  });
-}
+// NOTE: An older duplicate of checkExpiredNumbers used to live here. It used the
+// obsolete _expiredHandled flag and was silently overwritten by the newer version
+// further down (which uses window.isPersistedExpired). The duplicate has been
+// removed to avoid confusion and to prevent a hard SyntaxError under ES-module
+// loading. The persistent-expired helpers below are still used by the real
+// checkExpiredNumbers defined later in this file.
 
 // ====================================================================
 // ====== PERSISTENT EXPIRED TRACKING (Survives page refresh) ======
@@ -1206,10 +1422,25 @@ window.cleanupPersistedExpiredIds();
 // ====== FIXED loadNumbers - Don't re-process known expired ======
 // ====================================================================
 
-window.loadNumbers = function() {
+// Single canonical loadNumbers (the bare `loadNumbers` in app.js is overridden
+// here — there must be exactly ONE definition to avoid the page "jumping" caused
+// by two different implementations fighting over window.activeNumbers).
+// It is also diff-aware: it only calls renderMainContent() when the list of
+// active numbers actually changed, so the polling loop no longer rebuilds the
+// DOM on every tick (which was the visible "jumping").
+window.loadNumbers = function(forceRefresh) {
   var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (!email) return Promise.resolve();
-  
+
+  // Cache hit: short-circuit unless the caller forced a refresh.
+  var now = Date.now();
+  if (!forceRefresh && window._numbersCache && window._numbersCache.timestamp &&
+      (now - window._numbersCache.timestamp) < (window.CACHE_TTL || 30000)) {
+    window.activeNumbers = window._numbersCache.data || [];
+    if (typeof window._renderNumbersIfChanged === 'function') window._renderNumbersIfChanged();
+    return Promise.resolve();
+  }
+
   return fetch('/api/numbers/' + email)
     .then(function(r) { return r.json(); })
     .then(function(data) {
@@ -1228,8 +1459,13 @@ window.loadNumbers = function() {
           return false;
         }
         
-        // Skip received numbers (they have their own grace period logic)
+        // Received numbers stay visible only for the persisted 5-minute grace period.
         if (n.status === 'received' || n.status === 'success') {
+          var receivedId = n.id || n.provider_request_id;
+          if (receivedId && typeof window.startGracePeriod === 'function') window.startGracePeriod(receivedId);
+          var graceKey = 'smsvc_grace_' + String(receivedId);
+          var graceUntil = parseInt(localStorage.getItem(graceKey) || '0', 10);
+          if (graceUntil && graceUntil <= Date.now()) return false;
           return true;
         }
         
@@ -1267,6 +1503,12 @@ window.loadNumbers = function() {
         return true;
       });
       
+      // Update the shared cache so the next poll within CACHE_TTL short-circuits.
+      if (window._numbersCache) {
+        window._numbersCache.data = window.activeNumbers;
+        window._numbersCache.timestamp = now;
+      }
+
       // Process expired numbers
       numbersToExpire.forEach(function(item) {
         // Mark as handled FIRST
@@ -1294,8 +1536,10 @@ window.loadNumbers = function() {
         });
       });
       
-      // Re-render if on numbers page
-      if (window.currentPage === 'numbers' && typeof renderMainContent === 'function') {
+      // Re-render ONLY if the active list actually changed.
+      if (typeof window._renderNumbersIfChanged === 'function') {
+        window._renderNumbersIfChanged();
+      } else if (window.currentPage === 'numbers' && typeof renderMainContent === 'function') {
         renderMainContent();
       }
     })
@@ -1467,7 +1711,6 @@ async function checkExpiredNumbers() {
   });
 }
 
-
 /* ===== DYNAMIC SERVICE GRID ===== */
 function getDashboardServiceListHTML() {
   if (typeof services === 'undefined' || !services || services.length === 0) {
@@ -1482,7 +1725,7 @@ function getDashboardServiceListHTML() {
     var ico = getServiceIconData(name, id, s.icon);
     
     return '<div style="padding:16px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;text-align:center;box-shadow:var(--shadow-sm);cursor:pointer;transition:all 0.2s;" ' +
-      'onmouseover="this.style.boxShadow=\'var(--shadow-md)\';this.style.borderColor=\'var(--accent)\'" ' +
+      'onmouseover="this.style.boxShadow=\'var(--shadow-md)\';this.style.borderColor=\'' + ico.color + '\'" ' +
       'onmouseout="this.style.boxShadow=\'var(--shadow-sm)\';this.style.borderColor=\'var(--border)\'" ' +
       'onclick="openModalById(\'' + id + '\')">' +
       '<div style="width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:18px;background:' + ico.bg + ';color:' + ico.color + ';">' +
@@ -1495,11 +1738,17 @@ function getDashboardServiceListHTML() {
 
 // ===== UNIFIED HISTORY SYSTEM =====
 window.unifiedHistory = {
+  // UNIFIED-HISTORY-V2
   sms: [],
   rent: [],
+  deposit: [],
+  withdrawal: [],
+  card: [],
+  all: [],            // merged, normalized, sorted by date desc
   loading: false,
   loaded: false,
-  activeTab: 'sms'
+  activeTab: 'all',   // all | sms | rent | deposit | withdrawal | card
+  searchQuery: ''
 };
 
 function getHistoryCacheKey() {
@@ -1512,6 +1761,10 @@ function saveHistoryToCache() {
     var cache = {
       sms: window.unifiedHistory.sms.slice(0, 100),
       rent: window.unifiedHistory.rent.slice(0, 50),
+      deposit: window.unifiedHistory.deposit.slice(0, 100),
+      withdrawal: window.unifiedHistory.withdrawal.slice(0, 100),
+      card: window.unifiedHistory.card.slice(0, 50),
+      all: window.unifiedHistory.all.slice(0, 300),
       timestamp: Date.now()
     };
     localStorage.setItem(getHistoryCacheKey(), JSON.stringify(cache));
@@ -1525,136 +1778,225 @@ function loadHistoryFromCache() {
       var parsed = JSON.parse(raw);
       if (parsed.sms) window.unifiedHistory.sms = parsed.sms;
       if (parsed.rent) window.unifiedHistory.rent = parsed.rent;
+      if (parsed.deposit) window.unifiedHistory.deposit = parsed.deposit || [];
+      if (parsed.withdrawal) window.unifiedHistory.withdrawal = parsed.withdrawal || [];
+      if (parsed.card) window.unifiedHistory.card = parsed.card || [];
+      if (parsed.all) window.unifiedHistory.all = parsed.all;
       return true;
     }
   } catch (e) {}
   return false;
 }
 
+// Build the merged "all" array from the per-type arrays. Each item is normalized
+// to a common shape { type, id, description, amount, status, date }.
+function rebuildUnifiedAll() {
+  var all = [];
+  window.unifiedHistory.sms.forEach(function(h) {
+    all.push({
+      type: 'sms', id: 'sms-' + h.id, raw: h,
+      description: h.service_name || 'SMS Verification',
+      amount: parseFloat(h.cost) || 0,
+      status: h.status || 'expired',
+      date: h.created_at
+    });
+  });
+  window.unifiedHistory.rent.forEach(function(r) {
+    all.push({
+      type: 'rent', id: 'rent-' + r.id, raw: r,
+      description: (r.plan_name || 'Number Rental') + (r.phone ? ' ' + r.phone : ''),
+      amount: parseFloat(r.cost) || 0,
+      status: r.status || 'completed',
+      date: r.created_at
+    });
+  });
+  window.unifiedHistory.deposit.forEach(function(d) {
+    all.push({
+      type: 'deposit', id: 'dep-' + d.id, raw: d,
+      description: 'Deposit' + (d.method ? ' (' + d.method + ')' : '') + (d.reference ? ' #' + String(d.reference).slice(0, 8) : ''),
+      amount: parseFloat(d.amount) || 0,
+      status: d.status || 'pending',
+      date: d.created_at
+    });
+  });
+  window.unifiedHistory.withdrawal.forEach(function(w) {
+    all.push({
+      type: 'withdrawal', id: 'wd-' + w.id, raw: w,
+      description: 'Withdrawal' + (w.method ? ' (' + w.method + ')' : ''),
+      amount: parseFloat(w.amount) || 0,
+      status: w.status || 'pending',
+      date: w.date || w.created_at
+    });
+  });
+  window.unifiedHistory.card.forEach(function(c) {
+    all.push({
+      type: 'card', id: 'card-' + c.id, raw: c,
+      description: 'Virtual Card' + (c.card_name ? ' ' + c.card_name : '') + (c.card_number ? ' •' + String(c.card_number).slice(-4) : ''),
+      amount: parseFloat(c.balance) || 0,
+      status: c.status || 'active',
+      date: c.created_at
+    });
+  });
+  all.sort(function(a, b) {
+    var da = a.date ? new Date(String(a.date).replace(' ', 'T') + (String(a.date).indexOf('T') === -1 ? 'Z' : '')).getTime() : 0;
+    if (isNaN(da)) da = new Date(a.date).getTime() || 0;
+    var db = b.date ? new Date(String(b.date).replace(' ', 'T') + (String(b.date).indexOf('T') === -1 ? 'Z' : '')).getTime() : 0;
+    if (isNaN(db)) db = new Date(b.date).getTime() || 0;
+    return db - da;
+  });
+  window.unifiedHistory.all = all;
+}
+
 window.loadUnifiedHistory = async function() {
   if (window.unifiedHistory.loading) return;
   window.unifiedHistory.loading = true;
-  
+
   var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (!email) {
     window.unifiedHistory.loading = false;
     return;
   }
-  
-  var hadCacheData = window.unifiedHistory.sms.length > 0 || 
-                     window.unifiedHistory.rent.length > 0;
-  
+
   try {
     var results = await Promise.allSettled([
-      fetch('/api/history/' + email, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.ok ? r.json() : [])
-        .catch(() => []),
-      fetch('/api/rentals/' + email, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.ok ? r.json() : [])
-        .catch(() => [])
+      fetch('/api/history/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
+      fetch('/api/numbers/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
+      fetch('/api/rentals/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
+      fetch('/api/deposits/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
+      fetch('/api/user/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; }),
+      fetch('/api/cards/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; })
     ]);
-    
+
+    // --- SMS activations ---
     var smsData = results[0].status === 'fulfilled' ? results[0].value : [];
     if (Array.isArray(smsData)) {
       var phoneMap = new Map();
       smsData.forEach(function(h) {
         var phoneKey = (h.phone || '').replace(/[^\d+]/g, '');
         var existing = phoneMap.get(phoneKey);
-        
-        if (!existing || 
+        if (!existing ||
             (h.created_at && existing.created_at && new Date(h.created_at) > new Date(existing.created_at)) ||
             (h.code && !existing.code)) {
           phoneMap.set(phoneKey, h);
         }
       });
-      
       window.unifiedHistory.sms = Array.from(phoneMap.values()).map(function(h) {
         var mappedStatus;
-        
-        if (h.code) {
-          mappedStatus = 'received';
-        } else if (h.status === 'success' || h.status === 'received' || h.status === 'code_received') {
-          mappedStatus = 'received';
-        } else if (h.status === 'cancelled' || h.status === 'canceled') {
-          mappedStatus = 'cancelled';
-        } else if (h.status === 'expired' || h.status === 'timeout' || h.status === 'failed') {
-          mappedStatus = 'expired';
-        } else {
-          mappedStatus = h.code ? 'received' : 'expired';
-        }
-        
+        if (h.code) mappedStatus = 'received';
+        else if (h.status === 'success' || h.status === 'received' || h.status === 'code_received') mappedStatus = 'received';
+        else if (h.status === 'cancelled' || h.status === 'canceled') mappedStatus = 'cancelled';
+        else if (h.status === 'expired' || h.status === 'timeout' || h.status === 'failed') mappedStatus = 'expired';
+        else mappedStatus = h.code ? 'received' : 'expired';
         return {
-          type: 'sms',
-          id: h.id,
-          phone: h.phone,
-          service_name: h.service_name || 'Unknown',
-          service_id: h.service_id,
-          service_icon: h.service_icon,
-          country_flag: h.country_flag,
-          country_code: h.countryCode || h.country_code,
-          code: h.code,
-          cost: parseFloat(h.cost) || 0,
-          status: mappedStatus,
-          created_at: h.created_at,
+          type: 'sms', id: h.id, phone: h.phone,
+          service_name: h.service_name || 'Unknown', service_id: h.service_id, service_icon: h.service_icon,
+          country_flag: h.country_flag, country_code: h.countryCode || h.country_code,
+          code: h.code, cost: parseFloat(h.cost) || 0, status: mappedStatus, created_at: h.created_at,
           refunded: h.refunded || h.status === 'cancelled' || h.status === 'expired' || h.status === 'timeout'
         };
-      })
-      .sort(function(a, b) {
+      }).sort(function(a, b) {
         var dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
         var dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
         return dateB - dateA;
       });
-
-      // Remove any history items that relate to cards or gift cards from the
-      // client-side unified history so they won't appear in the History UI.
       try {
         window.unifiedHistory.sms = window.unifiedHistory.sms.filter(function(h) {
           var name = (h.service_name || '').toLowerCase();
           return !(/card|gift/.test(name));
         });
-      } catch (e) {
-        // ignore filtering errors
-      }
+      } catch (e) {}
     }
-    
-    var rentData = results[1].status === 'fulfilled' ? results[1].value : [];
+
+    // Include live waiting/received activations in the SMS history tab.
+    var activeData = results[1].status === 'fulfilled' ? results[1].value : [];
+    if (Array.isArray(activeData)) {
+      activeData.forEach(function(n) {
+        if (!n || (!n.phone && !n.number)) return;
+        var phone = n.phone || n.number;
+        var phoneKey = String(phone).replace(/[^\d+]/g, '');
+        var existing = window.unifiedHistory.sms.find(function(h) { return String(h.phone || '').replace(/[^\d+]/g, '') === phoneKey; });
+        var liveItem = {
+          type: 'sms', id: n.id || n.provider_request_id,
+          phone: phone,
+          service_name: n.service_name || n.serviceName || 'SMS Verification',
+          service_id: n.service_id || n.serviceId,
+          service_icon: n.service_icon || n.serviceIcon,
+          country_flag: n.country_flag || n.countryFlag,
+          country_code: n.country_code || n.countryCode,
+          code: n.code || '', cost: parseFloat(n.cost)||0,
+          status: n.code ? 'received' : 'waiting',
+          created_at: n.created_at || n.createdAt,
+          refunded: false
+        };
+        if (existing) {
+          existing.status = liveItem.status;
+          existing.code = liveItem.code || existing.code;
+          existing.service_name = liveItem.service_name;
+          existing.phone = phone;
+        } else {
+          window.unifiedHistory.sms.unshift(liveItem);
+        }
+      });
+    }
+
+    // --- Rentals ---
+    var rentData = results[2].status === 'fulfilled' ? results[2].value : [];
     if (Array.isArray(rentData)) {
-      var activeRentIds = (typeof activeRentals !== 'undefined') ? activeRentals.map(function(r) { return r.id; }) : [];
-      window.unifiedHistory.rent = rentData
-        .filter(function(r) { return activeRentIds.indexOf(r.id) === -1; })
-        .map(function(r) {
-          return {
-            type: 'rent',
-            id: r.id,
-            phone: r.phone,
-            country_flag: r.countryFlag || '🌍',
-            country_code: r.countryCode,
-            cost: parseFloat(r.cost) || 0,
-            status: r.status || 'cancelled',
-            created_at: r.createdAt || r.created_at,
-            expires_at: r.expiresAt,
-            plan_name: r.planName
-          };
-        });
+      window.unifiedHistory.rent = rentData.map(function(r) {
+        return {
+          type: 'rent', id: r.id, phone: r.phone,
+          country_flag: r.country_flag || r.countryFlag || '🌍',
+          country_code: r.country_code || r.countryCode,
+          cost: parseFloat(r.cost) || 0, status: r.status || 'completed',
+          created_at: r.created_at || r.createdAt, expires_at: r.expires_at || r.expiresAt,
+          plan_name: r.plan_name || r.planName
+        };
+      });
     }
-    
+
+    // --- Deposits ---
+    var depData = results[3].status === 'fulfilled' ? results[3].value : [];
+    if (Array.isArray(depData)) {
+      window.unifiedHistory.deposit = depData.map(function(d) {
+        return {
+          type: 'deposit', id: d.id, amount: parseFloat(d.amount) || 0,
+          method: d.method, status: d.status || 'pending',
+          reference: d.reference, created_at: d.created_at
+        };
+      });
+    }
+
+    // --- Withdrawals (embedded in /api/user/:email) ---
+    var userData = results[4].status === 'fulfilled' ? results[4].value : {};
+    var wdData = (userData && Array.isArray(userData.withdrawals)) ? userData.withdrawals : [];
+    window.unifiedHistory.withdrawal = wdData.map(function(w, idx) {
+      return {
+        type: 'withdrawal', id: w.id || ('wd-' + idx),
+        amount: parseFloat(w.amount) || 0, method: w.method,
+        status: w.status || 'pending', created_at: w.date || w.created_at
+      };
+    });
+
+    // --- Cards ---
+    var cardData = results[5].status === 'fulfilled' ? results[5].value : [];
+    if (Array.isArray(cardData)) {
+      window.unifiedHistory.card = cardData.map(function(c) {
+        return {
+          type: 'card', id: c.id, card_name: c.card_name,
+          card_number: c.card_number, balance: parseFloat(c.balance) || 0,
+          status: c.status || 'active', created_at: c.created_at
+        };
+      });
+    }
+
+    rebuildUnifiedAll();
     window.unifiedHistory.loaded = true;
     saveHistoryToCache();
-    
+
     if (window.currentPage === 'history') {
       var container = document.getElementById('historyTabContent');
-      if (container) {
-        renderHistoryTabContent(container);
-      }
-      
-      var newSmsCount = window.unifiedHistory.sms.length;
-      var newRentCount = window.unifiedHistory.rent.length;
-      
-      if (newSmsCount !== hadCacheData || newRentCount !== hadCacheData) {
-        renderHistoryPage(document.getElementById('mainContent') || document.getElementById('appContent'));
-      }
+      if (container) renderHistoryTabContent(container);
     }
-    
   } catch (err) {
     console.warn('Failed to load unified history:', err.message);
   } finally {
@@ -1665,62 +2007,87 @@ window.loadUnifiedHistory = async function() {
 window.switchHistoryTab = function(tab) {
   window.unifiedHistory.activeTab = tab;
   var container = document.getElementById('historyTabContent');
-  if (container) {
-    renderHistoryTabContent(container);
-  }
+  if (container) renderHistoryTabContent(container);
   document.querySelectorAll('.history-tab-btn').forEach(function(btn) {
-    if (btn.dataset.tab === tab) {
-      btn.style.background = 'var(--accent)';
-      btn.style.color = '#fff';
-    } else {
-      btn.style.background = 'var(--bg-primary)';
-      btn.style.color = 'var(--text-secondary)';
-    }
+    var isActive = btn.dataset.tab === tab;
+    btn.style.background = isActive ? 'var(--accent)' : 'var(--bg-primary)';
+    btn.style.color = isActive ? '#fff' : 'var(--text-secondary)';
   });
 };
 
-function renderHistoryTabContent(container) {
+// Live search across the merged history (matches type, description, amount, status, date).
+window.filterHistory = function(query) {
+  window.unifiedHistory.searchQuery = (query || '').toLowerCase().trim();
+  var container = document.getElementById('historyTabContent');
+  if (container) renderHistoryTabContent(container);
+};
+
+window.clearHistorySearch = function() {
+  var input = document.getElementById('historySearchInput');
+  if (input) input.value = '';
+  window.unifiedHistory.searchQuery = '';
+  var container = document.getElementById('historyTabContent');
+  if (container) renderHistoryTabContent(container);
+};
+
+function getFilteredHistoryItems() {
   var tab = window.unifiedHistory.activeTab;
-  var items = [];
-  var emptyIcon = 'fas fa-inbox';
-  var emptyText = 'No history yet';
-  
-  if (tab === 'sms') {
-    items = window.unifiedHistory.sms;
-    emptyIcon = 'fas fa-comment-dots';
-    emptyText = 'No SMS history yet';
-  } else if (tab === 'rent') {
-    items = window.unifiedHistory.rent;
-    emptyIcon = 'fas fa-phone-alt';
-    emptyText = 'No rent history yet';
-  }
-  
-  if (items.length === 0) {
+  // `all` is already the common-shaped merged array; per-type views are just a
+  // filter over it so the search logic below always works on the same shape.
+  var items = (tab === 'all')
+    ? window.unifiedHistory.all
+    : window.unifiedHistory.all.filter(function(x) { return x.type === tab; });
+  var q = window.unifiedHistory.searchQuery;
+  if (!q) return items;
+  return items.filter(function(x) {
+    var hay = [
+      x.type, x.description, x.status,
+      '$' + (x.amount || 0).toFixed(2),
+      x.date ? new Date(String(x.date).replace(' ', 'T')).toLocaleString() : ''
+    ].join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+}
+
+function renderHistoryTabContent(container) {
+  var items = getFilteredHistoryItems();
+  var q = window.unifiedHistory.searchQuery;
+
+  if (!items || items.length === 0) {
+    var msg = q ? 'No transactions match "' + q + '"' : 'No history yet';
     container.innerHTML = '<div style="text-align:center;padding:48px 20px;">' +
-      '<i class="' + emptyIcon + '" style="font-size:40px;color:var(--text-muted);opacity:0.2;display:block;margin-bottom:14px;"></i>' +
-      '<p style="font-size:14px;color:var(--text-muted);margin:0;">' + emptyText + '</p></div>';
+      '<i class="fas fa-inbox" style="font-size:40px;color:var(--text-muted);opacity:0.2;display:block;margin-bottom:14px;"></i>' +
+      '<p style="font-size:14px;color:var(--text-muted);margin:0;">' + msg + '</p></div>';
     return;
   }
-  
+
   var html = items.map(function(item) {
-    if (tab === 'sms') return renderSmsHistoryItem(item);
-    if (tab === 'rent') return renderRentHistoryItem(item);
+    if (item.type === 'sms') return renderSmsHistoryItem(item.raw);
+    if (item.type === 'rent') return renderRentHistoryItem(item.raw);
+    if (item.type === 'deposit') return renderDepositHistoryItem(item.raw);
+    if (item.type === 'withdrawal') return renderWithdrawalHistoryItem(item.raw);
+    if (item.type === 'card') return renderCardHistoryItem(item.raw);
     return '';
   }).join('');
-  
+
   container.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;">' + html + '</div>';
 }
+
+// --- Renderers for SMS and Rent history (re-added for the unified view) ---
 
 function renderSmsHistoryItem(h) {
   var service = (typeof services !== 'undefined') ? services.find(function(s) { return s.name.toLowerCase() === (h.service_name || '').toLowerCase(); }) : null;
   var ico = getServiceIconData(h.service_name, h.service_id, service ? service.icon : h.service_icon);
-  var countryFlag = h.country_flag || getFlagFromPhone(h.phone, h.country_code);
+  var countryFlag = h.country_flag || (typeof getFlagFromPhone === 'function' ? getFlagFromPhone(h.phone, h.country_code) : '🌍');
   var phoneDisplay = (h.phone || '').charAt(0) !== '+' ? '+' + h.phone : h.phone;
-  
+
   var statusColor, statusLabel;
   if (h.status === 'received' || h.status === 'success') {
     statusColor = 'var(--accent)';
     statusLabel = 'Code Received';
+  } else if (h.status === 'waiting') {
+    statusColor = 'var(--accent)';
+    statusLabel = 'Active / Waiting';
   } else if (h.status === 'cancelled') {
     statusColor = 'var(--text-muted)';
     statusLabel = 'Cancelled';
@@ -1728,35 +2095,18 @@ function renderSmsHistoryItem(h) {
     statusColor = 'var(--danger)';
     statusLabel = 'Timeout';
   }
-  
+
   var codeDisplay = '';
   if (h.code && (h.status === 'received' || h.status === 'success')) {
     codeDisplay = '<div style="font-family:JetBrains Mono,monospace;font-size:14px;font-weight:800;color:var(--accent);letter-spacing:2px;margin:0 8px;">' + h.code + '</div>';
   }
-  
-  var dateStr = '';
-  if (h.created_at) {
-    var dateObj;
-    if (typeof h.created_at === 'string') {
-      dateObj = new Date(h.created_at);
-      if (isNaN(dateObj.getTime())) {
-        dateObj = new Date(h.created_at.replace(' ', 'T') + 'Z');
-      }
-    } else if (typeof h.created_at === 'number') {
-      dateObj = new Date(h.created_at < 10000000000 ? h.created_at * 1000 : h.created_at);
-    } else {
-      dateObj = new Date(h.created_at);
-    }
-    
-    if (!isNaN(dateObj.getTime())) {
-      dateStr = dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-  }
-  
-  var borderStyle = h.status === 'received' ? 'border-left:3px solid var(--accent);' : 
-                    h.status === 'cancelled' ? 'border-left:3px solid var(--text-muted);' : 
+
+  var dateStr = _histDateStr(h.created_at);
+
+  var borderStyle = h.status === 'received' ? 'border-left:3px solid var(--accent);' :
+                    h.status === 'cancelled' ? 'border-left:3px solid var(--text-muted);' :
                     'border-left:3px solid var(--danger);';
-  
+
   return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;' + borderStyle + '">' +
     '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:150px;">' +
       '<div style="font-size:18px;flex-shrink:0;">' + countryFlag + '</div>' +
@@ -1766,7 +2116,7 @@ function renderSmsHistoryItem(h) {
     '</div>' +
     codeDisplay +
     '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-      '<span style="font-size:10px;padding:3px 8px;border-radius:6px;font-weight:600;background:' + statusColor + '22;color:' + statusColor + ';white-space:nowrap;">' + statusLabel + '</span>' +
+      _histStatusBadge(h.status, statusColor, statusLabel) +
       '<span style="font-size:11px;font-weight:700;color:var(--accent);">$' + (h.cost || 0).toFixed(2) + '</span>' +
     '</div>' +
     (dateStr ? '<div style="width:100%;font-size:10px;color:var(--text-muted);margin-top:4px;">' + dateStr + '</div>' : '') +
@@ -1775,9 +2125,9 @@ function renderSmsHistoryItem(h) {
 
 function renderRentHistoryItem(r) {
   var phoneDisplay = (r.phone || '').charAt(0) !== '+' ? '+' + r.phone : r.phone;
-  var dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString() : '';
-  var expiresStr = r.expires_at ? new Date(r.expires_at).toLocaleDateString() : '';
-  
+  var dateStr = r.created_at ? new Date(String(r.created_at).replace(' ', 'T')).toLocaleDateString() : '';
+  var expiresStr = r.expires_at ? new Date(String(r.expires_at).replace(' ', 'T')).toLocaleDateString() : '';
+
   var statusColor, statusLabel;
   if (r.status === 'cancelled') {
     statusColor = 'var(--text-muted)';
@@ -1785,11 +2135,14 @@ function renderRentHistoryItem(r) {
   } else if (r.status === 'expired') {
     statusColor = 'var(--danger)';
     statusLabel = 'Expired';
+  } else if (r.status === 'active') {
+    statusColor = 'var(--accent)';
+    statusLabel = 'Active';
   } else {
     statusColor = 'var(--accent)';
     statusLabel = 'Completed';
   }
-  
+
   return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:14px;">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
       '<div style="display:flex;align-items:center;gap:10px;">' +
@@ -1798,14 +2151,92 @@ function renderRentHistoryItem(r) {
         '<div style="font-size:11px;color:var(--text-muted);">' + (r.plan_name || '1 Month') + '</div></div>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<span style="font-size:10px;padding:3px 8px;border-radius:6px;font-weight:600;background:' + statusColor + '22;color:' + statusColor + ';">' + statusLabel + '</span>' +
+        _histStatusBadge(r.status, statusColor, statusLabel) +
         '<span style="font-size:13px;font-weight:700;color:var(--accent);">$' + (r.cost || 0).toFixed(2) + '</span>' +
       '</div>' +
     '</div>' +
-    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">' +
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:8px;">' +
       '<span>Rented: ' + dateStr + '</span>' +
-      (expiresStr ? '<span>Expired: ' + expiresStr + '</span>' : '') +
+      (expiresStr ? '<span>Expires: ' + expiresStr + '</span>' : '') +
     '</div>' +
+  '</div>';
+}
+
+// --- Renderers for the new transaction types ---
+
+function _histDateStr(d) {
+  if (!d) return '';
+  var dateObj;
+  if (typeof d === 'string') {
+    dateObj = new Date(d);
+    if (isNaN(dateObj.getTime())) dateObj = new Date(d.replace(' ', 'T') + 'Z');
+  } else if (typeof d === 'number') {
+    dateObj = new Date(d < 10000000000 ? d * 1000 : d);
+  } else {
+    dateObj = new Date(d);
+  }
+  if (isNaN(dateObj.getTime())) return '';
+  return dateObj.toLocaleDateString() + ' ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function _histStatusBadge(status, color, label) {
+  return '<span style="font-size:10px;padding:3px 8px;border-radius:6px;font-weight:600;background:' + color + '22;color:' + color + ';white-space:nowrap;">' + label + '</span>';
+}
+
+function renderDepositHistoryItem(d) {
+  var statusLower = (d.status || '').toLowerCase();
+  var color = (statusLower === 'success' || statusLower === 'completed' || statusLower === 'confirmed') ? 'var(--accent)' :
+              (statusLower === 'pending' || statusLower === 'processing') ? '#f59e0b' : 'var(--danger)';
+  var label = d.status ? (d.status.charAt(0).toUpperCase() + d.status.slice(1)) : 'Pending';
+  return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid ' + color + ';">' +
+    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px;">' +
+      '<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--accent-dim);color:var(--accent);"><i class="fas fa-arrow-down"></i></div>' +
+      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Deposit' + (d.method ? ' · ' + d.method : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);">' + (d.reference ? '#' + String(d.reference).slice(0, 12) : 'Top-up') + '</div></div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+      _histStatusBadge(d.status, color, label) +
+      '<span style="font-size:13px;font-weight:700;color:var(--accent);">+$' + (d.amount || 0).toFixed(2) + '</span>' +
+    '</div>' +
+    (d.created_at ? '<div style="width:100%;font-size:10px;color:var(--text-muted);margin-top:4px;">' + _histDateStr(d.created_at) + '</div>' : '') +
+  '</div>';
+}
+
+function renderWithdrawalHistoryItem(w) {
+  var statusLower = (w.status || '').toLowerCase();
+  var color = statusLower === 'completed' || statusLower === 'approved' || statusLower === 'paid' ? 'var(--accent)' :
+              (statusLower === 'pending' || statusLower === 'processing') ? '#f59e0b' :
+              (statusLower === 'rejected' || statusLower === 'failed') ? 'var(--danger)' : 'var(--text-muted)';
+  var label = w.status ? (w.status.charAt(0).toUpperCase() + w.status.slice(1)) : 'Pending';
+  return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid ' + color + ';">' +
+    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px;">' +
+      '<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:#fee2e2;color:#dc2626;"><i class="fas fa-arrow-up"></i></div>' +
+      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Withdrawal' + (w.method ? ' · ' + w.method : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);">Cash out</div></div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+      _histStatusBadge(w.status, color, label) +
+      '<span style="font-size:13px;font-weight:700;color:var(--danger);">-$' + (w.amount || 0).toFixed(2) + '</span>' +
+    '</div>' +
+    (w.created_at ? '<div style="width:100%;font-size:10px;color:var(--text-muted);margin-top:4px;">' + _histDateStr(w.created_at) + '</div>' : '') +
+  '</div>';
+}
+
+function renderCardHistoryItem(c) {
+  var color = (c.status || '').toLowerCase() === 'active' ? 'var(--accent)' : 'var(--text-muted)';
+  var label = c.status ? (c.status.charAt(0).toUpperCase() + c.status.slice(1)) : 'Active';
+  var last4 = c.card_number ? String(c.card_number).slice(-4) : '';
+  return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid ' + color + ';">' +
+    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px;">' +
+      '<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:#fef3c7;color:#d97706;"><i class="far fa-credit-card"></i></div>' +
+      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Virtual Card' + (c.card_name ? ' · ' + c.card_name : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);">' + (last4 ? '•••• ' + last4 : 'Card purchase') + '</div></div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+      _histStatusBadge(c.status, color, label) +
+      '<span style="font-size:13px;font-weight:700;color:var(--accent);">$' + (c.balance || 0).toFixed(2) + '</span>' +
+    '</div>' +
+    (c.created_at ? '<div style="width:100%;font-size:10px;color:var(--text-muted);margin-top:4px;">' + _histDateStr(c.created_at) + '</div>' : '') +
   '</div>';
 }
 
@@ -1813,50 +2244,70 @@ function renderHistoryPage(main) {
   if (!window.unifiedHistory.loaded) {
     loadHistoryFromCache();
   }
-  
+
   var tab = window.unifiedHistory.activeTab;
-  var smsCount = window.unifiedHistory.sms.length;
-  var rentCount = window.unifiedHistory.rent.length;
-  var totalCount = smsCount + rentCount;
-  
-  var tabBtnStyle = function(t, count, icon) {
+  var counts = {
+    all: window.unifiedHistory.all.length,
+    sms: window.unifiedHistory.sms.length,
+    rent: window.unifiedHistory.rent.length,
+    deposit: window.unifiedHistory.deposit.length,
+    withdrawal: window.unifiedHistory.withdrawal.length,
+    card: window.unifiedHistory.card.length
+  };
+  var totalCount = counts.all;
+
+  var tabBtnStyle = function(t, label, count, icon) {
     var isActive = tab === t;
-    return '<button class="history-tab-btn" data-tab="' + t + '" onclick="switchHistoryTab(\'' + t + '\')" style="flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;background:' + (isActive ? 'var(--accent)' : 'var(--bg-primary)') + ';color:' + (isActive ? '#fff' : 'var(--text-secondary)') + ';">' +
-      '<i class="' + icon + '" style="font-size:12px;"></i>' +
-      '<span>' + t.charAt(0).toUpperCase() + t.slice(1) + '</span>' +
+    return '<button class="history-tab-btn" data-tab="' + t + '" onclick="switchHistoryTab(\'' + t + '\')" style="padding:9px 6px;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;transition:all 0.2s;background:' + (isActive ? 'var(--accent)' : 'var(--bg-primary)') + ';color:' + (isActive ? '#fff' : 'var(--text-secondary)') + ';">' +
+      '<i class="' + icon + '" style="font-size:11px;"></i>' +
+      '<span>' + label + '</span>' +
       (count > 0 ? '<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:' + (isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent-dim)') + ';color:' + (isActive ? '#fff' : 'var(--accent)') + ';">' + count + '</span>' : '') +
     '</button>';
   };
-  
-  var hasCachedData = smsCount > 0 || rentCount > 0;
-  
+
+  var hasCachedData = totalCount > 0;
+
   main.innerHTML =
-    '<div class="page-header">' +
-      '<div><h1 class="page-title"><i class="fas fa-clock-rotate-left" style="color:var(--accent);margin-right:10px;"></i>History</h1>' +
-      '<p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">All your transactions in one place</p></div>' +
-      '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<span style="font-size:12px;padding:4px 12px;border-radius:8px;font-weight:600;background:var(--accent-dim);color:var(--accent);">' + totalCount + ' total</span>' +
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div>' +
+        '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-clock-rotate-left" style="color:var(--accent);font-size:18px;"></i>' + t('History') + '</h1>' +
+        '<div style="font-size:13px;color:var(--text-muted);margin-top:4px;">' + t('All your transactions in one place') + '</div>' +
       '</div>' +
     '</div>' +
-    
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:6px;">' +
-      tabBtnStyle('sms', smsCount, 'fas fa-comment-dots') +
-      tabBtnStyle('rent', rentCount, 'fas fa-phone-alt') +
+
+    // Search box
+    '<div style="position:relative;margin-bottom:16px;">' +
+      '<i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none;"></i>' +
+      '<input type="text" id="historySearchInput" value="' + (window.unifiedHistory.searchQuery || '').replace(/"/g, '&quot;') + '" placeholder="Search by type, amount, status, date..." oninput="filterHistory(this.value)" style="width:100%;padding:12px 40px 12px 40px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;transition:all 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor=\'var(--accent)\';this.style.boxShadow=\'0 0 0 3px var(--accent-dim)\'" onblur="this.style.borderColor=\'var(--border)\';this.style.boxShadow=\'none\'">' +
+      (window.unifiedHistory.searchQuery ? '<button onclick="clearHistorySearch()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:4px;"><i class="fas fa-times-circle"></i></button>' : '') +
     '</div>' +
-    
+
+    // Filter tabs (wraps on narrow screens)
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:6px;">' +
+      tabBtnStyle('all', 'All', counts.all, 'fas fa-list') +
+      tabBtnStyle('sms', 'SMS', counts.sms, 'fas fa-comment-dots') +
+      tabBtnStyle('rent', 'Rent', counts.rent, 'fas fa-phone-alt') +
+      tabBtnStyle('deposit', 'Deposits', counts.deposit, 'fas fa-arrow-down') +
+      tabBtnStyle('withdrawal', 'Withdrawals', counts.withdrawal, 'fas fa-arrow-up') +
+      tabBtnStyle('card', 'Cards', counts.card, 'far fa-credit-card') +
+    '</div>' +
+
     '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow-sm);">' +
       '<div id="historyTabContent">' +
-        (hasCachedData 
-          ? '' 
-          : '<div style="text-align:center;padding:40px 20px;"><i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);display:block;margin-bottom:12px;"></i><p style="font-size:14px;color:var(--text-muted);">Loading history...</p></div>') +
+        (hasCachedData
+          ? ''
+          : '<div style="text-align:center;padding:40px 20px;"><i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);display:block;margin-bottom:12px;"></i><p style="font-size:14px;color:var(--text-muted);margin:0;">Loading history...</p></div>') +
       '</div>' +
     '</div>';
-  
+
   if (hasCachedData) {
     var container = document.getElementById('historyTabContent');
     if (container) renderHistoryTabContent(container);
   }
-  
+
   window.loadUnifiedHistory();
 }
 
@@ -1927,7 +2378,7 @@ window.requestWithdrawal = async function() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: getUserEmail(),
+        email: paymentEmail,
         method: method.value,
         address: address.value.trim(),
         amount: parseFloat(amount.value)
@@ -1967,14 +2418,89 @@ function copyReferralLink() {
 window.loadReferralHistory = async function() {
   try {
     var res = await fetch('/api/user/' + getUserEmail());
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('Unable to load referral data');
     var data = await res.json();
+
+    var referralCode = data.refCode || data.referral_code || '';
+    var isEmail = /[@]/.test(referralCode);
+
+    if (!referralCode || isEmail) {
+      var newCode = window.generateRefCode(6);
+
+      try {
+        var saveRes = await fetch('/api/user/refcode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: paymentEmail, refCode: newCode })
+        });
+        var saveData = await saveRes.json();
+
+        if (!saveData.error) {
+          referralCode = newCode;
+        } else {
+          var linkEl = document.getElementById('referralLink');
+          if (linkEl) linkEl.textContent = 'Error generating code. Contact support.';
+          return;
+        }
+      } catch (e) {
+        var linkEl2 = document.getElementById('referralLink');
+        if (linkEl2) linkEl2.textContent = 'Network error.';
+        return;
+      }
+    }
+
+    localStorage.setItem('cachedRefCode_' + getUserEmail(), referralCode);
+
+    var url = window.location.origin + '/?ref=' + referralCode;
+    var linkElFinal = document.getElementById('referralLink');
+    if (linkElFinal) {
+      linkElFinal.textContent = url;
+      linkElFinal.dataset.link = url;
+    }
+
+    var commEl = document.getElementById('refTotalCommissions');
+    if (commEl) commEl.textContent = '$' + (data.totalCommissions || data.commissions || 0).toFixed(2);
+
+    var countEl = document.getElementById('refCount');
+    if (countEl) countEl.textContent = (data.referralCount || data.refCount || 0);
+
+    var referrals = data.referrals || data.referralHistory || [];
+    var histContainer = document.getElementById('refTabHistory');
+    if (histContainer) {
+      if (referrals.length === 0) {
+        histContainer.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">No referrals yet</div>';
+      } else {
+        histContainer.innerHTML = referrals.map(function(r) {
+          var dateStr = r.date || (r.created_at ? new Date(r.created_at).toLocaleDateString() : '—');
+          var email = r.email || r.referee || 'Unknown';
+          
+          var earnedValue = 0;
+          if (r.earned !== undefined && r.earned !== null) {
+            if (typeof r.earned === 'string') {
+              earnedValue = parseFloat(r.earned.replace(/[^0-9.-]/g, '')) || 0;
+            } else {
+              earnedValue = parseFloat(r.earned) || 0;
+            }
+          } else if (r.commission !== undefined && r.commission !== null) {
+            earnedValue = parseFloat(r.commission) || 0;
+          }
+          var earned = '$' + earnedValue.toFixed(2);
+          
+          var status = r.status || 'Pending';
+          var statusColor = status === 'Paid' ? 'var(--accent)' : 'var(--warning)';
+          
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;">' +
+            '<div><span style="color:var(--text-muted);">' + dateStr + '</span><br><span style="font-size:11px;">' + email + '</span></div>' +
+            '<div style="font-weight:700;color:var(--accent);">' + earned + ' <span style="font-size:10px;color:' + statusColor + ';">(' + status + ')</span></div></div>';
+        }).join('');
+      }
+    }
 
     var withdrawals = data.withdrawals || data.withdrawalHistory || [];
     var withdContainer = document.getElementById('refTabWithdrawals');
     if (withdContainer) {
       if (withdrawals.length === 0) {
-        withdContainer.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">No withdrawals yet</div>';
+        withdContainer.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No withdrawals yet</div>';
       } else {
         withdContainer.innerHTML = withdrawals.map(function(w) {
           var dateStr = w.date || (w.created_at ? new Date(w.created_at).toLocaleDateString() : '—');
@@ -1988,8 +2514,12 @@ window.loadReferralHistory = async function() {
         }).join('');
       }
     }
-  } catch (err) {}
-};
+
+  } catch (err) {
+    console.log('Referral data load error (non-critical):', err.message);
+  }
+}
+
 
 async function renderSettingsPage(main) {
   var userEmail = getUserEmail();
@@ -2165,7 +2695,11 @@ async function renderSettingsPage(main) {
 }
 
 function renderHelpPage(main) {
-  main.innerHTML = '<div class="page-header"><h1 class="page-title">Help Center</h1></div>' +
+  main.innerHTML = '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+    '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+      '<i class="fas fa-arrow-left"></i>' +
+    '</button>' +
+    '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-question-circle" style="color:var(--accent);font-size:18px;"></i>Help Center</h1></div>' +
     '<div style="max-width:800px;display:flex;flex-direction:column;gap:16px;">' +
     '<h2 style="font-size:18px;font-weight:600;margin-bottom:8px;">Virtual Number Service – User Guide</h2>' +
     '<div style="background:linear-gradient(135deg,rgba(13,155,122,0.1),rgba(13,155,122,0.05));border:2px solid var(--accent);border-radius:12px;padding:20px;text-align:center;">' +
@@ -2186,14 +2720,18 @@ function renderHelpPage(main) {
 }
 
 function renderContactsPage(main) {
-  main.innerHTML = '<div class="page-header"><h1 class="page-title">Contacts</h1></div>' +
+  main.innerHTML = '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+    '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+      '<i class="fas fa-arrow-left"></i>' +
+    '</button>' +
+    '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-headset" style="color:var(--accent);font-size:18px;"></i>Contacts</h1></div>' +
     '<div style="max-width:600px;display:flex;flex-direction:column;gap:16px;">' +
     '<div class="stat-card" style="padding:24px;">' +
     '<h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">Get in Touch</h3>' +
     '<div style="display:flex;flex-direction:column;gap:12px;">' +
     '<div style="display:flex;align-items:center;gap:12px;">' +
     '<i class="fas fa-envelope" style="color:var(--accent);font-size:18px;"></i>' +
-    '<div><div style="font-size:14px;font-weight:600;">Email</div><div style="font-size:14px;color:var(--text-secondary);">getsonverify@hotmail.com</div></div>' +
+    '<div><div style="font-size:14px;font-weight:600;">Email</div><div style="font-size:14px;color:var(--text-secondary);">support@sonverify.com</div></div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:12px;">' +
     '<i class="fas fa-telegram" style="color:var(--accent);font-size:18px;"></i>' +
@@ -2357,9 +2895,14 @@ function renderDepositPage(main) {
   var cached = email ? localStorage.getItem('cachedBalance_' + email) : null;
 
   main.innerHTML = 
-    '<div class="page-header" style="margin-bottom:20px;">' +
-      '<h1 class="page-title" style="font-size:20px;">Top Up Balance</h1>' +
-      '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Current balance: <strong id="depositCurrentBalance">$' + (cached ? parseFloat(cached).toFixed(2) : '0.00') + '</strong></div>' +
+    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="' + t('Back') + '" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div>' +
+        '<h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-wallet" style="color:var(--accent);font-size:18px;"></i>' + t('Top Up Balance') + '</h1>' +
+        '<div style="font-size:13px;color:var(--text-muted);margin-top:4px;">' + t('Current balance') + ': <strong id="depositCurrentBalance">$' + (cached ? parseFloat(cached).toFixed(2) : '0.00') + '</strong></div>' +
+      '</div>' +
     '</div>' +
     '<div class="dep-page-wrap">' +
       '<div class="dep-cards-grid">' +
@@ -2539,6 +3082,9 @@ function updatePayButton() {
 }
 
 async function processDeposit() {
+  var paymentEmail = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (!paymentEmail) { showToast('Please sign in again', 'error'); return; }
+
   if (selectedDepositAmount < 2) {
     showToast('Minimum deposit is $2.00', 'error');
     return;
@@ -2557,9 +3103,9 @@ async function processDeposit() {
     var endpoint, payload, redirectField;
 
     if (selectedPaymentMethod === 'stripe') {
-      endpoint = '/api/deposit/flutterwave';
+      endpoint = '/api/deposit/kora';
       payload = {
-        email: getUserEmail(),
+        email: paymentEmail,
         amount: selectedDepositAmount,
         currency: selectedBankCurrency
       };
@@ -2568,7 +3114,7 @@ async function processDeposit() {
     } else if (selectedPaymentMethod === 'usdt') {
       endpoint = '/api/deposit/plisio';
       payload = {
-        email: getUserEmail(),
+        email: paymentEmail,
         amount: selectedDepositAmount,
         pay_currency: 'USDT_TRX'
       };
@@ -2577,7 +3123,7 @@ async function processDeposit() {
     } else {
       endpoint = '/api/deposit/plisio';
       payload = {
-        email: getUserEmail(),
+        email: paymentEmail,
         amount: selectedDepositAmount,
         pay_currency: selectedCryptoCurrency
       };
@@ -2654,7 +3200,7 @@ async function loadDepositHistory() {
       if (d.status === 'declined') statusColor = '#e65100';
       if (d.status === 'cancelled') statusColor = 'var(--text-muted)';
       var methodLabels = {
-        flutterwave: 'Bank / Card',
+        kora: 'Bank / Card',
         usdt_trx: 'USDT TRC-20',
         usdt: 'USDT',
         btc: 'BTC',
@@ -2755,12 +3301,8 @@ window.openModalById = function(serviceId) {
           '<label class="form-label">Country / Region</label>' +
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
             '<div style="position:relative;">' +
-              '<i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none;z-index:2;"></i>' +
-              '<input type="text" id="countrySearch" placeholder="Search country... (e.g. US, GB, GE)" ' +
-                'style="width:100%;padding:10px 12px 10px 36px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;transition:all 0.2s;" ' +
-                'onfocus="this.style.borderColor=\'var(--accent)\';this.style.boxShadow=\'0 0 0 3px var(--accent-dim)\'" ' +
-                'onblur="this.style.borderColor=\'var(--border)\';this.style.boxShadow=\'none\'" ' +
-                'oninput="filterCountries(this.value)">' +
+              '<i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px;pointer-events:none;"></i>' +
+              '<input type="text" id="countrySearch" placeholder="' + t('Search country...') + '" aria-label="' + t('Search country...') + '" style="width:100%;padding:10px 10px 10px 34px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text-primary);font-size:12px;font-family:inherit;outline:none;" oninput="filterCountries(this.value)">' +
             '</div>' +
             '<select class="form-select" id="countrySelect" onchange="updateModalPrice()">' + countryOptions + '</select>' +
           '</div>' +
@@ -3055,8 +3597,6 @@ window.executeBuyNumber = function() {
           if (typeof loadBalance === 'function') loadBalance();
         }
         
-        closeBuyModal();
-        
         window.activeNumbers.unshift({
           id: result.id,
           phone: result.phone,
@@ -3072,8 +3612,11 @@ window.executeBuyNumber = function() {
           total_time: 300,
           time_left: 300
         });
-        
-        if (typeof renderMainContent === 'function') renderMainContent();
+
+        closeBuyModal();
+        showToast('Number ' + result.phone + ' activated', 'success');
+        if (typeof goToPage === 'function') goToPage('numbers');
+        else if (typeof renderMainContent === 'function') renderMainContent();
         
         setTimeout(function() {
           var activeSection = document.getElementById('activeNumbersSection');
@@ -3116,8 +3659,12 @@ function renderRentPage(main) {
   // Check if page-extra.js is loaded and has the real function
   if (typeof window.loadRentPageData === 'function') {
     // Show loading state first
-    main.innerHTML = '<div class="page-header"><h1 class="page-title"><i class="fas fa-calendar-alt" style="color:var(--accent);margin-right:10px;"></i>Rent Number</h1>' +
-      '<p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">Get a dedicated number for extended use</p></div>' +
+    main.innerHTML = '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-calendar-alt" style="color:var(--accent);font-size:18px;"></i>Rent Number</h1>' +
+      '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Get a dedicated number for extended use</p></div></div>' +
       '<div style="display:flex;align-items:center;justify-content:center;padding:60px 20px;">' +
       '<i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);margin-right:12px;"></i>' +
       '<span style="color:var(--text-muted);">Loading rental page...</span></div>';
@@ -3125,7 +3672,11 @@ function renderRentPage(main) {
     // Call the real function from page-extra.js
     window.loadRentPageData(main).catch(function(err) {
       console.error('Failed to load rent page:', err);
-      main.innerHTML = '<div class="page-header"><h1 class="page-title">Rent Number</h1></div>' +
+      main.innerHTML = '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+        '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+          '<i class="fas fa-arrow-left"></i>' +
+        '</button>' +
+        '<h1 class="page-title" style="font-size:22px;font-weight:800;">Rent Number</h1></div>' +
         '<div style="padding:48px 20px;text-align:center;">' +
         '<i class="fas fa-exclamation-triangle" style="font-size:48px;color:var(--danger);opacity:0.3;margin-bottom:16px;display:block;"></i>' +
         '<p style="font-size:16px;color:var(--danger);margin:0;">Failed to load rental page</p>' +
@@ -3133,8 +3684,12 @@ function renderRentPage(main) {
     });
   } else {
     // page-extra.js not loaded yet - show placeholder
-    main.innerHTML = '<div class="page-header"><h1 class="page-title"><i class="fas fa-calendar-alt" style="color:var="accent);margin-right:10px;"></i>Rent Number</h1>' +
-      '<p style="font-size:14px;color:var(--text-secondary);margin-top:8px;">Get a dedicated number for extended use</p></div>' +
+    main.innerHTML = '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+      '<button onclick="goToPage(\'numbers\')" aria-label="Back" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
+        '<i class="fas fa-arrow-left"></i>' +
+      '</button>' +
+      '<div><h1 class="page-title" style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;"><i class="fas fa-calendar-alt" style="color:var(--accent);font-size:18px;"></i>Rent Number</h1>' +
+      '<p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Get a dedicated number for extended use</p></div></div>' +
       '<div style="display:flex;align-items:center;justify-content:center;padding:60px 20px;">' +
       '<i class="fas fa-spinner fa-spin" style="font-size:24px;color:var(--accent);margin-right:12px;"></i>' +
       '<span style="color:var(--text-muted);">Loading rental module...</span></div>';

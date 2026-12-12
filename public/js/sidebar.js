@@ -1,14 +1,14 @@
 function getCategoryKey(cat) {
   if (!cat) return 'recommended';
   var c = cat.toLowerCase().trim();
-  
+
   if (c.includes('recommend')) return 'recommended';
   if (c.includes('popular') || c.includes('top')) return 'popular';
   if (c.includes('social') || c.includes('messenger') || c.includes('chat')) return 'social';
   if (c.includes('ecommerce') || c.includes('e-commerce') || c.includes('market') || c.includes('shop') || c.includes('store')) return 'ecommerce';
-  
+
   // If it's something else (like "Email", "Payments", etc), put it in Recommended so it doesn't disappear
-  return 'recommended'; 
+  return 'recommended';
 }
 
 function renderSidebar(filter = '') {
@@ -16,7 +16,7 @@ function renderSidebar(filter = '') {
   if (typeof services === 'undefined' || !services) return;
 
   var query = filter.trim().toLowerCase();
-  
+
   // SAFE FILTER
   var filtered = services.filter(function(s) {
     if (!query) return true;
@@ -42,7 +42,7 @@ function renderSidebar(filter = '') {
     // Use the smart matcher to find the right box
     var catKey = getCategoryKey(service.category);
     var container = groups[catKey];
-    
+
     if (!container) return;
 
     var ico = getServiceIconData(service.name, service.id, service.icon);
@@ -52,8 +52,8 @@ function renderSidebar(filter = '') {
     item.setAttribute('role', 'button');
     item.setAttribute('tabindex', '0');
     item.setAttribute('aria-label', service.name + ' ' + (service.region || '') + ' - $' + (service.price || 0).toFixed(2));
-    
-    item.innerHTML = 
+
+    item.innerHTML =
       '<div class="service-icon" style="background:' + ico.bg + ';color:' + ico.color + ';">' + ico.html + '</div>' +
       '<div class="service-info">' +
         '<div class="service-name">' + service.name + '</div>' +

@@ -54,12 +54,24 @@ var _isTranslating = false;
 // ===== CACHING SYSTEM =====
 var _balanceCache = { value: parseFloat(localStorage.getItem('cachedBalance') || 0), timestamp: 0, loading: false };
 var _numbersCache = { data: [], timestamp: 0, loading: false };
+var _numbersSignature = ''; // fingerprint of the last rendered numbers list — used to skip redundant re-renders that cause page "jumping"
+// Exposed on window so the canonical loadNumbers() in pages.js shares the same cache + signature.
+window._numbersCache = _numbersCache;
+window._numbersSignature = _numbersSignature;
 var _historyCache = { data: [], timestamp: 0, loading: false };
 var _depositHistoryCache = { data: [], timestamp: 0, loading: false };
 var CACHE_TTL = 30000;
 
+// ===== DEPOSIT PAGE SHARED STATE =====
+// Declared here so every file (pages.js processDeposit, page-extra.js, etc.)
+// reads a real value instead of an implicit global / ReferenceError.
+var selectedDepositAmount = 0;
+var selectedPaymentMethod = 'usdt';
+var selectedCryptoCurrency = 'trx';
+var selectedBankCurrency = 'NGN';
+
 window.invalidateBalanceCache = function() { _balanceCache.timestamp = 0; };
-window.invalidateNumbersCache = function() { _numbersCache.timestamp = 0; };
+window.invalidateNumbersCache = function() { _numbersCache.timestamp = 0; _numbersSignature = ''; };
 window.invalidateHistoryCache = function() { _historyCache.timestamp = 0; };
 window.invalidateDepositHistoryCache = function() { _depositHistoryCache.timestamp = 0; };
 
@@ -67,7 +79,35 @@ document.addEventListener('DOMContentLoaded', function() {
   initSidebar(); initNavigation(); initSearch(); initDropdowns(); initKeyboard();
   changeLanguage(currentLang); checkDepositReturn(); startIntervals(); bootSequence();
   setupTranslationObserver();
+  // Bind the notification bell by JS (not inline onclick) so it works even if a
+  // stale cached index.html lacks the onclick attribute. Bound again after login.
+  initNotificationBell();
+  if (typeof window.loadUrgentAlert === 'function') window.loadUrgentAlert();
+  if (!window._alertPollStarted) {
+    window._alertPollStarted = true;
+    setInterval(function() { if (typeof window.loadUrgentAlert === 'function') window.loadUrgentAlert(); }, 15000);
+  }
 });
+
+// Binds the bell-button click handler + prevents it being bound twice.
+window.initNotificationBell = function() {
+  var btn = document.getElementById('notificationBtn');
+  if (!btn || btn._bellBound) return;
+  btn._bellBound = true;
+  btn.addEventListener('click', function(e) {
+    e.preventDefault();
+    if (typeof window.handleBellClick === 'function') {
+      window.handleBellClick();
+    } else {
+      // Last resort: fetch + show a plain alert list if everything else failed.
+      fetch('/api/notifications/active').then(function(r){return r.json();}).then(function(d){
+        var alerts = (d && d.alerts) ? d.alerts : [];
+        alert(alerts.length ? (alerts[0].title + '\n\n' + alerts[0].message) : 'No active notifications');
+      }).catch(function(){ alert('Could not load notifications'); });
+    }
+  });
+  btn.style.cursor = 'pointer';
+};
 
 function setupTranslationObserver() {
   var targets = [document.getElementById('mainContent'), document.getElementById('sidebar'), document.getElementById('appPages'), document.getElementById('authPages'), document.body].filter(Boolean);
@@ -125,15 +165,58 @@ function closeMobileSidebar() {
   if (mobileLangDrop) mobileLangDrop.classList.remove('show','open','active'); if (mobileLangBtn) mobileLangBtn.classList.remove('open');
 }
 
+function setActiveNav(page) {
+  // Highlight desktop nav links
+  try {
+    document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); });
+    var btn = document.querySelector(".nav-link[data-page='" + page + "']");
+    if (btn) btn.classList.add('active');
+  } catch (e) { console.warn('[nav] desktop active error:', e.message); }
+
+  // Highlight mobile menu buttons
+  try {
+    document.querySelectorAll('.menu-nav-btn').forEach(function(b) { b.classList.remove('active'); });
+    var mobileBtn = document.querySelector(".menu-nav-btn[data-page='" + page + "']");
+    if (mobileBtn) mobileBtn.classList.add('active');
+  } catch (e) { console.warn('[nav] mobile active error:', e.message); }
+
+  // Highlight dropdown buttons (if any)
+  try {
+    document.querySelectorAll('.dropdown-menu button[data-page]').forEach(function(b) { b.classList.remove('active-link'); });
+    var dropdownBtn = document.querySelector(".dropdown-menu button[data-page='" + page + "']");
+    if (dropdownBtn) dropdownBtn.classList.add('active-link');
+  } catch (e) { /* dropdown may not exist on this layout */ }
+
+  // Highlight bottom navigation (mobile). Map app pages onto the 4 nav tabs:
+  // numbers -> Home, deposit -> Wallet, history -> Transactions, settings -> Settings.
+  try {
+    var bottomMap = {
+      'numbers': 'numbers', 'home': 'numbers',
+      'getnumber': 'numbers',
+      'deposit': 'deposit', 'add-funds': 'deposit',
+      'history': 'history', 'transactions': 'history',
+      'settings': 'settings', 'referral': 'settings'
+    };
+    var target = bottomMap[page] || bottomMap[window.currentPage] || 'numbers';
+    document.querySelectorAll('.bottom-nav-item').forEach(function(b) { b.classList.remove('active'); });
+    var bottomBtn = document.querySelector(".bottom-nav-item[data-page='" + target + "']");
+    if (bottomBtn) bottomBtn.classList.add('active');
+  } catch (e) { /* bottom nav may not exist yet */ }
+}
+
 function goToPage(page) {
   closeMobileSidebar(); window.scrollTo(0, 0);
   var pageMap = { 'home':'numbers', 'add-funds':'deposit' }; page = pageMap[page] || page;
   window.currentPage = page; updateHash(page);
-  document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); }); var btn = document.querySelector(".nav-link[data-page='" + page + "']"); if (btn) btn.classList.add('active');
-  document.querySelectorAll('.menu-nav-btn').forEach(function(b) { b.classList.remove('active'); }); var mobileBtn = document.querySelector(".menu-nav-btn[data-page='" + page + "']"); if (mobileBtn) mobileBtn.classList.add('active');
-  document.querySelectorAll('.dropdown-menu button[data-page]').forEach(function(b) { b.classList.remove('active-link'); }); var dropdownBtn = document.querySelector(".dropdown-menu button[data-page='" + page + "']"); if (dropdownBtn) dropdownBtn.classList.add('active-link');
+
+  // Update the active state on every nav surface. Wrapped so a missing element
+  // can never prevent the page from rendering.
+  setActiveNav(page);
+
   renderMainContent();
   preLoadPageData(page);
+  // Re-check for an urgent admin alert on every navigation (cheap GET).
+  if (typeof loadUrgentAlert === 'function') loadUrgentAlert();
 }
 
 window.handleNav = function(page) { goToPage(page); };
@@ -145,8 +228,15 @@ function getPageFromHash() {
   var m = {
     'numbers':'numbers',
     'home':'numbers',
+    'getnumber':'getnumber',
+    'get-number':'getnumber',
     'add-funds':'deposit',
     'deposit':'deposit',
+    'rent':'rent',
+    'cards':'cards',
+    'card':'cards',
+    'esim':'esim',
+    'imessage':'imessage',
     'history':'history',
     'referral':'settings',
     'settings':'settings',
@@ -163,12 +253,24 @@ window.addEventListener('hashchange', function() { var page = getPageFromHash();
 function preLoadPageData(page) {
   if (page === 'history') return loadUnifiedHistory();
   else if (page === 'numbers') {
-    // ✅ DON'T reload numbers - this would override received numbers
-    // Just render with current data
+    // ✅ DON'T reload numbers - this would override received numbers.
+    // Just render with current data, then fetch history + deposits in the
+    // background so the Home "Recent Activity" panel can populate.
     if (typeof renderMainContent === 'function') renderMainContent();
+    Promise.allSettled([
+      (typeof loadUnifiedHistory === 'function') ? loadUnifiedHistory() : Promise.resolve(),
+      (typeof loadDepositHistory === 'function') ? loadDepositHistory() : Promise.resolve()
+    ]).then(function() {
+      if (window.currentPage === 'numbers' && typeof renderMainContent === 'function') {
+        renderMainContent();
+      }
+    });
     return Promise.resolve();
   }
   else if (page === 'deposit') { loadBalance(); if (typeof loadDepositHistory === 'function') loadDepositHistory(); }
+  else if (page === 'cards') { loadBalance(); if (typeof window.loadCardsPageData === 'function') window.loadCardsPageData(); }
+  else if (page === 'esim') { loadBalance(); if (typeof window.loadEsimPageData === 'function') window.loadEsimPageData(); }
+  else if (page === 'imessage') { loadBalance(); if (typeof window.loadImessagePageData === 'function') window.loadImessagePageData(); }
   else loadBalance();
   return Promise.resolve();
 }
@@ -236,7 +338,249 @@ async function checkExpiredNumbers() {
   });
 }
 
-function startIntervals() { refreshInterval = setInterval(checkExpiredNumbers, 1000); }
+function startIntervals() {
+  // Idempotent: if the timer is already running, do not start a second one.
+  // A duplicate 1s timer would tick checkExpiredNumbers twice as often and
+  // double the visible "jumping" of the countdown.
+  if (window._intervalsStarted) return;
+  window._intervalsStarted = true;
+  refreshInterval = setInterval(checkExpiredNumbers, 1000);
+  // Poll for urgent admin alerts every 45s so users see new broadcasts quickly.
+  setInterval(function() {
+    if (window.currentUser && typeof loadUrgentAlert === 'function') loadUrgentAlert();
+  }, 45000);
+}
+
+// Updates the nav-bar bell badge to reflect the number of active notifications.
+// Hides the badge when there are none. Called whenever alerts are fetched/dismissed.
+window.updateNotifBadge = function(count) {
+  var badge = document.getElementById('notifBadge');
+  if (!badge) return;
+  count = parseInt(count, 10) || 0;
+  if (count > 0) {
+    badge.textContent = count > 9 ? '9+' : String(count);
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+    badge.textContent = '0';
+  }
+};
+
+// Wrapper for the bell button so it never silently fails: if viewCurrentAlert
+// somehow isn't loaded yet (e.g. a script error), fall back to a fetch + a
+// simple inline modal rather than doing nothing.
+window.handleBellClick = function() {
+  if (typeof window.viewCurrentAlert === 'function') {
+    window.viewCurrentAlert();
+    return;
+  }
+  // Fallback: build a minimal modal directly from the active-alerts endpoint.
+  fetch('/api/notifications/active', { method: 'GET' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var alerts = (data && data.alerts) ? data.alerts : [];
+      var o = document.getElementById('notifDetailOverlay');
+      if (o) o.remove();
+      o = document.createElement('div');
+      o.id = 'notifDetailOverlay';
+      o.className = 'modal-overlay show';
+      o.style.zIndex = '10005';
+      o.onclick = function(e) { if (e.target === o) o.remove(); };
+      var body = alerts.length
+        ? alerts.map(function(a, i) {
+            return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;' + (i ? 'margin-top:10px;' : '') + '">' +
+              (a.title ? '<h3 style="margin:0 0 6px;font-size:15px;font-weight:800;color:#111827;">' + a.title + '</h3>' : '') +
+              (a.message ? '<p style="margin:0;font-size:13px;color:#4b5563;line-height:1.5;white-space:pre-wrap;">' + a.message + '</p>' : '') +
+            '</div>';
+          }).join('')
+        : '<p style="text-align:center;color:#9ca3af;padding:30px 0;margin:0;">No active notifications right now.</p>';
+      o.innerHTML =
+        '<div class="modal" style="width:480px;max-width:92vw;max-height:85vh;overflow-y:auto;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #f3f4f6;">' +
+            '<h2 style="font-size:16px;font-weight:800;margin:0;">Notifications</h2>' +
+            '<button type="button" onclick="document.getElementById(\'notifDetailOverlay\').remove()" style="background:none;border:none;cursor:pointer;font-size:18px;color:#9ca3af;">&times;</button>' +
+          '</div>' +
+          '<div class="modal-body" style="padding:16px 20px;">' + body + '</div>' +
+        '</div>';
+      document.body.appendChild(o);
+    })
+    .catch(function() {
+      if (typeof showToast === 'function') showToast('Could not load notifications', 'error');
+      else alert('Could not load notifications. Please try again.');
+    });
+};
+
+// Fetches the latest active urgent admin alert and renders it as a banner for
+// logged-in users. Hides the banner when there is no active alert.
+window.loadUrgentAlert = function() {
+  if (!window.currentUser) {
+    var b = document.getElementById('urgentAlertBanner');
+    if (b) b.style.display = 'none';
+    window.updateNotifBadge(0);
+    return;
+  }
+  fetch('/api/notifications/active', { method: 'GET' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var banner = document.getElementById('urgentAlertBanner');
+      if (!banner) return;
+      var alerts = (data && data.alerts) ? data.alerts : [];
+      if (!alerts.length) {
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+        window._lastAlertId = null;
+        window._currentAlert = null;
+        window._activeAlerts = [];
+        window.updateNotifBadge(0);
+        return;
+      }
+      var a = alerts[0]; // newest active alert
+      // Respect a per-session dismissal (user clicked X) so polling/nav don't resurface it.
+      try { if (sessionStorage.getItem('dismissedAlert_' + a.id) === '1') { window._lastAlertId = a.id; var b2 = document.getElementById('urgentAlertBanner'); if (b2) { b2.style.display = 'none'; b2.innerHTML = ''; } window.updateNotifBadge(alerts.length - 1); return; } } catch ( e) {}
+      var isNew = window._lastAlertId !== a.id;
+      window._lastAlertId = a.id;
+      // Keep the full current alert + all active alerts so the detail modal can show them.
+      window._currentAlert = a;
+      window._activeAlerts = alerts;
+      window.updateNotifBadge(alerts.length);
+      var colors = {
+        urgent:   { bg: '#fef2f2', border: '#dc2626', icon: 'fa-circle-exclamation', iconColor: '#dc2626', title: '#991b1b' },
+        warning:  { bg: '#fff7ed', border: '#ea580c', icon: 'fa-triangle-exclamation', iconColor: '#ea580c', title: '#9a3412' },
+        info:     { bg: '#eff6ff', border: '#2563eb', icon: 'fa-circle-info', iconColor: '#2563eb', title: '#1e40af' },
+        success:  { bg: '#f0fdf4', border: '#16a34a', icon: 'fa-circle-check', iconColor: '#16a34a', title: '#166534' }
+      };
+      var c = colors[a.type] || colors.urgent;
+      banner.style.cssText = 'display:block;background:' + c.bg + ';border-bottom:2px solid ' + c.border + ';padding:12px 16px;';
+      banner.innerHTML =
+        '<div style="max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;">' +
+          '<i class="fas ' + c.icon + '" style="font-size:20px;color:' + c.iconColor + ';flex-shrink:0;"></i>' +
+          '<div onclick="viewCurrentAlert()" title="Click to view full notification" style="flex:1;min-width:0;cursor:pointer;">' +
+            (a.title ? '<div style="font-size:14px;font-weight:800;color:' + c.title + ';margin-bottom:2px;">' + escapeHtmlSafe(a.title) + '</div>' : '') +
+            (a.message ? '<div style="font-size:13px;color:#374151;line-height:1.4;">' + escapeHtmlSafe(a.message) + '</div>' : '') +
+          '</div>' +
+          '<button type="button" onclick="viewCurrentAlert()" title="View notification" style="background:transparent;border:1px solid ' + c.border + ';color:' + c.iconColor + ';border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700;flex-shrink:0;font-family:inherit;white-space:nowrap;">View</button>' +
+          '<button type="button" onclick="dismissUrgentAlert(' + a.id + ')" style="background:transparent;border:none;cursor:pointer;color:#6b7280;font-size:18px;padding:4px;flex-shrink:0;line-height:1;" aria-label="Dismiss">' +
+            '<i class="fas fa-times"></i>' +
+          '</button>' +
+        '</div>';
+      // If this is a freshly-arrived alert, also fire a toast so the user notices.
+      if (isNew && typeof showToast === 'function' && a.title) {
+        showToast('Urgent: ' + a.title, a.type === 'success' ? 'success' : 'info');
+      }
+    })
+    .catch(function() { /* silent — don't spam errors if the endpoint is briefly unavailable */ });
+};
+
+// Per-user dismiss: hides the banner locally for this session (admin can still
+// deactivate it globally from the panel). Remembered so re-polling won't resurface it.
+window.dismissUrgentAlert = function(id) {
+  var banner = document.getElementById('urgentAlertBanner');
+  if (banner) { banner.style.display = 'none'; banner.innerHTML = ''; }
+  window._lastAlertId = id; // treat as already-seen so the 45s poll won't re-show it
+  try { sessionStorage.setItem('dismissedAlert_' + id, '1'); } catch (e) {}
+  // Drop the dismissed alert from the cache and refresh the bell badge count.
+  if (window._activeAlerts) {
+    window._activeAlerts = window._activeAlerts.filter(function(x) { return x.id !== id; });
+    window._currentAlert = window._activeAlerts.length ? window._activeAlerts[0] : null;
+    window.updateNotifBadge(window._activeAlerts.length);
+  }
+};
+
+// Opens a detail modal showing the current (latest active) notification, and
+// lists any other still-active notifications below it. Triggered by clicking
+// the banner message or its "View" button. Falls back to fetching fresh data
+// from the server when the cached alert is missing.
+window.viewCurrentAlert = function() {
+  function esc(str) { return (typeof escapeHtmlSafe === 'function') ? escapeHtmlSafe(str) : String(str || ''); }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso.replace(' ', 'T') + 'Z');
+    if (isNaN(d.getTime())) d = new Date(iso);
+    if (isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleString(undefined, { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+  var typeMeta = {
+    urgent:  { label: 'Urgent',  color: '#dc2626', bg: '#fef2f2', icon: 'fa-circle-exclamation' },
+    warning: { label: 'Warning', color: '#ea580c', bg: '#fff7ed', icon: 'fa-triangle-exclamation' },
+    info:    { label: 'Info',    color: '#2563eb', bg: '#eff6ff', icon: 'fa-circle-info' },
+    success: { label: 'Success', color: '#16a34a', bg: '#f0fdf4', icon: 'fa-circle-check' }
+  };
+  function alertCard(a, isCurrent) {
+    var m = typeMeta[a.type] || typeMeta.urgent;
+    return '<div style="border:1px solid ' + m.color + '33;border-radius:14px;overflow:hidden;' + (isCurrent ? '' : 'margin-top:12px;') + '">' +
+      '<div style="background:' + m.bg + ';padding:14px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid ' + m.color + '22;">' +
+        '<i class="fas ' + m.icon + '" style="font-size:18px;color:' + m.color + ';flex-shrink:0;"></i>' +
+        '<span style="font-size:11px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:' + m.color + ';background:#fff;padding:2px 8px;border-radius:6px;border:1px solid ' + m.color + '33;">' + esc(m.label) + '</span>' +
+        (isCurrent ? '<span style="font-size:11px;font-weight:700;color:#6b7280;margin-left:auto;">CURRENT</span>' : '') +
+      '</div>' +
+      '<div style="padding:18px;background:#fff;">' +
+        (a.title ? '<h2 style="font-size:18px;font-weight:800;color:#111827;margin:0 0 8px 0;line-height:1.3;">' + esc(a.title) + '</h2>' : '') +
+        (a.message ? '<p style="font-size:14px;color:#374151;line-height:1.65;margin:0 0 12px 0;white-space:pre-wrap;">' + esc(a.message) + '</p>' : '') +
+        (a.created_at ? '<div style="font-size:12px;color:#9ca3af;display:flex;align-items:center;gap:6px;"><i class="far fa-clock"></i>' + fmtDate(a.created_at) + '</div>' : '') +
+      '</div>' +
+    '</div>';
+  }
+  function renderModal(alerts) {
+    var current = (alerts && alerts.length) ? alerts[0] : null;
+    var others = (alerts && alerts.length > 1) ? alerts.slice(1) : [];
+    var overlay = document.getElementById('notifDetailOverlay');
+    if (overlay) overlay.remove();
+    overlay = document.createElement('div');
+    overlay.id = 'notifDetailOverlay';
+    overlay.className = 'modal-overlay show';
+    overlay.style.zIndex = '10005';
+    overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+    var bodyHTML;
+    if (!current) {
+      bodyHTML = '<div style="text-align:center;padding:40px 20px;">' +
+        '<i class="fas fa-bell-slash" style="font-size:40px;color:#d1d5db;margin-bottom:16px;display:block;"></i>' +
+        '<p style="font-size:15px;color:#6b7280;margin:0;">No active notifications right now.</p>' +
+      '</div>';
+    } else {
+      bodyHTML = alertCard(current, true) +
+        (others.length ?
+          ('<div style="margin-top:20px;padding-top:16px;border-top:1px solid #f3f4f6;">' +
+            '<div style="font-size:12px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Other active notifications (' + others.length + ')</div>' +
+            others.map(function(o) { return alertCard(o, false); }).join('') +
+          '</div>')
+        : '');
+    }
+    overlay.innerHTML =
+      '<div class="modal" style="width:520px;max-width:92vw;max-height:85vh;overflow-y:auto;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid #f3f4f6;position:sticky;top:0;background:#fff;z-index:1;">' +
+          '<h2 style="font-size:17px;font-weight:800;color:#111827;margin:0;display:flex;align-items:center;gap:10px;"><i class="fas fa-bell" style="color:var(--accent);font-size:16px;"></i>Notification</h2>' +
+          '<button type="button" onclick="document.getElementById(\'notifDetailOverlay\').remove()" style="background:transparent;border:none;cursor:pointer;color:#9ca3af;font-size:20px;padding:4px;line-height:1;" aria-label="Close"><i class="fas fa-times"></i></button>' +
+        '</div>' +
+        '<div class="modal-body" style="padding:20px 22px;">' + bodyHTML + '</div>' +
+        (current ? '<div style="padding:14px 22px;border-top:1px solid #f3f4f6;display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;">' +
+          '<button type="button" onclick="dismissUrgentAlert(' + current.id + ');document.getElementById(\'notifDetailOverlay\').remove();" style="background:#fff;border:1px solid #e5e7eb;color:#6b7280;border-radius:10px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;">Dismiss</button>' +
+          '<button type="button" onclick="document.getElementById(\'notifDetailOverlay\').remove()" style="background:var(--accent);border:none;color:#fff;border-radius:10px;padding:9px 20px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;">Got it</button>' +
+        '</div>' : '') +
+      '</div>';
+    document.body.appendChild(overlay);
+  }
+  // Use cached alerts if present; otherwise fetch fresh from the server.
+  if (window._activeAlerts && window._activeAlerts.length) {
+    renderModal(window._activeAlerts);
+    return;
+  }
+  if (!window.currentUser) { renderModal([]); return; }
+  fetch('/api/notifications/active', { method: 'GET' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) { renderModal((data && data.alerts) ? data.alerts : []); })
+    .catch(function() { renderModal([]); });
+};
+
+// Minimal HTML escaper for alert content (alerts come from admin, but escape anyway).
+function escapeHtmlSafe(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 function stopIntervals() { if (refreshInterval) clearInterval(refreshInterval); if (autoRefreshInterval) clearInterval(autoRefreshInterval); }
 
 function formatTime(seconds) { var m = Math.floor(seconds/60); var s = seconds%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
@@ -274,89 +618,34 @@ async function loadBalance(forceRefresh) {
   if (!forceRefresh && _balanceCache.timestamp && (now - _balanceCache.timestamp) < CACHE_TTL) { updateBalanceDisplay(_balanceCache.value); return _balanceCache.value; }
   if (_balanceCache.loading) return new Promise(function(resolve) { var check = setInterval(function() { if (!_balanceCache.loading) { clearInterval(check); resolve(_balanceCache.value); } }, 50); });
   _balanceCache.loading = true;
-  try { var r = await fetch('/api/user/' + getUserEmail()); if (!r.ok) throw new Error(); var d = await r.json(); _balanceCache.value = d.balance; _balanceCache.timestamp = now; updateBalanceDisplay(d.balance); return d.balance; } catch(e) { return _balanceCache.value; } finally { _balanceCache.loading = false; }
+  var email = getUserEmail(); if (!email) return _balanceCache.value; try { var r = await fetch('/api/user/' + encodeURIComponent(email)); if (!r.ok) throw new Error(); var d = await r.json(); _balanceCache.value = d.balance; _balanceCache.timestamp = now; updateBalanceDisplay(d.balance); return d.balance; } catch(e) { return _balanceCache.value; } finally { _balanceCache.loading = false; }
 }
 
-async function loadNumbers(forceRefresh) {
-  if (typeof getUserEmail !== 'function') { window.activeNumbers = []; return; }
-  var now = Date.now();
-  if (!forceRefresh && _numbersCache.timestamp && (now - _numbersCache.timestamp) < CACHE_TTL) { 
-    window.activeNumbers = _numbersCache.data; 
-    if (window.currentPage === 'numbers') renderMainContent();
-    return; 
-  }
-  if (_numbersCache.loading) {
-    var check = setInterval(function() { 
-      if (!_numbersCache.loading) { 
-        clearInterval(check); 
-        if (window.currentPage === 'numbers') renderMainContent(); 
-      } 
-    }, 100);
-    return;
-  }
-  _numbersCache.loading = true;
-  try { 
-    var r = await fetch('/api/numbers/' + getUserEmail()); 
-    if (!r.ok) throw new Error(); 
-    var rawData = await r.json(); 
-    
-    var filtered = rawData.filter(function(n) {
-      var nId = n.id || n.provider_request_id;
-      
-      // Keep received numbers with active grace period
-      if (n.status === 'received' || n.status === 'success') {
-        if (nId && window.gracePeriodTimers && window.gracePeriodTimers[nId]) {
-          return true;
-        }
-        if (n.codeReceivedAt) {
-          var receivedTime = new Date(n.codeReceivedAt).getTime();
-          if (!isNaN(receivedTime) && (now - receivedTime) < 300000) {
-            return true;
-          }
-        }
-        return false;
-      }
-      
-      // Skip if not waiting
-      if (n.status !== 'waiting') return false;
-      
-      // Calculate if expired
-      var totalTime = n.total_time || n.totalTime || 300;
-      var createdAt = n.created_at;
-      if (createdAt) {
-        var ts = new Date(createdAt).getTime();
-        if (isNaN(ts)) ts = new Date(createdAt.replace(' ', 'T') + 'Z').getTime();
-        if (!isNaN(ts)) {
-          var elapsed = Math.floor((now - ts) / 1000);
-          if (elapsed >= totalTime) {
-            var apiId = n.id || n.provider_request_id;
-            if (apiId) {
-              fetch('/api/numbers/' + apiId + '/expire', { method: 'POST' }).catch(function() {});
-            }
-            var phone = (n.phone || '').replace(/[^\d]/g, '');
-            if (window._expiredHandledIds) {
-              window._expiredHandledIds.add(n.id);
-              window._expiredHandledIds.add(apiId);
-              window._expiredHandledIds.add(phone);
-            }
-            return false;
-          }
-        }
-      }
-      return true;
-    });
-    
-    _numbersCache.data = filtered;
-    _numbersCache.timestamp = now; 
-    window.activeNumbers = filtered;
-    
-    if (window.currentPage === 'numbers') renderMainContent();
-  } catch(e) { 
-    window.activeNumbers = _numbersCache.data || []; 
-    if (window.currentPage === 'numbers') renderMainContent();
-  } finally { 
-    _numbersCache.loading = false; 
-  }
+// Render the numbers page ONLY if the data actually changed. Re-rendering on
+// every poll tick rebuilds the whole list and makes the page visibly "jump".
+// We compute a cheap signature of the active numbers and compare it to the
+// last one we rendered; if they match, leave the DOM alone.
+function _renderNumbersIfChanged() {
+  if (window.currentPage !== 'numbers') return;
+  var nums = window.activeNumbers || [];
+  var sig = nums.map(function(n) {
+    return [n.id, n.provider_request_id, n.status, n.code, n.phone, n.time_left, n.total_time].join('|');
+  }).join(';;');
+  if (sig === _numbersSignature) return; // unchanged — do NOT re-render
+  _numbersSignature = sig;
+  if (typeof renderMainContent === 'function') renderMainContent();
+}
+// Exposed on window so the canonical loadNumbers in pages.js can reuse it.
+window._renderNumbersIfChanged = _renderNumbersIfChanged;
+
+// NOTE: the canonical loadNumbers() lives in pages.js (it has the persistent
+// expired-tracking that survives reloads). There is intentionally NO
+// `async function loadNumbers()` here — having two definitions (one in app.js,
+// one in pages.js) made the page "jump" because the two implementations
+// disagreed on window.activeNumbers. If pages.js hasn't loaded yet, calls are
+// no-ops via this stub so nothing throws.
+if (typeof window.loadNumbers !== 'function') {
+  window.loadNumbers = function () { return Promise.resolve(); };
 }
 
 function renderMainContent() {
@@ -1266,7 +1555,18 @@ function ultraScanTextNodes(tr) {
 async function bootSequence() {
   if (typeof showApp === 'function') {
     var orig = showApp;
-    showApp = async function() { await orig(); await loadBalance(true); await loadNumbers(true); window.currentPage = getPageFromHash(); preLoadPageData(window.currentPage); renderMainContent(); };
+    showApp = async function() {
+      await orig();
+      await loadBalance(true);
+      await loadNumbers(true);
+      window.currentPage = getPageFromHash() || 'numbers';
+      // Make sure the nav button for the active page is highlighted on first load.
+      setActiveNav(window.currentPage);
+      preLoadPageData(window.currentPage);
+      renderMainContent();
+      // Fetch + show any active urgent admin alert right after login.
+      if (typeof loadUrgentAlert === 'function') loadUrgentAlert();
+    };
   }
   if (typeof checkSession === 'function') checkSession();
   initTheme();

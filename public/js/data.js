@@ -121,16 +121,16 @@ const services = [
   { id: 'linkedin', name: 'LinkedIn', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/e/e8/Linkedin-logo-blue-In-square-40px.png', iconClass: 'linkedin', price: 0.25, category: 'social' },
   { id: 'snapchat', name: 'Snapchat', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/2/2c/Snapchat-logo-svgrepo-com.svg', iconClass: 'snapchat', price: 0.13, category: 'social' },
   { id: 'tinder', name: 'Tinder', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/TinderIcon-2017.svg', iconClass: 'tinder', price: 0.25, category: 'social' },
-  { id: 'bumble', name: 'Bumble', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/1/19/Bumble_logo.png', iconClass: 'bumble', price: 0.28, category: 'social' },
-  { id: 'hinge', name: 'Hinge', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/a/a0/Hinge-white-logo-icon-clean-with-transparent-background-for-ui-use-free-png.webp', iconClass: 'hinge', price: 0.19, category: 'social' },
-  { id: 'okcupid', name: 'OkCupid', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/9/9e/OkCupid_logo.png', iconClass: 'okcupid', price: 0.20, category: 'social' },
-  { id: 'match', name: 'Match', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/b/b7/Match_icon.png', iconClass: 'match', price: 0.25, category: 'social' },
+  { id: 'bumble', name: 'Bumble', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/b/ba/Bumble_logo_with_wordmark.svg', iconClass: 'bumble', price: 0.28, category: 'social' },
+  { id: 'hinge', name: 'Hinge', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/c/ce/Hinge_Logo.png', iconClass: 'hinge', price: 0.19, category: 'social' },
+  { id: 'okcupid', name: 'OkCupid', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/4/48/OKCupid_Logo.svg', iconClass: 'okcupid', price: 0.20, category: 'social' },
+  { id: 'match', name: 'Match', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/5/53/Match_logo_2021.png', iconClass: 'match', price: 0.25, category: 'social' },
   { id: 'zoosk', name: 'Zoosk', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/2/28/Zoosk_logo_2014.png', iconClass: 'zoosk', price: 0.25, category: 'social' },
-  { id: 'happn', name: 'Happn', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/d/d2/Happen_icon.png', iconClass: 'happen', price: 0.23, category: 'social' },
-  { id: 'wild', name: 'Wild App', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Wild_App.png', iconClass: 'wild', price: 0.18, category: 'social' },
+  { id: 'happn', name: 'Happn', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/0/03/Happn_logo.png', iconClass: 'happen', price: 0.23, category: 'social' },
+  { id: 'wild', name: 'Wild App', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Wild_%28channel%29_logo.png', iconClass: 'wild', price: 0.18, category: 'social' },
   { id: 'bereal', name: 'BeReal', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/a/a6/BeReal._Logo.svg', iconClass: 'bereal', price: 0.24, category: 'social' },
-  { id: 'lemon8', name: 'Lemon8', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Lemon8_logo_icon.png', iconClass: 'lemon8', price: 0.17, category: 'social' },
-  { id: 'yikyak', name: 'Yikyak', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/3/3b/YikYak_app_H_icon.webp', iconClass: 'yikyak', price: 0.20, category: 'social' },
+  { id: 'lemon8', name: 'Lemon8', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/3/3c/Lemon8_being_pulled_from_Google_Play_Store.png', iconClass: 'lemon8', price: 0.17, category: 'social' },
+  { id: 'yikyak', name: 'Yikyak', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/0/00/Yik_Yak_green_logo.svg', iconClass: 'yikyak', price: 0.20, category: 'social' },
   { id: 'truthsocial', name: 'Truthsocial', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/4/46/Truth-social-logo-png_seeklogo-431101.png', iconClass: 'truthsocial', price: 0.05, category: 'social' },
   { id: 'warpcast', name: 'Warpcast', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/9/97/Warpcast_icon.png', iconClass: 'warpcast', price: 0.60, category: 'social' },
   { id: 'friendtech', name: 'Friendtech', region: 'United States', country: 'us', icon: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Friend_tech_logo.jpg', iconClass: 'friendtech', price: 0.15, category: 'social' },
@@ -239,7 +239,6 @@ const services = [
   { id: 'ie', name: 'Bet365', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.70, category: 'popular' },
   { id: 'agl', name: 'Betano', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.60, category: 'popular' },
   { id: 'bmj', name: 'Betflag', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.55, category: 'popular' },
-  { id: 'betinin', name: 'Betinin', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.60, category: 'popular' },
   { id: 'bdd', name: 'BetMen', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.55, category: 'popular' },
   { id: 'aqs', name: 'BetOnRed', region: 'United States', country: 'us', icon: 'fas fa-dice', iconClass: 'other', price: 0.65, category: 'popular' },
 
@@ -267,7 +266,6 @@ const services = [
   { id: 'wolt', name: 'Wolt', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.55, category: 'popular' },
   { id: 'yemeksepeti', name: 'Yemeksepeti', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.60, category: 'popular' },
   { id: 'getir', name: 'Getir', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.55, category: 'popular' },
-  { id: 'swiggy', name: 'Swiggy', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.60, category: 'popular' },
   { id: 'talabat', name: 'Talabat', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.65, category: 'popular' },
   { id: 'grab', name: 'Grab', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.55, category: 'popular' },
   { id: '99app', name: '99app', region: 'United States', country: 'us', icon: 'fas fa-utensils', iconClass: 'other', price: 0.50, category: 'popular' },
@@ -389,9 +387,6 @@ const services = [
   { id: 'yaay', name: 'Yaay', region: 'United States', country: 'us', icon: 'fas fa-smile', iconClass: 'other', price: 0.45, category: 'popular' },
   { id: 'airtasker', name: 'Airtasker', region: 'United States', country: 'us', icon: 'fas fa-tasks', iconClass: 'other', price: 0.55, category: 'popular' },
   { id: 'likee', name: 'Likee', region: 'United States', country: 'us', icon: 'fas fa-video', iconClass: 'other', price: 0.50, category: 'popular' },
-  { id: 'monese', name: 'Monese', region: 'United States', country: 'us', icon: 'fas fa-euro-sign', iconClass: 'other', price: 0.60, category: 'popular' },
-  { id: 'yaay', name: 'Yaay', region: 'United States', country: 'us', icon: 'fas fa-smile', iconClass: 'other', price: 0.45, category: 'popular' },
-  { id: '4fun', name: '4Fun', region: 'United States', country: 'us', icon: 'fas fa-laugh', iconClass: 'other', price: 0.40, category: 'popular' },
   { id: 'mosgram', name: 'MosGram', region: 'United States', country: 'us', icon: 'fas fa-envelope', iconClass: 'other', price: 0.45, category: 'popular' },
   { id: 'kcex', name: 'KCEX', region: 'United States', country: 'us', icon: 'fas fa-exchange-alt', iconClass: 'other', price: 0.60, category: 'popular' },
   { id: 'taovip', name: 'TAOVIP', region: 'United States', country: 'us', icon: 'fab fa-alipay', iconClass: 'other', price: 0.65, category: 'popular' },
@@ -449,7 +444,6 @@ const countries = [
   { code: 'ge', name: 'Georgia', flag: '🇬🇪', prefix: '+995', basePrice: 1.50 },
   { code: 'cm', name: 'Cameroon', flag: '🇨🇲', prefix: '+237', basePrice: 2.20 },
   { code: 'bj', name: 'Benin', flag: '🇧🇯', prefix: '+229', basePrice: 2.50 },
-  { code: 'gb', name: 'United Kingdom', flag: '🇬🇧', prefix: '+44', basePrice: 0.65 },
   { code: 'nz', name: 'New Zealand', flag: '🇳🇿', prefix: '+64', basePrice: 1.20 },
   { code: 'ni', name: 'Nicaragua', flag: '🇳🇮', prefix: '+505', basePrice: 2.80 },
   { code: 'kh', name: 'Cambodia', flag: '🇰🇭', prefix: '+855', basePrice: 1.50 },
@@ -468,7 +462,6 @@ const countries = [
   { code: 'mm', name: 'Myanmar', flag: '🇲🇲', prefix: '+95', basePrice: 1.20 },
   { code: 'tj', name: 'Tajikistan', flag: '🇹🇯', prefix: '+992', basePrice: 2.50 },
   { code: 'az', name: 'Azerbaijan', flag: '🇦🇿', prefix: '+994', basePrice: 1.50 },
-  { code: 'au', name: 'Australia', flag: '🇦🇺', prefix: '+61', basePrice: 0.90 },
   { code: 'bh', name: 'Bahrain', flag: '🇧🇭', prefix: '+973', basePrice: 1.80 },
   { code: 'nl', name: 'Netherlands', flag: '🇳🇱', prefix: '+31', basePrice: 0.70 },
   { code: 'by', name: 'Belarus', flag: '🇧🇾', prefix: '+375', basePrice: 1.20 },
@@ -528,21 +521,19 @@ function smsbusBuyNumber(countryId, projectId, userEmail) {
     .then(function(json) {
       console.log('[BUY] Response:', JSON.stringify(json).substring(0, 300));
       
-      if (json.code !== 200) {
-        var errorMsg = json.message || 'Unknown error';
-        if (json.code === 50002) errorMsg = 'No numbers available. Try a different country.';
-        if (json.code === 50201) errorMsg = 'Contact support.';
-        if (json.code === 401) errorMsg = 'Invalid API key.';
-        throw new Error(errorMsg);
+      if (json.error) {
+        throw new Error(json.error);
       }
       
-      if (!json.data || !json.data.request_id || !json.data.number) {
+      var requestId = json.id || (json.data && json.data.request_id) || (json.activation_id);
+      var phone = json.phone || json.number || (json.data && json.data.number);
+      if (!requestId || !phone) {
         throw new Error('Invalid response: missing request_id or number');
       }
       
       return {
-        id: String(json.data.request_id),
-        phone: json.data.number
+        id: String(requestId),
+        phone: String(phone)
       };
     });
 }
@@ -642,12 +633,14 @@ async function buildProviderServiceMap() {
       }
       
       providerServiceMap = map;
+      window.providerServiceMap = map;
       console.log('✅ Built service map:', Object.keys(map).length, 'services');
       return map;
     })
     .catch(function() {
       // ✅ SILENT - Use hardcoded map, no console spam
       providerServiceMap = knownServiceIdMap;
+      window.providerServiceMap = knownServiceIdMap;
       return knownServiceIdMap;
     })
     .finally(function() {
@@ -825,7 +818,6 @@ var smsBusServiceCodeMap = {
   'pubg': 'pubg',          // PUBG MOBILE
   'bz': 'bz',              // Blizzard / Battle
   'nc': 'nc',              // NCSOFT
-  'steam': 'steam',         // Steam (duplicate removed)
   'faceit': 'faceit',      // FACEIT
   
   // ===== FINANCE & CRYPTO =====
@@ -880,14 +872,13 @@ var smsBusServiceCodeMap = {
   'authy': 'authy',        // Authy
   'twilio': 'twilio',      // Twilio
   'zoho': 'zoho',          // Zoho
-  'nike': 'nike',          // Nike
   'footlocker': 'footlocker', // Foot Locker
   'razer': 'acm',          // Razer ← FIXED!
   'ubisoft': 'ahb',        // Ubisoft ← FIXED!
   
   // ===== SPECIAL =====
-  'any-other': 'any',
-  'any': 'any',
+  'any-other': '330',
+  'any': '330',
 };
 
 // ===== REVERSE MAP: Provider Numeric ID → Your Service Code =====
@@ -1484,6 +1475,7 @@ function getSmsBusCountryId(countryCode) {
 // ===== GET SMS-BUS SERVICE CODE (FIXED to return numeric ID) =====
 function getSmsBusServiceCode(serviceId) {
   var id = (serviceId || '').toLowerCase().trim();
+  if (id === 'any-other' || id === 'any' || id.indexOf('custom-') === 0) return '330';
   
   // 1. First check if we have a direct numeric mapping for this exact ID
   if (serviceCodeToNumericId[id]) {
@@ -1511,7 +1503,7 @@ function getSmsBusServiceCode(serviceId) {
 window.getSmsBusCountryId = getSmsBusCountryId;
 window.getSmsBusServiceCode = getSmsBusServiceCode;
 window.countryIdMap = countryIdMap;
-window.providerServiceMap = null; // Will be set by buildProviderServiceMap
+window.providerServiceMap = providerServiceMap; // exposed for other scripts; kept in sync by buildProviderServiceMap
 window.knownServiceIdMap = knownServiceIdMap;
 window.fetchPricesForCountry = fetchPricesForCountry;
 window.buildProviderServiceMap = buildProviderServiceMap;

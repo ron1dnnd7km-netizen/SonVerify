@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Panel - SonVerify</title>
+<title>Admin Panel - Sonverify</title>
+<link rel="icon" type="image/png" href="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 <style>
@@ -40,6 +41,8 @@ body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif
 .topbar { position:fixed; top:0; left:0; right:0; height:56px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:var(--shadow); }
 .topbar .logo { font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; }
 .topbar .logo span { color:var(--accent); }
+.topbar .logo img, .login-logo { width:36px; height:36px; border-radius:10px; object-fit:cover; }
+.login-logo-wrap { display:flex; justify-content:center; margin-bottom:12px; }
 .topbar .right { margin-left:auto; display:flex; align-items:center; gap:12px; }
 .badge { background:var(--danger); color:#fff; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
 .btn-logout { padding:6px 14px; background:none; border:1px solid var(--border); border-radius:8px; font-size:12px; cursor:pointer; color:var(--text2); }
@@ -188,8 +191,9 @@ tr:hover td { background:rgba(13,155,122,0.03); }
 
 <div class="login-screen" id="loginScreen">
   <div class="login-box">
+    <div class="login-logo-wrap"><img class="login-logo" src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify"></div>
     <h1><i class="fas fa-lock"></i> Admin Panel</h1>
-    <p>SonVerify Management System</p>
+    <p>Sonverify Management System</p>
     <div class="login-error" id="loginError">Invalid password</div>
     <input type="password" id="adminPassword" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
     <button onclick="doLogin()" id="loginBtn">Sign In</button>
@@ -199,7 +203,7 @@ tr:hover td { background:rgba(13,155,122,0.03); }
 <div class="app" id="appScreen">
   <div class="topbar">
     <button class="mobile-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-    <div class="logo">Son<span>Verify</span> Admin</div>
+    <div class="logo"><img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify"><span>SonVerify</span> Admin</div>
     <div class="right">
       <span class="badge" id="pendingBadge" style="display:none;">0</span>
       <button class="btn-logout" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
@@ -218,7 +222,13 @@ tr:hover td { background:rgba(13,155,122,0.03); }
     <div class="nav-item" data-page="numbers" onclick="switchPage('numbers')"><i class="fas fa-phone"></i> SMS Activations</div>
     <div class="nav-section">Rent & Cards</div>
     <div class="nav-item" data-page="rentals" onclick="switchPage('rentals')"><i class="fas fa-calendar-alt"></i> Rent Numbers</div>
+    <div class="nav-item" data-page="cards" onclick="switchPage('cards')"><i class="fas fa-credit-card"></i> Virtual Cards</div>
+    <div class="nav-item" data-page="giftcards" onclick="switchPage('giftcards')"><i class="fas fa-gift"></i> Gift Cards</div>
+    <div class="nav-section">Digital Services</div>
+    <div class="nav-item" data-page="esim" onclick="switchPage('esim')"><i class="fas fa-sim-card"></i> eSIM Accounts</div>
+    <div class="nav-item" data-page="imessage" onclick="switchPage('imessage')"><i class="fab fa-apple"></i> iMessage Numbers</div>
     <div class="nav-section">System</div>
+    <div class="nav-item" data-page="alerts" onclick="switchPage('alerts')"><i class="fas fa-bullhorn"></i> Notifications</div>
     <div class="nav-item" data-page="referrals" onclick="switchPage('referrals')"><i class="fas fa-user-group"></i> Referrals</div>
   </div>
 
@@ -572,12 +582,135 @@ function switchPage(page) {
     'deposits': loadDeposits,
     'numbers': loadNumbers,
     'rentals': loadRentals,
+    'cards': loadAdminCards,
+    'giftcards': loadAdminGiftCards,
+    'esim': loadAdminEsim,
+    'imessage': loadAdminImessage,
+    'alerts': loadAdminAlerts,
     'referrals': loadReferrals
   };
   if (loaders[page]) loaders[page]();
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ====== ADMIN DIGITAL SERVICE PAGES ======
+async function loadAdminCards() {
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/cards?page=1', false);
+    if (data === null) return;
+    var cards = data.cards || [];
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-credit-card"></i> Virtual Cards (' + (data.total || cards.length) + ')</h2></div>';
+    if (!cards.length) { html += '<div class="empty"><i class="fas fa-credit-card"></i>No virtual cards yet</div>'; }
+    else {
+      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Card</th><th>Balance</th><th>Status</th><th>Created</th></tr></thead><tbody>';
+      cards.forEach(function(c) {
+        html += '<tr><td><strong>' + escHTML(c.email) + '</strong></td><td><div>' + escHTML(c.card_name || 'Virtual Card') + '</div><div style="font-family:monospace;font-size:12px;color:var(--text2);">•••• ' + escHTML(String(c.card_number || '').slice(-4)) + '</div></td><td><strong>' + fmtMoney(c.balance) + '</strong></td><td><span class="status ' + (c.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(c.status || 'active') + '</span></td><td>' + escHTML(fmtDate(c.created_at)) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    main.innerHTML = html + '</div>';
+  } catch (e) { main.innerHTML = errorHTML('Could not load virtual cards.', e.message, 'loadAdminCards()'); }
+}
+
+async function loadAdminGiftCards() {
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/giftcards?page=1', false);
+    if (data === null) return;
+    var cards = data.giftCards || [];
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-gift"></i> Gift Cards (' + (data.total || cards.length) + ')</h2></div>';
+    if (!cards.length) { html += '<div class="empty"><i class="fas fa-gift"></i>No gift cards yet</div>'; }
+    else {
+      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Recipient</th><th>Type</th><th>Balance</th><th>Status</th><th>Created</th></tr></thead><tbody>';
+      cards.forEach(function(c) {
+        html += '<tr><td><strong>' + escHTML(c.email) + '</strong></td><td>' + escHTML(c.recipient_email || '—') + '</td><td>' + escHTML(c.card_type || 'Gift Card') + '</td><td><strong>' + fmtMoney(c.balance) + '</strong></td><td><span class="status ' + (c.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(c.status || 'active') + '</span></td><td>' + escHTML(fmtDate(c.created_at)) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    main.innerHTML = html + '</div>';
+  } catch (e) { main.innerHTML = errorHTML('Could not load gift cards.', e.message, 'loadAdminGiftCards()'); }
+}
+
+async function loadAdminEsim() {
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/esim?page=1', false);
+    if (data === null) return;
+    var rows = data.esim || [];
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-sim-card"></i> eSIM Accounts (' + (data.total || rows.length) + ')</h2></div>';
+    if (!rows.length) { html += '<div class="empty"><i class="fas fa-sim-card"></i>No eSIM accounts yet</div>'; }
+    else {
+      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Provider</th><th>Phone</th><th>Data</th><th>Status</th><th>Created</th></tr></thead><tbody>';
+      rows.forEach(function(r) {
+        html += '<tr><td><strong>' + escHTML(r.email) + '</strong></td><td>' + escHTML(r.provider || '—') + '</td><td>' + escHTML(r.phone || '—') + '</td><td><strong>' + escHTML((r.data_balance_gb || 0).toFixed(2)) + ' GB</strong></td><td><span class="status ' + (r.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(r.status || 'active') + '</span></td><td>' + escHTML(fmtDate(r.created_at)) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    main.innerHTML = html + '</div>';
+  } catch (e) { main.innerHTML = errorHTML('Could not load eSIM accounts.', e.message, 'loadAdminEsim()'); }
+}
+
+async function loadAdminImessage() {
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/imessage?page=1', false);
+    if (data === null) return;
+    var rows = data.imessage || [];
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fab fa-apple"></i> iMessage Numbers (' + (data.total || rows.length) + ')</h2></div>';
+    if (!rows.length) { html += '<div class="empty"><i class="fab fa-apple"></i>No iMessage numbers yet</div>'; }
+    else {
+      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Provider</th><th>Email / Number</th><th>Status</th><th>Created</th></tr></thead><tbody>';
+      rows.forEach(function(r) {
+        html += '<tr><td><strong>' + escHTML(r.email) + '</strong></td><td>' + escHTML(r.provider || '—') + '</td><td>' + escHTML(r.email_address || r.phone || '—') + '</td><td><span class="status ' + (r.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(r.status || 'active') + '</span></td><td>' + escHTML(fmtDate(r.created_at)) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    main.innerHTML = html + '</div>';
+  } catch (e) { main.innerHTML = errorHTML('Could not load iMessage numbers.', e.message, 'loadAdminImessage()'); }
+}
+
+async function loadAdminAlerts() {
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/alerts', false);
+    if (data === null) return;
+    var alerts = data.alerts || [];
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-bullhorn"></i> Send Notification</h2></div>';
+    html += '<div style="padding:20px;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;"><input id="alertTitle" class="table-search" style="width:100%;" placeholder="Notification title"><select id="alertType" class="table-search" style="width:100%;"><option value="urgent">Urgent</option><option value="warning">Warning</option><option value="info">Information</option><option value="success">Success</option></select></div><textarea id="alertMessage" placeholder="Message to all users" style="width:100%;min-height:110px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-family:inherit;resize:vertical;"></textarea><button class="action-btn btn-approve" style="margin-top:12px;padding:10px 16px;" onclick="broadcastAdminAlert()"><i class="fas fa-paper-plane"></i> Send to All Users</button></div></div>';
+    html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-list"></i> Notification History</h2></div>';
+    if (!alerts.length) html += '<div class="empty"><i class="fas fa-bell"></i>No notifications sent yet</div>';
+    else {
+      html += '<div style="overflow-x:auto;"><table><thead><tr><th>Title</th><th>Message</th><th>Type</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>';
+      alerts.forEach(function(a) {
+        html += '<tr><td><strong>' + escHTML(a.title) + '</strong></td><td>' + escHTML(a.message) + '</td><td>' + escHTML(a.type) + '</td><td><span class="status ' + (a.active ? 'approved' : 'rejected') + '">' + (a.active ? 'Active' : 'Dismissed') + '</span></td><td>' + escHTML(fmtDate(a.created_at)) + '</td><td>' + (a.active ? '<button class="action-btn btn-reject" onclick="dismissAdminAlert(' + a.id + ')"><i class="fas fa-eye-slash"></i></button>' : '') + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    main.innerHTML = html + '</div>';
+  } catch (e) { main.innerHTML = errorHTML('Could not load notifications.', e.message, 'loadAdminAlerts()'); }
+}
+
+async function broadcastAdminAlert() {
+  var title = document.getElementById('alertTitle').value.trim();
+  var message = document.getElementById('alertMessage').value.trim();
+  var type = document.getElementById('alertType').value;
+  if (!title || !message) { alert('Title and message are required'); return; }
+  var data = await apiPost('/api/admin/alerts', { title: title, message: message, type: type });
+  if (data && data.ok) { invalidateCache('/api/admin/alerts'); loadAdminAlerts(); }
+}
+
+async function dismissAdminAlert(id) {
+  var data = await apiPost('/api/admin/alerts/' + id + '/deactivate', {});
+  if (data && data.ok) { invalidateCache('/api/admin/alerts'); loadAdminAlerts(); }
+}
+
 
 // ====== DASHBOARD ======
 async function loadDashboard() {
@@ -633,6 +766,11 @@ async function loadDashboard() {
       '<div class="stat-card red"><div class="label">Pending Withdrawals</div><div class="value">' + escHTML(s.pendingWithdrawals || 0) + '</div><div class="sub">Needs attention</div></div>' +
       '<div class="stat-card blue"><div class="label">Active Rentals</div><div class="value">' + escHTML(s.activeRentals || 0) + '</div><div class="sub">Rented numbers</div></div>' +
       '<div class="stat-card green"><div class="label">Referral Commissions</div><div class="value">' + escHTML(fmtMoney(s.totalCommissions)) + '</div><div class="sub">' + escHTML(s.totalReferrals || 0) + ' total referrals</div></div>' +
+      '<div class="stat-card blue" onclick="switchPage(\'cards\')" style="cursor:pointer;"><div class="label">Virtual Cards</div><div class="value">' + escHTML(s.totalCards || 0) + '</div><div class="sub">' + escHTML(fmtMoney(s.totalCardBalance)) + ' total balance</div></div>' +
+      '<div class="stat-card yellow" onclick="switchPage(\'giftcards\')" style="cursor:pointer;"><div class="label">Gift Cards</div><div class="value">' + escHTML(s.totalGiftCards || 0) + '</div><div class="sub">' + escHTML(fmtMoney(s.totalGiftValue)) + ' issued</div></div>' +
+      '<div class="stat-card green" onclick="switchPage(\'esim\')" style="cursor:pointer;"><div class="label">eSIM Accounts</div><div class="value">' + escHTML(s.totalEsim || 0) + '</div><div class="sub">' + escHTML((s.totalEsimDataGb || 0).toFixed(2)) + ' GB active</div></div>' +
+      '<div class="stat-card blue" onclick="switchPage(\'imessage\')" style="cursor:pointer;"><div class="label">iMessage Numbers</div><div class="value">' + escHTML(s.totalImessage || 0) + '</div><div class="sub">Active accounts</div></div>' +
+      '<div class="stat-card red" onclick="switchPage(\'alerts\')" style="cursor:pointer;"><div class="label">Notifications</div><div class="value"><i class="fas fa-bullhorn"></i></div><div class="sub">Send alert to all users</div></div>' +
     '</div>';
 
     html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-exclamation-triangle"></i> Pending Withdrawals</h2></div>';

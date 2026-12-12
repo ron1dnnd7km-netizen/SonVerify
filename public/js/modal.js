@@ -32,11 +32,11 @@ function updateModalBody() {
   services.forEach(s => {
     if (!seen.has(s.name)) { seen.add(s.name); uniqueServices.push(s); }
   });
-  const serviceOptions = uniqueServices.map(s => 
+  const serviceOptions = uniqueServices.map(s =>
     `<option value="${s.id}" ${selectedService && selectedService.id === s.id ? 'selected' : ''}>${s.name}</option>`
   ).join('');
 
-  const countryOptions = countries.map(c => 
+  const countryOptions = countries.map(c =>
     `<option value="${c.code}" ${selectedCountry && selectedCountry.code === c.code ? 'selected' : ''}>${c.flag} ${c.name}</option>`
   ).join('');
 
@@ -51,7 +51,7 @@ function updateModalBody() {
         ${serviceOptions}
       </select>
     </div>
-    
+
     <div class="form-group">
       <label class="form-label">Country / Region</label>
       <select class="form-select" id="modalCountry">
@@ -59,7 +59,7 @@ function updateModalBody() {
         ${countryOptions}
       </select>
     </div>
-    
+
     <div class="form-group" id="customServiceInput" style="display: ${showCustomInput ? 'block' : 'none'};">
       <label class="form-label">Custom Service Name</label>
       <input type="text" class="form-input" id="customServiceName" placeholder="Enter service name..." value="${customServiceName}">
@@ -131,7 +131,7 @@ async function getNumber() {
         paymentMethod: modalPaymentMethod
       })
     });
-    
+
     const data = await res.json();
 
     if (data.error) {
@@ -153,12 +153,16 @@ async function getNumber() {
     await loadNumbers();
 
     // Stay on numbers page — number appears in Number panel, code will arrive in Code panel
-    window.currentPage = 'numbers';
-    updateHash('numbers');
-    document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); });
-    var homeBtn = document.querySelector("[data-page='numbers']");
-    if (homeBtn) homeBtn.classList.add('active');
-    renderMainContent();
+    if (typeof goToPage === 'function') {
+      goToPage('numbers');
+    } else {
+      window.currentPage = 'numbers';
+      updateHash('numbers');
+      document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); });
+      var homeBtn = document.querySelector("[data-page='numbers']");
+      if (homeBtn) homeBtn.classList.add('active');
+      renderMainContent();
+    }
 
     setTimeout(function() {
       closeModal();
@@ -173,22 +177,32 @@ async function getNumber() {
 
 // ====== EVENT DELEGATION ======
 
-document.querySelector('.modal-body').addEventListener('change', function(e) {
-  if (e.target.id === 'modalService') {
-    selectedService = services.find(s => s.id === e.target.value) || null;
-    customServiceName = '';
-    updateModalBody();
-  } 
-  else if (e.target.id === 'modalCountry') {
-    selectedCountry = countries.find(c => c.code === e.target.value) || null;
-    updateModalBody();
+document.addEventListener('DOMContentLoaded', function() {
+  var modalBody = document.querySelector('.modal-body');
+  if (modalBody) {
+    modalBody.addEventListener('change', function(e) {
+      if (e.target.id === 'modalService') {
+        selectedService = services.find(s => s.id === e.target.value) || null;
+        customServiceName = '';
+        updateModalBody();
+      }
+      else if (e.target.id === 'modalCountry') {
+        selectedCountry = countries.find(c => c.code === e.target.value) || null;
+        updateModalBody();
+      }
+      else if (e.target.id === 'customServiceName') {
+        customServiceName = e.target.value.trim();
+      }
+    });
   }
-  else if (e.target.id === 'customServiceName') {
-    customServiceName = e.target.value.trim();
-  }
-});
 
-document.getElementById('modalClose').addEventListener('click', closeModal);
-document.getElementById('modalOverlay').addEventListener('click', function(e) {
-  if (e.target === this) closeModal();
+  var modalClose = document.getElementById('modalClose');
+  if (modalClose) modalClose.addEventListener('click', closeModal);
+
+  var modalOverlay = document.getElementById('modalOverlay');
+  if (modalOverlay) {
+    modalOverlay.addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+  }
 });
