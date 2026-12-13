@@ -281,8 +281,8 @@ async function createPlisioInvoice(amount, currency, reference, email) {
     currency: (currency || 'TRX').toUpperCase(),
     email: email,
     callback_url: backendUrl + '/api/deposit/plisio-callback?json=true',
-    success_invoice_url: process.env.FRONTEND_URL + '/?deposit=success&ref=' + reference,
-    fail_invoice_url: process.env.FRONTEND_URL + '/?deposit=failed&ref=' + reference,
+    success_invoice_url: process.env.FRONTEND_URL + '/app?deposit=success&ref=' + reference,
+    fail_invoice_url: process.env.FRONTEND_URL + '/app?deposit=failed&ref=' + reference,
     api_key: apiKey
   });
 
@@ -336,7 +336,7 @@ app.post('/api/deposit/kora', async function(req, res) {
         reference: reference,
         customer: { name: email.split('@')[0], email: email },
         narration: 'Sonverify wallet top-up',
-        redirect_url: frontendUrl + '/?deposit=success&ref=' + reference
+        redirect_url: frontendUrl + '/app?deposit=success&ref=' + reference
       })
     });
 
@@ -430,8 +430,8 @@ app.post('/api/deposit/plisio', async function(req, res) {
           order_id: reference,
           order_description: 'Sonverify wallet top-up',
           ipn_callback_url: process.env.NOWPAYMENTS_IPN_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback'),
-          success_url: frontendUrl + '/?deposit=success&ref=' + reference,
-          cancel_url: frontendUrl + '/?deposit=failed&ref=' + reference
+          success_url: frontendUrl + '/app?deposit=success&ref=' + reference,
+          cancel_url: frontendUrl + '/app?deposit=failed&ref=' + reference
         }),
         signal: AbortSignal.timeout(20000)
       });
@@ -449,8 +449,8 @@ app.post('/api/deposit/plisio', async function(req, res) {
         currency: 'USD',
         network: payCurrency === 'USDT_TRX' ? 'TRC20' : undefined,
         order_id: reference,
-        url_return: frontendUrl + '/?deposit=success&ref=' + reference,
-        url_success: frontendUrl + '/?deposit=success&ref=' + reference,
+        url_return: frontendUrl + '/app?deposit=success&ref=' + reference,
+        url_success: frontendUrl + '/app?deposit=success&ref=' + reference,
         url_callback: process.env.CRYPTOMUS_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback')
       };
       Object.keys(cryptomusPayload).forEach(function(k) { if (cryptomusPayload[k] === undefined) delete cryptomusPayload[k]; });
@@ -1319,7 +1319,7 @@ app.post('/api/withdraw', async function(req, res) {
 // ====== ADMIN AUTH ======
 // ====================================================================
 
-var ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Sonverify2025';
+var ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'SonVerify2025';
 console.log('Admin password is set.');
 
 app.post('/api/admin/login', function(req, res) {

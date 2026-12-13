@@ -367,9 +367,22 @@ window.startGracePeriod = function(numberId) {
     localStorage.removeItem(storageKey);
     if (typeof window.addPersistedExpiredId === 'function') window.addPersistedExpiredId(numberId);
 
-    window.activeNumbers = (window.activeNumbers || []).filter(function(n) {
+    var receivedNumber = (window.activeNumbers || []).find(function(n) {
       var ids = [n.id, n.provider_request_id].map(function(v) { return v == null ? '' : String(v); });
-      return ids.indexOf(numberId) === -1;
+      return ids.indexOf(numberId) !== -1;
+    });
+    var removedKeys = [numberId];
+    if (receivedNumber) {
+      removedKeys.push(receivedNumber.id, receivedNumber.provider_request_id, (receivedNumber.phone || '').replace(/[^0-9]/g, ''));
+    }
+    removedKeys.forEach(function(key) {
+      if (key !== undefined && key !== null && String(key) !== '') {
+        if (typeof window.addPersistedExpiredId === 'function') window.addPersistedExpiredId(String(key));
+      }
+    });
+    window.activeNumbers = (window.activeNumbers || []).filter(function(n) {
+      var ids = [n.id, n.provider_request_id, (n.phone || '').replace(/[^0-9]/g, '')].map(function(v) { return v == null ? '' : String(v); });
+      return !ids.some(function(id) { return removedKeys.map(String).indexOf(id) !== -1; });
     });
     if (window._numbersCache) {
       window._numbersCache.data = (window._numbersCache.data || []).filter(function(n) {
@@ -499,7 +512,7 @@ function getFlagFromPhone(phone, countryCode, country_code) {
               }
             }, 1000);
             
-            window.history.replaceState({}, document.title, window.location.pathname);
+            window.history.replaceState({}, document.title, '/app');
             return;
           }
           
@@ -509,7 +522,7 @@ function getFlagFromPhone(phone, countryCode, country_code) {
             if (typeof showToast === 'function') {
               showToast(failMsg, 'error');
             }
-            window.history.replaceState({}, document.title, window.location.pathname);
+            window.history.replaceState({}, document.title, '/app');
             if (typeof loadDepositHistory === 'function') {
               loadDepositHistory();
             }
@@ -542,7 +555,7 @@ function getFlagFromPhone(phone, countryCode, country_code) {
     if (typeof showToast === 'function') {
       showToast(directMsg, 'error');
     }
-    window.history.replaceState({}, document.title, window.location.pathname);
+    window.history.replaceState({}, document.title, '/app');
     if (typeof loadDepositHistory === 'function') {
       loadDepositHistory();
     }
@@ -2191,7 +2204,7 @@ function renderDepositHistoryItem(d) {
   return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid ' + color + ';">' +
     '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px;">' +
       '<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--accent-dim);color:var(--accent);"><i class="fas fa-arrow-down"></i></div>' +
-      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Deposit' + (d.method ? ' · ' + d.method : '') + '</div>' +
+      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Deposit' + (d.method ? ' · ' + (d.method === 'kora' || d.method === 'stripe' ? 'Bank / Card' : d.method === 'crypto' || d.method === 'plisio' ? 'Cryptocurrency' : d.method) : '') + '</div>' +
       '<div style="font-size:11px;color:var(--text-muted);">' + (d.reference ? '#' + String(d.reference).slice(0, 12) : 'Top-up') + '</div></div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
