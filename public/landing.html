@@ -150,6 +150,40 @@ html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] 
 html[data-theme="dark"] .text-ink,
 html[data-theme="dark"] .text-soft { color: var(--ink-soft); }
 
+/* Additional dark mode for white landing sections and cards */
+html[data-theme="dark"] .services,
+html[data-theme="dark"] .why-choose,
+html[data-theme="dark"] .final-cta-wrap,
+html[data-theme="dark"] .legal-section,
+html[data-theme="dark"] .auth-panel,
+html[data-theme="dark"] .testimonial-card,
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .cta-banner,
+html[data-theme="dark"] .final-cta,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .service-card,
+html[data-theme="dark"] .pricing-card,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .testimonial,
+html[data-theme="dark"] .feature,
+html[data-theme="dark"] .step,
+html[data-theme="dark"] .dropdown,
+html[data-theme="dark"] .lang-menu {
+  background: #0F172A !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .badge,
+html[data-theme="dark"] .lang-pill,
+html[data-theme="dark"] .menu-toggle,
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .btn-light {
+  background: #0F172A !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
 /* Theme + language controls in the landing header */
 .theme-toggle {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -179,6 +213,10 @@ html[data-theme="dark"] .text-soft { color: var(--ink-soft); }
 
 @media (max-width: 920px) {
   .header-actions .lang-pill, .header-actions .theme-toggle { display: none; }
+  body, html { width: 100%; min-width: 100%; }
+  .container { width: 100%; max-width: none; }
+  .hero { width: 100%; min-height: calc(100svh - 64px); }
+  .hero-grid { width: 100%; }
 }
 
 body {
