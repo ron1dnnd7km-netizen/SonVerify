@@ -161,35 +161,20 @@ function sqliteSql(sql) {
 
 async function query(text, params) {
   if (postgresUnavailable) {
-    var local = openFallbackDb();
-    var localSql = sqliteSql(text);
-    var stmt = local.prepare(localSql);
-    var localParams = params || [];
-    if (/^\s*(SELECT|WITH)\b/i.test(localSql)) return { rows: stmt.all.apply(stmt, localParams) };
-    // SQLite 3.35+ supports RETURNING; use .all() so the returned rows are
-    // captured (a plain .run() would drop them, breaking callers that check
-    // result.rows.length to decide whether to insert a follow-up row).
-    if (/\bRETURNING\b/i.test(localSql)) return { rows: stmt.all.apply(stmt, localParams) };
-    var result = stmt.run.apply(stmt, localParams);
-    return { rows: [], rowCount: result.changes, changes: result.changes };
+    try {
+      const res = await withRetry(() => pool.query(text, params), 'query');
+      postgresUnavailable = false;
+      return res;
+    } catch (pgErr) {
+      throw new Error('Database temporarily unavailable: ' + pgErr.message);
+    }
   }
 
   try {
     return await withRetry(() => pool.query(text, params), 'query');
   } catch (pgErr) {
     postgresUnavailable = true;
-    var local = openFallbackDb();
-    var localSql = sqliteSql(text);
-    try {
-      var stmt = local.prepare(localSql);
-      var localParams = params || [];
-      if (/^\s*(SELECT|WITH)\b/i.test(localSql)) return { rows: stmt.all.apply(stmt, localParams) };
-      if (/\bRETURNING\b/i.test(localSql)) return { rows: stmt.all.apply(stmt, localParams) };
-      var result = stmt.run.apply(stmt, localParams);
-      return { rows: [], rowCount: result.changes, changes: result.changes };
-    } catch (fallbackErr) {
-      throw new Error(pgErr.message + ' | Local fallback error: ' + fallbackErr.message);
-    }
+    throw new Error('Database temporarily unavailable: ' + pgErr.message);
   }
 }
 
