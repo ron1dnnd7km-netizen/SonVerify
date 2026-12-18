@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-module.exports = function setupSocialAuth(app, db) {
+module.exports = function setupSocialAuth(app, db, createUserSession) {
   if (typeof db.ensureSocialAuthColumns === 'function') db.ensureSocialAuthColumns();
 
   app.get('/api/auth/social-config', function(req, res) {
@@ -42,7 +42,9 @@ module.exports = function setupSocialAuth(app, db) {
       } else {
         await db.prepare('UPDATE users SET google_subject=$1,auth_provider=$2 WHERE email=$3').run(payload.sub, 'google', existing.email);
       }
-      res.json({ email: existing ? existing.email : email, name: name });
+      var authenticatedEmail = existing ? existing.email : email;
+      if (createUserSession) createUserSession(authenticatedEmail, res);
+      res.json({ email: authenticatedEmail, name: name });
     } catch (err) {
       console.error('[AUTH] Google login error:', err.message);
       res.status(500).json({ error: 'Google login failed' });
@@ -73,7 +75,9 @@ module.exports = function setupSocialAuth(app, db) {
 
       var frontend = (process.env.FRONTEND_URL || 'https://sonverify.com').replace(/\/$/, '');
       if (process.env.NODE_ENV !== 'production') frontend = 'http://localhost:' + (process.env.PORT || 3000);
-      res.redirect(frontend + '/app?social_email=' + encodeURIComponent(existing ? existing.email : email));
+      var authenticatedEmail = existing ? existing.email : email;
+      if (createUserSession) createUserSession(authenticatedEmail, res);
+      res.redirect(frontend + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
     } catch (err) {
       console.error('[AUTH] Google redirect callback error:', err.message);
       res.status(500).send('Google sign-in failed');
@@ -106,7 +110,9 @@ module.exports = function setupSocialAuth(app, db) {
         await db.prepare('UPDATE users SET name=$1,telegram_id=$2,auth_provider=$3 WHERE email=$4').run(name, telegramId, 'telegram', existing.email);
       }
       var frontend = (process.env.FRONTEND_URL || 'https://sonverify.com').replace(/\/$/, '');
-      res.redirect(frontend + '/app?social_email=' + encodeURIComponent(existing ? existing.email : email));
+      var authenticatedEmail = existing ? existing.email : email;
+      if (createUserSession) createUserSession(authenticatedEmail, res);
+      res.redirect(frontend + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
     } catch (err) {
       console.error('[AUTH] Telegram login error:', err.message);
       res.status(500).send('Telegram login failed');
@@ -160,7 +166,9 @@ module.exports = function setupSocialAuth(app, db) {
         await db.prepare('UPDATE users SET apple_subject=$1,auth_provider=$2 WHERE email=$3').run(appleSubject, 'apple', existing.email);
       }
 
-      res.json({ email: existing ? existing.email : email, name: name });
+      var authenticatedEmail = existing ? existing.email : email;
+      if (createUserSession) createUserSession(authenticatedEmail, res);
+      res.json({ email: authenticatedEmail, name: name });
     } catch (err) {
       console.error('[AUTH] Apple login error:', err.message);
       res.status(500).json({ error: 'Apple login failed' });

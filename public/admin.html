@@ -266,7 +266,7 @@ tr:hover td { background:rgba(13,155,122,0.03); }
 
 <script src="/js/data.js"></script>
 <script>
-var token = '';
+var token = sessionStorage.getItem('admin_token') || '';
 var currentPage = 'dashboard';
 var searchTimers = {};
 var debugMode = false;
@@ -529,20 +529,19 @@ async function doLogin() {
 
     debugLog('Login response status: ' + res.status, 'info');
 
-    var text = await res.text();
-    debugLog('Login response: ' + text.substring(0, 100), 'info');
+    var data = await res.json();
 
-    var data = JSON.parse(text);
-
-    if (data.error) {
+    if (!res.ok || data.error) {
       document.getElementById('loginError').textContent = data.error;
       document.getElementById('loginError').style.display = 'block';
       btn.disabled = false;
       btn.textContent = 'Sign In';
+    } else if (!data.token) {
+      throw new Error('Server did not return an admin session');
     } else {
       debugLog('Login successful!', 'success');
-      token = 'Bearer admin-' + pw;
-      sessionStorage.setItem('admin_token', token);
+      token = 'Bearer ' + data.token;
+      sessionStorage.setItem('admin_token', data.token);
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').style.display = 'block';
       loadDashboard();
@@ -557,6 +556,9 @@ async function doLogin() {
 }
 
 function doLogout() {
+  if (token) {
+    fetch('/api/admin/logout', { method: 'POST', headers: { 'Authorization': token } }).catch(function() {});
+  }
   token = '';
   pageCache = {};
   sessionStorage.removeItem('admin_token');
@@ -954,7 +956,7 @@ async function loadNumbers(page, status) {
       catalogRows += '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;margin:4px;"><strong>' + escHTML(sv.name) + '</strong><small style="color:var(--text2);">' + escHTML(fmtMoney(sv.price)) + '</small></span>';
     }
 
-    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Website SMS Services</div><div class="qs-value>' + escHTML(catalog.length) + '</div></div></div>' +
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Website SMS Services</div><div class="qs-value">' + escHTML(catalog.length) + '</div></div></div>' +
       '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-list"></i> Service Catalog</h2></div><div style="padding:12px 16px 16px;max-height:220px;overflow-y:auto;">' + (catalogRows || '<div class="empty">No website services found</div>') + '</div></div>' +
       '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-phone"></i> SMS Activations (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
       '<button class="filter-btn ' + (numFilter === '' ? 'active' : '') + '" onclick="loadNumbers(1,\'\')">All</button>' +
@@ -993,14 +995,8 @@ async function loadRentals(page, status) {
     var data = await api('/api/admin/rentals?page=' + rentPage + q, true);
     if (data === null) return;
     var rentals = data.rentals || [];
-    var activeCount = 0, totalRevenue = 0, activeRevenue = 0;
-    for (var i = 0; i < rentals.length; i++) {
-      var cost = parseFloat(rentals[i].cost) || 0;
-      totalRevenue += cost;
-      if (rentals[i].status === 'active') { activeCount++; activeRevenue += cost; }
-    }
-
-    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Total Rentals</div><div class="qs-value>' + escHTML(data.total || 0) + '</div></div><div class="quick-stat"><div class="qs-label">Active Now</div><div class="qs-value" style="color:var(--accent);">' + escHTML(activeCount) + '</div></div><div class="quick-stat"><div class="qs-label">Total Revenue</div><div class="qs-value>' + escHTML(fmtMoney(totalRevenue)) + '</div></div><div class="quick-stat"><div class="qs-label">Active Revenue</div><div class="qs-value" style="color:var(--accent);">' + escHTML(fmtMoney(activeRevenue)) + '</div></div></div>';
+    var summary = data.summary || {};
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Total Rentals</div><div class="qs-value">' + escHTML(summary.total || 0) + '</div></div><div class="quick-stat"><div class="qs-label">Active Now</div><div class="qs-value" style="color:var(--accent);">' + escHTML(summary.active || 0) + '</div></div><div class="quick-stat"><div class="qs-label">Total Revenue</div><div class="qs-value">' + escHTML(fmtMoney(summary.revenue || 0)) + '</div></div><div class="quick-stat"><div class="qs-label">Active Revenue</div><div class="qs-value" style="color:var(--accent);">' + escHTML(fmtMoney(summary.activeRevenue || 0)) + '</div></div></div>';
 
     html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-calendar-alt"></i> Rent Numbers (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
       '<button class="filter-btn ' + (rentFilter === '' ? 'active' : '') + '" onclick="loadRentals(1,\'\')">All</button>' +
@@ -1354,6 +1350,21 @@ async function toggleCardFreeze(id, frozen, status) {
 async function deleteCard(id) {
   try { await apiDelete('/api/admin/cards/' + id); showToast('Virtual card deleted', 'success'); loadCards(1, cardFilter); }
   catch ( e) { showToast(e.message, 'error'); }
+}
+
+if (token) {
+  token = 'Bearer ' + token;
+  fetch('/api/admin/session', { headers: { 'Authorization': token } })
+    .then(function(res) {
+      if (!res.ok) throw new Error('Admin session expired');
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      loadDashboard();
+    })
+    .catch(function() {
+      token = '';
+      sessionStorage.removeItem('admin_token');
+    });
 }
 </script>
 </body>

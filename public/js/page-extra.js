@@ -2,6 +2,19 @@
 // ===== RENT NUMBER & VIRTUAL CARD PAGES (COMPLETE) =====
 // =======================================================================
 
+function rentalEscapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function rentalInlineArg(value) {
+  return rentalEscapeHtml(JSON.stringify(String(value == null ? '' : value)));
+}
+
 function addRentProfit(basePrice) { return parseFloat((basePrice * 1.2633).toFixed(2)); }
 function calcCardFee(loadAmount) { return parseFloat((loadAmount * 0.30).toFixed(2)); }
 
@@ -71,33 +84,34 @@ window.smsbusCreateRent = async function(cc, months, email) {
     var controller = new AbortController();
     var timeoutId = setTimeout(function() { controller.abort(); }, 30000);
     
-    var r = await fetch('/api/v2/rent/get', {
+    var country = (typeof countries !== 'undefined') ? countries.find(function(item) { return item.code === cc; }) : null;
+    var r = await fetch('/api/rentals/request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ area_code: ac, time: months, service: 'any', email: email || '' }),
+      body: JSON.stringify({
+        areaCode: ac,
+        months: Number(months),
+        countryFlag: country ? country.flag : '',
+        countryName: country ? country.name : ''
+      }),
       signal: controller.signal
     });
     
     clearTimeout(timeoutId);
-    
-    if (!r.ok) {
-      var err = await r.json().catch(function() { return {}; });
-      throw new Error(err.error || err.message || err.msg || 'Failed to create rental');
+    var result = await r.json().catch(function() { return {}; });
+    if (!r.ok || !result.success || !result.rental) {
+      throw new Error(result.error || 'Failed to create rental');
     }
-    
-    var j = await r.json();
-    var d = j.data || j;
-    var msg = (j.message || j.msg || '').toLowerCase();
-    
-    if (msg.includes('try again') || msg.includes('different country') || msg.includes('no number')) {
-      throw new Error('No numbers available. Try a different country or try again later.');
-    }
-    
-    if (j.code !== undefined && j.code !== 200) {
-      throw new Error(j.message || j.msg || 'No numbers available right now.');
-    }
-    
-    return d;
+
+    return {
+      order_id: result.rental.id,
+      mobile_number: result.rental.phone,
+      dialing_code: result.rental.dialingCode,
+      area_code: result.rental.countryCode,
+      expire_at: result.rental.expiresAt,
+      rental: result.rental,
+      balance: result.balance
+    };
     
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('Request timed out. Please try again.');
@@ -167,6 +181,7 @@ window.smsbusCancelRent = async function(rentalId) {
 // ===== RENT STATE =====
 // =======================================================================
 var activeRentals = [];
+var activeRentalsOwnerEmail = '';
 var currentRentArea = null;
 var rentLoadingPrice = false;
 var selectedRentMonths = 1;
@@ -529,6 +544,10 @@ function renderRentPage(main) {
 
 window.loadRentPageData = async function(main) {
   var ue = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (activeRentalsOwnerEmail !== ue) {
+    activeRentals = [];
+    activeRentalsOwnerEmail = ue;
+  }
   
   if (ue && activeRentals.length === 0) {
     try {
@@ -541,39 +560,33 @@ window.loadRentPageData = async function(main) {
   }
   
   if (ue) {
-    fetch('/api/rentals/' + ue, { headers: { 'Accept': 'application/json' } })
-    .then(function(r) { return r.json(); })
+    fetch('/api/rentals/' + encodeURIComponent(ue), { headers: { 'Accept': 'application/json' } })
+    .then(function(r) {
+      if (!r.ok) throw new Error('Could not load saved rentals (HTTP ' + r.status + ')');
+      return r.json();
+    })
     .then(function(d) {
       var rentals = d;
       if (!Array.isArray(d)) {
         if (d && Array.isArray(d.rentals)) rentals = d.rentals;
         else if (d && Array.isArray(d.data)) rentals = d.data;
-        else return;
+        else throw new Error('Invalid rental list response');
       }
-      if (rentals.length > 0) {
-    // Preserve SMS from existing rentals before overwriting
-    var existingSms = {};
-    activeRentals.forEach(function(r) {
-    if (r.sms && r.sms.length > 0) {
-      existingSms[r.id] = r.sms;
-    }
-  });
-  
-  activeRentals = rentals;
-  activeRentals.sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
-  
-  // Restore SMS data
-  activeRentals.forEach(function(r) {
-    if (existingSms[r.id]) {
-      r.sms = existingSms[r.id];
-    }
-  });
-  
-  try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
-  if (typeof renderMainContent === 'function' && window.currentPage === 'rent') renderMainContent();
-}
+      var existingSms = {};
+      activeRentals.forEach(function(r) {
+        if (r.sms && r.sms.length > 0) existingSms[r.id] = r.sms;
+      });
+
+      activeRentals = rentals;
+      activeRentals.sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      activeRentals.forEach(function(r) {
+        if ((!r.sms || r.sms.length === 0) && existingSms[r.id]) r.sms = existingSms[r.id];
+      });
+
+      try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
+      if (typeof renderMainContent === 'function' && window.currentPage === 'rent') renderMainContent();
     })
-    .catch(function() {});
+    .catch(function(err) { console.error('[RENTALS] Could not load saved rentals:', err.message); });
   }
   
   var rentCountryOptions = [];
@@ -593,8 +606,9 @@ function renderRentPageContent(main, rentCountryOptions) {
     activeRentalsHTML = activeRentals.map(function(rental) {
       var cf = rental.countryFlag || '🌍';
       var pd = (rental.phone || '').charAt(0) !== '+' ? '+' + rental.phone : rental.phone;
-      var ed = new Date(rental.expiresAt);
-      var hl = Math.max(0, Math.floor((ed - new Date()) / 3600000));
+      var ed = rental.expiresAt ? new Date(rental.expiresAt) : null;
+      var hasExpiry = ed && Number.isFinite(ed.getTime());
+      var hl = hasExpiry ? Math.max(0, Math.floor((ed - new Date()) / 3600000)) : 0;
       var dl = Math.floor(hl / 24);
       var td = dl > 0 ? dl + 'd ' + (hl % 24) + 'h' : (hl % 24) + 'h';
       var smsCount = (rental.sms && rental.sms.length) ? rental.sms.length : 0;
@@ -603,17 +617,17 @@ function renderRentPageContent(main, rentCountryOptions) {
       var createdAt = rental.createdAt ? new Date(rental.createdAt) : new Date();
       var status = rental.status || 'active';
       var isActive = status === 'active';
+      var statusText = ({ active: 'Active', expired: 'Expired', cancelled: 'Cancelled', pending: 'Pending' })[status] || 'Unknown';
       var statusColor = isActive ? '#0d9b7a' : '#d93025';
-      var statusText = isActive ? 'Active' : 'Expired';
       
       var orderInfoHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin-top:10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;flex-wrap:wrap;gap:6px;">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:11px;font-weight:700;color:' + statusColor + ';background:rgba(' + (isActive ? '13,155,122' : '217,48,37') + ',.1);padding:2px 8px;border-radius:6px;">' + statusText.toUpperCase() + '</span>' +
-          '<span style="font-size:11px;color:var(--text-muted);">' + planName + '</span>' +
+          '<span style="font-size:11px;color:var(--text-muted);">' + rentalEscapeHtml(planName) + '</span>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:13px;font-weight:700;color:var(--accent);">$' + cost.toFixed(2) + '</span>' +
-          (isActive ? '<span style="font-size:11px;color:var(--text-muted);">•</span><span style="font-size:11px;color:var(--text-muted);">' + td + ' left</span>' : '<span style="font-size:11px;color:var(--danger);">Expired: ' + ed.toLocaleDateString() + '</span>') +
+          (isActive && hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">•</span><span style="font-size:11px;color:var(--text-muted);">' + td + ' left</span>' : (hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">Ends: ' + ed.toLocaleDateString() + '</span>' : '<span style="font-size:11px;color:var(--text-muted);">Expiry unavailable</span>')) +
         '</div>' +
       '</div>';
       
@@ -621,20 +635,20 @@ function renderRentPageContent(main, rentCountryOptions) {
         ? '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:6px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;"><i class="fas fa-envelope" style="color:var(--accent);font-size:12px;"></i><span style="font-size:11px;color:var(--text-secondary);font-weight:500;">' + smsCount + ' message' + (smsCount > 1 ? 's' : '') + '</span><i class="fas fa-chevron-right" style="font-size:10px;color:var(--accent);margin-left:auto;"></i></div>'
         : '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:6px;color:var(--text-muted);font-size:11px;"><i class="far fa-comment-dots" style="opacity:.4;"></i> No messages yet</div>';
       
-      return '<div class="rental-item" onclick="showRentalDetails(\'' + rental.id + '\')">' +
+      return '<div class="rental-item" onclick="showRentalDetails(' + rentalInlineArg(rental.id) + ')">' +
         '<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;">' +
-          '<div style="width:48px;height:48px;border-radius:14px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:24px;">' + cf + '</div>' +
+          '<div style="width:48px;height:48px;border-radius:14px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:24px;">' + rentalEscapeHtml(cf) + '</div>' +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="font-family:\'Courier New\',monospace;font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:1px;">' + pd + '</div>' +
+            '<div style="font-family:\'Courier New\',monospace;font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:1px;">' + rentalEscapeHtml(pd) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">' +
               '<div style="font-size:11px;color:var(--text-muted);">Rented: ' + createdAt.toLocaleDateString() + '</div>' +
               (smsCount > 0 ? '<div style="width:4px;height:4px;border-radius:50%;background:var(--accent);"></div><div style="font-size:11px;color:var(--accent);font-weight:600;">' + smsCount + ' SMS</div>' : '') +
             '</div>' +
           '</div>' +
-        '</div>' + sl + '</div>';
+        '</div>' + orderInfoHTML + sl + '</div>';
     }).join('');
   } else {
-    activeRentalsHTML = '<div style="padding:48px 20px;text-align:center;"><i class="fas fa-phone-alt" style="font-size:40px;color:var(--text-muted);opacity:.2;margin-bottom:16px;display:block;"></i><p style="font-size:15px;color:var(--text-muted);margin:0;">No active rentals yet</p></div>';
+    activeRentalsHTML = '<div style="padding:48px 20px;text-align:center;"><i class="fas fa-phone-alt" style="font-size:40px;color:var(--text-muted);opacity:.2;margin-bottom:16px;display:block;"></i><p style="font-size:15px;color:var(--text-muted);margin:0;">No rentals yet</p></div>';
   }
 
   var countryOptionsHTML = rentCountryOptions.map(function(c) {
@@ -669,7 +683,7 @@ function renderRentPageContent(main, rentCountryOptions) {
         '<div style="display:flex;align-items:flex-start;gap:8px;padding:12px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);border-radius:10px;"><i class="fas fa-info-circle" style="color:#f59e0b;font-size:13px;flex-shrink:0;margin-top:2px;"></i><div style="font-size:12px;color:var(--text-secondary);line-height:1.5;">Free cancellation within 20 minutes if no SMS received.</div></div>' +
       '</div>' +
     '</div>' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><h2 style="font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px;"><i class="fas fa-phone-alt" style="color:var(--accent);"></i> Active Rentals</h2><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;padding:4px 12px;border-radius:10px;font-weight:600;background:var(--accent-dim);color:var(--accent);">' + activeRentals.length + '</span><button onclick="refreshActiveRentals()" style="padding:6px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;color:var(--text-secondary);font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;"><i class="fas fa-sync-alt" style="font-size:10px;"></i> Refresh</button></div></div>' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><h2 style="font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px;"><i class="fas fa-phone-alt" style="color:var(--accent);"></i> Your Rentals</h2><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;padding:4px 12px;border-radius:10px;font-weight:600;background:var(--accent-dim);color:var(--accent);">' + activeRentals.length + '</span><button onclick="refreshActiveRentals()" style="padding:6px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;color:var(--text-secondary);font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;"><i class="fas fa-sync-alt" style="font-size:10px;"></i> Refresh</button></div></div>' +
     '<div class="active-rentals">' + activeRentalsHTML + '</div>';
 
   var cs = document.getElementById('rentCountrySelect');
@@ -700,33 +714,31 @@ window.executeRentNumber = async function() {
     var cf = cd ? cd.flag : '🌍';
     var cn = cd ? cd.name : 'Unknown';
     if (!ue) { showToast('Please log in first', 'error'); if (btn) { btn.innerHTML = '<i class="fas fa-shopping-cart"></i> Rent Now'; btn.disabled = false; } return; }
-    var ur = await fetch('/api/user/' + ue);
-    var ud = await ur.json();
-    var sb = parseFloat(ud.balance) || 0;
-    if (typeof window.updateBalanceDisplay === 'function') window.updateBalanceDisplay(sb);
-    var tp = currentRentDollarsPerMonth * selectedRentMonths;
-    var ttl = addRentProfit(tp);
-    if (sb < ttl) { showInsufficientBalanceWarning(ttl, sb); if (btn) { btn.innerHTML = '<i class="fas fa-shopping-cart"></i> Rent Now'; btn.disabled = false; } return; }
     if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Renting...';
-    var ad = await window.smsbusCreateRent(cc, selectedRentMonths, ue);
-    var ri = ad.order_id || ad.id || ad.orderId || ad.rental_id || 'rental-' + Date.now();
-    var sf = ad.order_id || ad.id || ri;
-    if (sf.indexOf('+') !== -1 || sf.indexOf('CA:') !== -1 || sf.indexOf('US:') !== -1) sf = ri;
-    var rawPhone = String(ad.mobile_number || ad.phone || ad.phone_number || ad.number || '');
-    var dialCode = (cd && cd.dial_code) ? cd.dial_code.replace('+', '') : '';
-    var pn = rawPhone;
-    if (dialCode && pn.indexOf(dialCode) !== 0) pn = dialCode + pn;
-    if (pn.charAt(0) !== '+') pn = '+' + pn;
-    var newRental = { id: ri, smsFetchId: sf, phone: pn, countryCode: cc, countryFlag: cf, countryName: cn, planName: selectedRentMonths + ' Month' + (selectedRentMonths > 1 ? 's' : ''), durationMonths: selectedRentMonths, providerCost: tp, cost: ttl, status: 'active', expiresAt: ad.expire_at || ad.expiresAt || new Date(Date.now() + selectedRentMonths * 30 * 24 * 3600000).toISOString(), createdAt: new Date().toISOString(), sms: [] };
+    var response = await fetch('/api/rentals/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        areaCode: getRentAreaCode(cc),
+        months: selectedRentMonths,
+        countryFlag: cf,
+        countryName: cn
+      })
+    });
+    var result = await response.json().catch(function() { return {}; });
+    if (!response.ok || !result.success || !result.rental) {
+      throw new Error(result.error || 'Failed to rent this number');
+    }
+
+    var newRental = result.rental;
+    activeRentalsOwnerEmail = ue;
     activeRentals.unshift(newRental);
     try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
+    if (result.balance !== undefined && typeof window.updateBalanceDisplay === 'function') {
+      window.updateBalanceDisplay(result.balance);
+    }
     if (typeof renderMainContent === 'function' && window.currentPage === 'rent') renderMainContent();
-    try {
-      var sr = await fetch('/api/rentals/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ue, rentId: ri, smsFetchId: sf, phone: pn, planName: newRental.planName, durationMonths: selectedRentMonths, providerCost: tp, cost: ttl, countryCode: cc, countryFlag: cf, countryName: cn, status: 'active', expiresAt: newRental.expiresAt, createdAt: newRental.createdAt }) });
-      var sd = await sr.json();
-      if (sd.balance !== undefined && typeof window.updateBalanceDisplay === 'function') window.updateBalanceDisplay(sd.balance);
-    } catch(saveErr) {}
-    showToast('Number rented! +' + pn + ' -$' + ttl.toFixed(2), 'success');
+    showToast('Number rented! ' + newRental.phone + ' -$' + Number(newRental.cost).toFixed(2), 'success');
     var main = document.getElementById('appContent') || document.getElementById('mainContent');
     if (main) renderRentPage(main);
   } catch (err) {
@@ -741,10 +753,15 @@ window.executeRentNumber = async function() {
 window.refreshActiveRentals = function() {
   var ue = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (!ue) return;
-  fetch('/api/rentals/' + ue, { headers: { 'Accept': 'application/json' } })
-  .then(function(r) { return r.json(); })
+  fetch('/api/rentals/' + encodeURIComponent(ue), { headers: { 'Accept': 'application/json' } })
+  .then(function(r) {
+    if (!r.ok) throw new Error('Could not load rentals (HTTP ' + r.status + ')');
+    return r.json();
+  })
   .then(function(d) {
     var rentals = Array.isArray(d) ? d : (d && Array.isArray(d.rentals) ? d.rentals : (d && Array.isArray(d.data) ? d.data : []));
+    if (!Array.isArray(rentals)) throw new Error('Invalid rental list response');
+    activeRentalsOwnerEmail = ue;
     activeRentals = rentals;
     activeRentals.sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
     try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
@@ -752,7 +769,7 @@ window.refreshActiveRentals = function() {
     if (main) renderRentPage(main);
     showToast(activeRentals.length + ' rental(s) loaded', 'success');
   })
-  .catch(function() { showToast('Failed to load rentals', 'error'); });
+  .catch(function(err) { console.error('[RENTALS] Refresh failed:', err.message); showToast('Failed to load rentals', 'error'); });
 };
 
 // =======================================================================
@@ -779,14 +796,17 @@ window.showRentalDetails = function(rentalId) {
   
   if (canCancelCheck(rentalId)) startCancelCountdown(rentalId, rental.createdAt);
   
-  // Fetch SMS in background after rendering
-  fetchSmsForRental(rentalId);
-  smsPollingInterval = setInterval(function() { if (currentRentalDetailId === rentalId) fetchSmsForRental(rentalId); }, 20000);
+  if (rental.status === 'active') {
+    fetchSmsForRental(rentalId);
+    smsPollingInterval = setInterval(function() {
+      if (currentRentalDetailId === rentalId) fetchSmsForRental(rentalId);
+    }, 20000);
+  }
 };
 
 window.canCancelCheck = function(rentalId) {
   var rental = activeRentals.find(function(r) { return r.id === rentalId; });
-  if (!rental) return false;
+  if (!rental || rental.status !== 'active') return false;
   var smsList = rental.sms || [];
   var hasSms = smsList.length > 0;
   var createdTime = new Date(rental.createdAt).getTime();
@@ -807,30 +827,33 @@ function renderRentalDetailsUI(main, rentalId) {
   var statusColor = isActive ? '#0d9b7a' : '#d93025';
   var statusBg = isActive ? 'rgba(13,155,122,0.1)' : 'rgba(217,48,37,0.1)';
   var statusBorder = isActive ? 'rgba(13,155,122,0.2)' : 'rgba(217,48,37,0.2)';
-  var statusText = isActive ? 'Online' : 'Offline';
+  var statusText = ({ active: 'Active', expired: 'Expired', cancelled: 'Cancelled', pending: 'Pending' })[status] || 'Unknown';
   var statusDot = isActive ? '#0d9b7a' : '#d93025';
 
   var createdAt = rental.createdAt ? new Date(rental.createdAt) : new Date();
-  var expiresAt = rental.expiresAt ? new Date(rental.expiresAt) : new Date(Date.now() + 30 * 24 * 3600000);
-  var hoursLeft = Math.max(0, Math.floor((expiresAt - new Date()) / 3600000));
+  var expiresAt = rental.expiresAt ? new Date(rental.expiresAt) : null;
+  var hasExpiry = expiresAt && Number.isFinite(expiresAt.getTime());
+  var hoursLeft = hasExpiry ? Math.max(0, Math.floor((expiresAt - new Date()) / 3600000)) : 0;
   var daysLeft = Math.floor(hoursLeft / 24);
-  var timeLeftStr = daysLeft > 0 ? daysLeft + 'd ' + (hoursLeft % 24) + 'h' : (hoursLeft % 24) + 'h';
+  var timeLeftStr = hasExpiry ? (daysLeft > 0 ? daysLeft + 'd ' + (hoursLeft % 24) + 'h' : (hoursLeft % 24) + 'h') : 'Unavailable';
 
   var cost = typeof rental.cost === 'number' ? rental.cost : 0;
   var planName = rental.planName || '1 Month';
   var orderId = rental.id || 'N/A';
+  var rentalIdArg = rentalInlineArg(rentalId);
+  var displayPhoneArg = rentalInlineArg(displayPhone);
 
   var smsList = rental.sms || [];
   var hasSms = smsList.length > 0;
   var createdTime = new Date(createdAt).getTime();
   var canCancelByTime = (Date.now() - createdTime) < (20 * 60 * 1000);
-  var canCancel = !hasSms && canCancelByTime;
+  var canCancel = status === 'active' && !hasSms && canCancelByTime;
 
   var smsHtml = hasSms 
     ? smsList.map(function(s) {
         var st = s.receivedAt ? new Date(s.receivedAt) : new Date();
         var timeStr = st.toLocaleDateString() + ' ' + st.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        return '<div style="padding:12px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;animation:fadeIn .3s ease;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-dim);padding:2px 8px;border-radius:6px;">FROM: ' + (s.sender || 'UNKNOWN') + '</span><span style="font-size:11px;color:var(--text-muted);">' + timeStr + '</span></div><div style="font-size:13px;color:var(--text-primary);line-height:1.5;word-break:break-word;">' + (s.text || '') + '</div></div>';
+    return '<div style="padding:12px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;animation:fadeIn .3s ease;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-dim);padding:2px 8px;border-radius:6px;">FROM: ' + rentalEscapeHtml(s.sender || 'UNKNOWN') + '</span><span style="font-size:11px;color:var(--text-muted);">' + timeStr + '</span></div><div style="font-size:13px;color:var(--text-primary);line-height:1.5;word-break:break-word;">' + rentalEscapeHtml(s.text || '') + '</div></div>';
       }).join('')
     : '<div id="smsEmptyState" style="text-align:center;padding:40px 16px;"><div style="width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;border:1px dashed rgba(255,255,255,.08);"><i class="far fa-comment-dots" style="font-size:20px;color:var(--text-muted);opacity:.3;"></i></div><p style="font-size:13px;color:var(--text-muted);margin:0;">No SMS received yet</p><div id="smsLoadingSpinner" style="margin-top:12px;"><i class="fas fa-spinner fa-spin" style="color:var(--accent);opacity:.5;"></i></div></div>';
 
@@ -838,7 +861,7 @@ function renderRentalDetailsUI(main, rentalId) {
   if (canCancel) {
     var remainingMs = (20 * 60 * 1000) - (Date.now() - createdTime);
     var timerText = Math.floor(remainingMs / 60000) + ':' + String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, '0');
-    cancelSectionHtml = '<div id="cancelSection" style="display:flex;flex-direction:column;align-items:center;padding:16px 0;"><button onclick="cancelRentalFromDetail(\'' + rentalId + '\')" class="tap-target" style="padding:12px 32px;background:rgba(217,48,37,.08);border:1px solid rgba(217,48,37,.2);border-radius:12px;color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><i class="fas fa-times-circle"></i> Cancel Rental</button><div id="cancelTimer" style="display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:8px;"><i class="fas fa-clock" style="color:#f59e0b;font-size:11px;"></i><span style="font-size:11px;color:var(--text-secondary);">Cancel window: <strong id="cancelCountdown" style="color:#f59e0b;">' + timerText + '</strong></span></div><div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:8px;margin-top:8px;max-width:400px;"><i class="fas fa-info-circle" style="color:#f59e0b;font-size:12px;flex-shrink:0;margin-top:2px;"></i><span style="font-size:11px;color:var(--text-secondary);line-height:1.4;">Free cancellation if no SMS received within 20 minutes.</span></div></div>';
+    cancelSectionHtml = '<div id="cancelSection" style="display:flex;flex-direction:column;align-items:center;padding:16px 0;"><button onclick="cancelRentalFromDetail(' + rentalIdArg + ')" class="tap-target" style="padding:12px 32px;background:rgba(217,48,37,.08);border:1px solid rgba(217,48,37,.2);border-radius:12px;color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;"><i class="fas fa-times-circle"></i> Cancel Rental</button><div id="cancelTimer" style="display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:8px;"><i class="fas fa-clock" style="color:#f59e0b;font-size:11px;"></i><span style="font-size:11px;color:var(--text-secondary);">Cancel window: <strong id="cancelCountdown" style="color:#f59e0b;">' + timerText + '</strong></span></div><div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:8px;margin-top:8px;max-width:400px;"><i class="fas fa-info-circle" style="color:#f59e0b;font-size:12px;flex-shrink:0;margin-top:2px;"></i><span style="font-size:11px;color:var(--text-secondary);line-height:1.4;">Free cancellation if no SMS received within 20 minutes.</span></div></div>';
   } else if (hasSms) {
     cancelSectionHtml = '<div id="cancelSection" style="display:flex;flex-direction:column;align-items:center;padding:16px 0;"><div style="padding:12px 24px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;display:inline-flex;align-items:center;gap:8px;opacity:.5;"><i class="fas fa-lock" style="color:var(--text-muted);"></i><span style="font-size:13px;font-weight:600;color:var(--text-muted);">Cancellation Locked</span></div><div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:8px;margin-top:8px;max-width:400px;"><i class="fas fa-shield-alt" style="color:#f59e0b;font-size:12px;flex-shrink:0;margin-top:2px;"></i><span style="font-size:11px;color:var(--text-secondary);">Locked because SMS was received.</span></div></div>';
   }
@@ -853,24 +876,24 @@ function renderRentalDetailsUI(main, rentalId) {
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;">' +
         '<button onclick="closeRentalDetails()" class="tap-target" style="width:38px;height:38px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="fas fa-arrow-left"></i></button>' +
         '<div style="flex:1;min-width:0;"><h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin:0;">Number Details</h1></div>' +
-        '<button onclick="manualRefreshSms(\'' + rentalId + '\')" class="tap-target" style="padding:8px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-sync-alt" style="font-size:10px;"></i> <span class="hide-mobile">Refresh</span></button>' +
-        '<button onclick="copyRentalPhone(\'' + displayPhone + '\')" class="tap-target" style="padding:8px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-copy"></i> <span class="hide-mobile">Copy</span></button>' +
+        '<button onclick="manualRefreshSms(' + rentalIdArg + ')" class="tap-target" style="padding:8px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-sync-alt" style="font-size:10px;"></i> <span class="hide-mobile">Refresh</span></button>' +
+        '<button onclick="copyRentalPhone(' + displayPhoneArg + ')" class="tap-target" style="padding:8px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-copy"></i> <span class="hide-mobile">Copy</span></button>' +
       '</div>' +
       '<div class="detail-two-col-grid" style="display:grid;grid-template-columns:1fr 1.5fr;gap:16px;">' +
         '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;overflow:hidden;">' +
           '<div style="padding:20px 16px;text-align:center;border-bottom:1px solid var(--border);">' +
-            '<span style="font-size:40px;display:block;margin-bottom:10px;">' + flag + '</span>' +
-            '<div style="font-family:\'Courier New\',monospace;font-size:18px;font-weight:800;color:var(--text-primary);letter-spacing:1px;margin-bottom:4px;word-break:break-all;">' + displayPhone + '</div>' +
-            '<div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">' + countryName + '</div>' +
+            '<span style="font-size:40px;display:block;margin-bottom:10px;">' + rentalEscapeHtml(flag) + '</span>' +
+            '<div style="font-family:\'Courier New\',monospace;font-size:18px;font-weight:800;color:var(--text-primary);letter-spacing:1px;margin-bottom:4px;word-break:break-all;">' + rentalEscapeHtml(displayPhone) + '</div>' +
+            '<div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">' + rentalEscapeHtml(countryName) + '</div>' +
             '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:' + statusBg + ';border:1px solid ' + statusBorder + ';border-radius:20px;"><span style="width:7px;height:7px;border-radius:50%;background:' + statusDot + ';' + (isActive ? 'animation:pulse-dot 2s infinite;' : '') + '"></span><span style="font-size:11px;font-weight:700;color:' + statusColor + ';">' + statusText.toUpperCase() + '</span></div>' +
           '</div>' +
           '<div style="padding:14px 16px;">' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
               '<div style="padding:10px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Activated</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);">' + createdAt.toLocaleDateString() + '</div><div style="font-size:11px;color:var(--text-muted);">' + createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
-              '<div style="padding:10px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Expires</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);">' + expiresAt.toLocaleDateString() + '</div><div style="font-size:11px;color:var(--danger);font-weight:700;">' + timeLeftStr + ' left</div></div>' +
+              '<div style="padding:10px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;">Expires</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);">' + (hasExpiry ? expiresAt.toLocaleDateString() : 'Unavailable') + '</div><div style="font-size:11px;color:var(--danger);font-weight:700;">' + (hasExpiry ? timeLeftStr + ' left' : 'Expiry information unavailable') + '</div></div>' +
             '</div>' +
             '<div style="margin-top:10px;padding:12px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:11px;color:var(--text-muted);">Order ID</span><span style="font-size:11px;font-weight:700;color:var(--text-primary);font-family:\'Courier New\',monospace;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + orderId + '">' + orderId + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:11px;color:var(--text-muted);">Order ID</span><span style="font-size:11px;font-weight:700;color:var(--text-primary);font-family:\'Courier New\',monospace;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + rentalEscapeHtml(orderId) + '">' + rentalEscapeHtml(orderId) + '</span></div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -885,7 +908,7 @@ function renderRentalDetailsUI(main, rentalId) {
         '<div style="padding:16px;">' +
           '<div id="renewOptionsWrap">' + renewOptions + '</div>' +
           '<div id="renewSummary" style="display:none;padding:14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;margin-top:14px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;color:var(--text-muted);">Renewal cost:</span><span id="renewTotalCost" style="font-size:20px;font-weight:800;color:var(--accent);">$0.00</span></div></div>' +
-          '<button id="renewNowBtn" disabled onclick="executeRenewRental(\'' + rentalId + '\')" class="tap-target" style="width:100%;padding:14px;margin-top:14px;background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:600;cursor:not-allowed;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="fas fa-redo"></i> Select duration to renew</button>' +
+          '<button id="renewNowBtn" disabled onclick="executeRenewRental(' + rentalIdArg + ')" class="tap-target" style="width:100%;padding:14px;margin-top:14px;background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:600;cursor:not-allowed;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="fas fa-redo"></i> Select duration to renew</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -959,7 +982,7 @@ window.updateSmsDisplay = function(rentalId) {
   if (badge) badge.textContent = rental.sms.length;
   container.innerHTML = rental.sms.map(function(s) {
     var st = s.receivedAt ? new Date(s.receivedAt) : new Date();
-    return '<div style="padding:12px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;animation:fadeIn .3s ease;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-dim);padding:2px 8px;border-radius:6px;">FROM: ' + (s.sender || 'UNKNOWN') + '</span><span style="font-size:11px;color:var(--text-muted);">' + st.toLocaleDateString() + ' ' + st.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span></div><div style="font-size:13px;color:var(--text-primary);line-height:1.5;word-break:break-word;">' + (s.text || '') + '</div></div>';
+    return '<div style="padding:12px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;animation:fadeIn .3s ease;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;"><span style="font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-dim);padding:2px 8px;border-radius:6px;">FROM: ' + rentalEscapeHtml(s.sender || 'UNKNOWN') + '</span><span style="font-size:11px;color:var(--text-muted);">' + st.toLocaleDateString() + ' ' + st.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span></div><div style="font-size:13px;color:var(--text-primary);line-height:1.5;word-break:break-word;">' + rentalEscapeHtml(s.text || '') + '</div></div>';
   }).join('');
   try { var ue = (typeof getUserEmail === 'function') ? getUserEmail() : ''; if (ue) localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
 };
@@ -1040,7 +1063,7 @@ window.executeRenewRental = async function(rentalId) {
     var renewResponse = await fetch('/api/v2/rent/renew', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ area_code: areaCode, mobile_number: mobileNumber, time: selectedRenewMonths })
+      body: JSON.stringify({ rentalId: rentalId, area_code: areaCode, mobile_number: mobileNumber, time: selectedRenewMonths })
     });
     var renewData = await renewResponse.json().catch(function() { return {}; });
     var ad = renewData.data || renewData;

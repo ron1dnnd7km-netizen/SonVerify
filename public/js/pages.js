@@ -1084,7 +1084,7 @@ window.renderGetnumberPage = function(main) {
 
   // Page header with a back-to-home affordance.
   var headerHTML =
-    '<div class="page-header" style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">' +
+    '<div class="page-header" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:22px;">' +
       '<button onclick="goToPage(\'numbers\')" aria-label="' + t('Back') + '" style="background:var(--bg-card);border:1px solid var(--border);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text-primary);font-size:15px;flex-shrink:0;">' +
         '<i class="fas fa-arrow-left"></i>' +
       '</button>' +
@@ -1751,6 +1751,7 @@ function getDashboardServiceListHTML() {
 // ===== UNIFIED HISTORY SYSTEM =====
 window.unifiedHistory = {
   // UNIFIED-HISTORY-V2
+  ownerEmail: '',
   sms: [],
   rent: [],
   deposit: [],
@@ -1763,6 +1764,19 @@ window.unifiedHistory = {
   searchQuery: ''
 };
 
+function resetUnifiedHistoryForOwner(email) {
+  email = email || '';
+  if (window.unifiedHistory.ownerEmail === email) return;
+  window.unifiedHistory.ownerEmail = email;
+  window.unifiedHistory.sms = [];
+  window.unifiedHistory.rent = [];
+  window.unifiedHistory.deposit = [];
+  window.unifiedHistory.withdrawal = [];
+  window.unifiedHistory.card = [];
+  window.unifiedHistory.all = [];
+  window.unifiedHistory.loaded = false;
+}
+
 function getHistoryCacheKey() {
   var ue = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   return 'unified_history_' + (ue || 'guest');
@@ -1771,12 +1785,11 @@ function getHistoryCacheKey() {
 function saveHistoryToCache() {
   try {
     var cache = {
-      sms: window.unifiedHistory.sms.slice(0, 100),
-      rent: window.unifiedHistory.rent.slice(0, 50),
-      deposit: window.unifiedHistory.deposit.slice(0, 100),
-      withdrawal: window.unifiedHistory.withdrawal.slice(0, 100),
-      card: window.unifiedHistory.card.slice(0, 50),
-      all: window.unifiedHistory.all.slice(0, 300),
+      sms: window.unifiedHistory.sms,
+      rent: window.unifiedHistory.rent,
+      deposit: window.unifiedHistory.deposit,
+      withdrawal: window.unifiedHistory.withdrawal,
+      card: window.unifiedHistory.card,
       timestamp: Date.now()
     };
     localStorage.setItem(getHistoryCacheKey(), JSON.stringify(cache));
@@ -1794,6 +1807,7 @@ function loadHistoryFromCache() {
       if (parsed.withdrawal) window.unifiedHistory.withdrawal = parsed.withdrawal || [];
       if (parsed.card) window.unifiedHistory.card = parsed.card || [];
       if (parsed.all) window.unifiedHistory.all = parsed.all;
+      else rebuildUnifiedAll();
       return true;
     }
   } catch (e) {}
@@ -1860,73 +1874,76 @@ function rebuildUnifiedAll() {
 }
 
 window.loadUnifiedHistory = async function() {
-  if (window.unifiedHistory.loading) return;
+  if (window.unifiedHistory.loading) return false;
   window.unifiedHistory.loading = true;
 
   var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (!email) {
     window.unifiedHistory.loading = false;
-    return;
+    return false;
   }
+  resetUnifiedHistoryForOwner(email);
 
   try {
     var results = await Promise.allSettled([
-      fetch('/api/history/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
-      fetch('/api/numbers/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
-      fetch('/api/rentals/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
-      fetch('/api/deposits/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; }),
-      fetch('/api/user/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; }),
-      fetch('/api/cards/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; })
+      fetch('/api/numbers/history/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('/api/numbers/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('/api/rentals/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('/api/deposits/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('/api/user/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('/api/cards/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     ]);
+    var historySources = ['number transaction history', 'active number history', 'rental history', 'deposit history', 'user history', 'card history'];
+    results.forEach(function(result, index) {
+      if (result.status === 'rejected') {
+        console.warn('Failed to load ' + historySources[index] + ':', result.reason && result.reason.message);
+      }
+    });
+    var activeEmail = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+    if (activeEmail !== email) {
+      resetUnifiedHistoryForOwner(activeEmail);
+      if (activeEmail && window.currentPage === 'history') {
+        setTimeout(function() { window.loadUnifiedHistory(); }, 0);
+      }
+      return false;
+    }
+    var hasSuccessfulHistorySource = results.some(function(result) { return result.status === 'fulfilled'; });
 
-    // --- SMS activations ---
-    var smsData = results[0].status === 'fulfilled' ? results[0].value : [];
+    // Load every activation, not just the latest activation for each phone.
+    var smsData = results[0].status === 'fulfilled' ? results[0].value : null;
     if (Array.isArray(smsData)) {
-      var phoneMap = new Map();
-      smsData.forEach(function(h) {
-        var phoneKey = (h.phone || '').replace(/[^\d+]/g, '');
-        var existing = phoneMap.get(phoneKey);
-        if (!existing ||
-            (h.created_at && existing.created_at && new Date(h.created_at) > new Date(existing.created_at)) ||
-            (h.code && !existing.code)) {
-          phoneMap.set(phoneKey, h);
-        }
-      });
-      window.unifiedHistory.sms = Array.from(phoneMap.values()).map(function(h) {
-        var mappedStatus;
-        if (h.code) mappedStatus = 'received';
-        else if (h.status === 'success' || h.status === 'received' || h.status === 'code_received') mappedStatus = 'received';
-        else if (h.status === 'cancelled' || h.status === 'canceled') mappedStatus = 'cancelled';
-        else if (h.status === 'expired' || h.status === 'timeout' || h.status === 'failed') mappedStatus = 'expired';
-        else mappedStatus = h.code ? 'received' : 'expired';
+      window.unifiedHistory.sms = smsData.map(function(h) {
+        var status = String(h.status || '').toLowerCase();
+        var mappedStatus = h.code || status === 'success' || status === 'received' || status === 'code_received'
+          ? 'received'
+          : status === 'cancelled' || status === 'canceled'
+            ? 'cancelled'
+            : status === 'expired' || status === 'timeout' || status === 'failed'
+              ? 'expired'
+              : status === 'waiting' || status === 'pending' || status === 'active'
+                ? 'waiting'
+                : 'expired';
         return {
           type: 'sms', id: h.id, phone: h.phone,
           service_name: h.service_name || 'Unknown', service_id: h.service_id, service_icon: h.service_icon,
           country_flag: h.country_flag, country_code: h.countryCode || h.country_code,
           code: h.code, cost: parseFloat(h.cost) || 0, status: mappedStatus, created_at: h.created_at,
-          refunded: h.refunded || h.status === 'cancelled' || h.status === 'expired' || h.status === 'timeout'
+          refunded: h.refunded || mappedStatus === 'cancelled' || mappedStatus === 'expired'
         };
       }).sort(function(a, b) {
         var dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
         var dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
         return dateB - dateA;
       });
-      try {
-        window.unifiedHistory.sms = window.unifiedHistory.sms.filter(function(h) {
-          var name = (h.service_name || '').toLowerCase();
-          return !(/card|gift/.test(name));
-        });
-      } catch (e) {}
     }
 
-    // Include live waiting/received activations in the SMS history tab.
-    var activeData = results[1].status === 'fulfilled' ? results[1].value : [];
+    // Refresh active activation details without collapsing separate purchases that used the same phone.
+    var activeData = results[1].status === 'fulfilled' ? results[1].value : null;
     if (Array.isArray(activeData)) {
       activeData.forEach(function(n) {
         if (!n || (!n.phone && !n.number)) return;
         var phone = n.phone || n.number;
-        var phoneKey = String(phone).replace(/[^\d+]/g, '');
-        var existing = window.unifiedHistory.sms.find(function(h) { return String(h.phone || '').replace(/[^\d+]/g, '') === phoneKey; });
+        var existing = window.unifiedHistory.sms.find(function(h) { return n.id != null && String(h.id) === String(n.id); });
         var liveItem = {
           type: 'sms', id: n.id || n.provider_request_id,
           phone: phone,
@@ -1941,7 +1958,14 @@ window.loadUnifiedHistory = async function() {
           refunded: false
         };
         if (existing) {
-          existing.status = liveItem.status;
+          var activeStatus = String(n.status || '').toLowerCase();
+          existing.status = n.code || activeStatus === 'received' || activeStatus === 'success'
+            ? 'received'
+            : activeStatus === 'cancelled' || activeStatus === 'canceled'
+              ? 'cancelled'
+              : activeStatus === 'expired' || activeStatus === 'failed'
+                ? 'expired'
+                : 'waiting';
           existing.code = liveItem.code || existing.code;
           existing.service_name = liveItem.service_name;
           existing.phone = phone;
@@ -1952,7 +1976,7 @@ window.loadUnifiedHistory = async function() {
     }
 
     // --- Rentals ---
-    var rentData = results[2].status === 'fulfilled' ? results[2].value : [];
+    var rentData = results[2].status === 'fulfilled' ? results[2].value : null;
     if (Array.isArray(rentData)) {
       window.unifiedHistory.rent = rentData.map(function(r) {
         return {
@@ -1967,7 +1991,7 @@ window.loadUnifiedHistory = async function() {
     }
 
     // --- Deposits ---
-    var depData = results[3].status === 'fulfilled' ? results[3].value : [];
+    var depData = results[3].status === 'fulfilled' ? results[3].value : null;
     if (Array.isArray(depData)) {
       window.unifiedHistory.deposit = depData.map(function(d) {
         return {
@@ -1979,18 +2003,19 @@ window.loadUnifiedHistory = async function() {
     }
 
     // --- Withdrawals (embedded in /api/user/:email) ---
-    var userData = results[4].status === 'fulfilled' ? results[4].value : {};
-    var wdData = (userData && Array.isArray(userData.withdrawals)) ? userData.withdrawals : [];
-    window.unifiedHistory.withdrawal = wdData.map(function(w, idx) {
-      return {
-        type: 'withdrawal', id: w.id || ('wd-' + idx),
-        amount: parseFloat(w.amount) || 0, method: w.method,
-        status: w.status || 'pending', created_at: w.date || w.created_at
-      };
-    });
+    var userData = results[4].status === 'fulfilled' ? results[4].value : null;
+    if (userData && Array.isArray(userData.withdrawals)) {
+      window.unifiedHistory.withdrawal = userData.withdrawals.map(function(w, idx) {
+        return {
+          type: 'withdrawal', id: w.id || ('wd-' + idx),
+          amount: parseFloat(w.amount) || 0, method: w.method,
+          status: w.status || 'pending', created_at: w.date || w.created_at
+        };
+      });
+    }
 
     // --- Cards ---
-    var cardData = results[5].status === 'fulfilled' ? results[5].value : [];
+    var cardData = results[5].status === 'fulfilled' ? results[5].value : null;
     if (Array.isArray(cardData)) {
       window.unifiedHistory.card = cardData.map(function(c) {
         return {
@@ -2008,13 +2033,60 @@ window.loadUnifiedHistory = async function() {
     if (window.currentPage === 'history') {
       var container = document.getElementById('historyTabContent');
       if (container) renderHistoryTabContent(container);
+      updateHistoryTabCounts();
     }
+    return hasSuccessfulHistorySource;
   } catch (err) {
     console.warn('Failed to load unified history:', err.message);
+    return false;
   } finally {
     window.unifiedHistory.loading = false;
   }
 };
+
+function updateHistoryTabCounts() {
+  var counts = {
+    all: window.unifiedHistory.all.length,
+    sms: window.unifiedHistory.sms.length,
+    rent: window.unifiedHistory.rent.length,
+    deposit: window.unifiedHistory.deposit.length,
+    withdrawal: window.unifiedHistory.withdrawal.length,
+    card: window.unifiedHistory.card.length
+  };
+  document.querySelectorAll('.history-tab-btn').forEach(function(button) {
+    var badge = button.querySelector('[data-history-count]');
+    var count = counts[button.dataset.tab] || 0;
+    if (count === 0) {
+      if (badge) badge.remove();
+      return;
+    }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.setAttribute('data-history-count', '');
+      badge.style.fontSize = '10px';
+      badge.style.padding = '1px 6px';
+      badge.style.borderRadius = '6px';
+      badge.style.background = button.dataset.tab === window.unifiedHistory.activeTab ? 'rgba(255,255,255,0.2)' : 'var(--accent-dim)';
+      badge.style.color = button.dataset.tab === window.unifiedHistory.activeTab ? '#fff' : 'var(--accent)';
+      button.appendChild(badge);
+    }
+    badge.textContent = String(count);
+  });
+}
+
+function refreshVisibleHistory() {
+  if (window.currentPage === 'history' && document.visibilityState === 'visible') {
+    window.loadUnifiedHistory();
+  }
+}
+
+function ensureHistoryAutoRefresh() {
+  if (!window._historyAutoRefreshTimer) {
+    window._historyAutoRefreshTimer = setInterval(refreshVisibleHistory, 30000);
+    document.addEventListener('visibilitychange', refreshVisibleHistory);
+    window.addEventListener('focus', refreshVisibleHistory);
+  }
+}
 
 window.switchHistoryTab = function(tab) {
   window.unifiedHistory.activeTab = tab;
@@ -2253,6 +2325,9 @@ function renderCardHistoryItem(c) {
 }
 
 function renderHistoryPage(main) {
+  ensureHistoryAutoRefresh();
+  var currentEmail = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  resetUnifiedHistoryForOwner(currentEmail);
   if (!window.unifiedHistory.loaded) {
     loadHistoryFromCache();
   }
@@ -2273,7 +2348,7 @@ function renderHistoryPage(main) {
     return '<button class="history-tab-btn" data-tab="' + t + '" onclick="switchHistoryTab(\'' + t + '\')" style="padding:9px 6px;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;transition:all 0.2s;background:' + (isActive ? 'var(--accent)' : 'var(--bg-primary)') + ';color:' + (isActive ? '#fff' : 'var(--text-secondary)') + ';">' +
       '<i class="' + icon + '" style="font-size:11px;"></i>' +
       '<span>' + label + '</span>' +
-      (count > 0 ? '<span style="font-size:10px;padding:1px 6px;border-radius:6px;background:' + (isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent-dim)') + ';color:' + (isActive ? '#fff' : 'var(--accent)') + ';">' + count + '</span>' : '') +
+      (count > 0 ? '<span data-history-count style="font-size:10px;padding:1px 6px;border-radius:6px;background:' + (isActive ? 'rgba(255,255,255,0.2)' : 'var(--accent-dim)') + ';color:' + (isActive ? '#fff' : 'var(--accent)') + ';">' + count + '</span>' : '') +
     '</button>';
   };
 
@@ -3476,6 +3551,12 @@ window.executeBuyNumber = function() {
     return;
   }
 
+  var userEmail = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (!userEmail) {
+    showToast('Please sign in before getting a number.', 'error');
+    return;
+  }
+
   if (!window.modalServiceAvailable) {
     showToast('This service is not available for the selected country.', 'error');
     var btn = document.getElementById('finalBuyBtn');
@@ -3486,7 +3567,6 @@ window.executeBuyNumber = function() {
   var serviceCode = window.selectedBuyService.id;
   var serviceName = window.selectedBuyService.name;
   var servicePrice = window.modalRealPrice;
-  var userEmail = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   
   var countryDropdown = document.getElementById('countrySelect');
   var countryCode = countryDropdown ? countryDropdown.value : 'us';
@@ -3560,48 +3640,26 @@ window.executeBuyNumber = function() {
     
     if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Getting number...'; }
     
-    smsbusBuyNumber(smsBusCountryId, smsBusServiceCode, userEmail)
-      .then(function(apiData) {
-        console.log('SMS-Bus buy response:', apiData);
-        
-        var activationId = apiData.id || apiData.activation_id || apiData.order_id || apiData.number_id;
-        var phoneNumber = apiData.phone || apiData.number || apiData.phone_number || apiData.mobile_number;
-        
-        if (!activationId || !phoneNumber) {
-          throw new Error('Invalid response from SMS-Bus: ' + JSON.stringify(apiData).substring(0, 200));
-        }
-        
-        return fetch('/api/numbers/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: userEmail,
-            activationId: activationId,
-            phone: phoneNumber,
-            serviceName: serviceName,
-            serviceId: serviceCode,
-            serviceIcon: serviceIcon,
-            countryCode: countryCode,
-            countryFlag: countryFlag,
-            countryName: countryName,
-            cost: servicePrice,
-            status: 'waiting',
-            createdAt: new Date().toISOString(),
-            totalTime: 300
-          })
-        }).then(function(res) { 
-          if (!res.ok) return res.json().then(function(d) { throw new Error(d.error || 'Save failed'); });
-          return res.json(); 
-        })
-          .then(function(saveData) {
-            return {
-              id: activationId,
-              phone: phoneNumber,
-              balance: saveData.balance,
-              saved: true
-            };
-          });
+    fetch('/api/numbers/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: userEmail,
+        serviceName: serviceName,
+        serviceId: serviceCode,
+        serviceIcon: serviceIcon,
+        countryCode: countryCode,
+        countryFlag: countryFlag,
+        countryName: countryName,
+        providerCountryId: smsBusCountryId,
+        providerProjectId: smsBusServiceCode
       })
+    }).then(function(res) {
+      return res.json().then(function(data) {
+        if (!res.ok || data.error) throw new Error(data.error || 'Failed to get number');
+        return data;
+      });
+    })
       .then(function(result) {
         if (result.balance !== undefined) {
           window.updateBalanceDisplay(result.balance);
@@ -3619,7 +3677,7 @@ window.executeBuyNumber = function() {
           country_flag: countryFlag,
           status: 'waiting',
           code: null,
-          cost: servicePrice,
+          cost: result.cost || servicePrice,
           created_at: new Date().toISOString(),
           total_time: 300,
           time_left: 300

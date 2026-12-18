@@ -118,6 +118,13 @@ async function getNumber() {
   try {
     const serviceName = selectedService.id === 'any-other' ? customServiceName.trim() : selectedService.name;
     const serviceId = selectedService.id === 'any-other' ? `custom-${Date.now()}` : selectedService.id;
+    const providerCountryId = getSmsBusCountryId(selectedCountry.code);
+    const providerProjectId = getSmsBusServiceCode(serviceId);
+    if (!providerCountryId || !providerProjectId) {
+      updateModalBody();
+      showToast('This service or country is not supported', 'error');
+      return;
+    }
 
     const res = await fetch('/api/numbers/request', {
       method: 'POST',
@@ -127,16 +134,18 @@ async function getNumber() {
         serviceName: serviceName,
         serviceId: serviceId,
         countryCode: selectedCountry.code,
-        cost: countryPrice,
-        paymentMethod: modalPaymentMethod
+        countryFlag: selectedCountry.flag,
+        countryName: selectedCountry.name,
+        providerCountryId: providerCountryId,
+        providerProjectId: providerProjectId
       })
     });
 
     const data = await res.json();
 
-    if (data.error) {
+    if (!res.ok || data.error) {
       updateModalBody();
-      showToast(data.error, 'error');
+      showToast(data.error || 'Failed to get number', 'error');
       return;
     }
 

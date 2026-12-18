@@ -153,6 +153,7 @@ function showApp() {
 }
 
 function logout() {
+  fetch('/api/auth/logout', { method: 'POST', keepalive: true }).catch(function() {});
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem('smsvc_user');

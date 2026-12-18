@@ -1272,30 +1272,28 @@ async function fetchRentalAreas() {
  * @returns {object} - { order_id, mobile_number, dialing_code, area_code, expire_at, keep_at }
  */
 async function rentNumber(areaCode, months) {
-  // Use backend proxy instead of calling sms-bus.com directly
-  var url = '/api/v2/rent/get' +
-    '?area_code=' + areaCode +
-    '&time=' + months;
-  
-  console.log('[RENT] Renting from backend:', url);
-  
-  var response = await fetch(url);
-  var data = await response.json();
-  
-  if (data.code === 200 && data.data) {
+  var response = await fetch('/api/rentals/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ areaCode: areaCode, months: Number(months) })
+  });
+  var data = await response.json().catch(function() { return {}; });
+  if (response.ok && data.success && data.rental) {
     return {
       success: true,
-      orderId: data.data.order_id,
-      phoneNumber: data.data.mobile_number,
-      dialingCode: data.data.dialing_code,
-      areaCode: data.data.area_code,
-      expireAt: data.data.expire_at,
-      keepAt: data.data.keep_at
+      orderId: data.rental.id,
+      phoneNumber: data.rental.phone,
+      dialingCode: data.rental.dialingCode,
+      areaCode: data.rental.countryCode,
+      expireAt: data.rental.expiresAt,
+      keepAt: data.rental.keepAt,
+      rental: data.rental,
+      balance: data.balance
     };
   } else {
     return {
       success: false,
-      error: data.message || 'Failed to rent number',
+      error: data.error || 'Failed to rent number',
       errorCode: data.code
     };
   }
