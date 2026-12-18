@@ -48,6 +48,63 @@
    Green-themed, fully responsive (mobile-first)
    ===================================================== */
 
+/* ===========================
+   DARK MODE: Help Center / FAQ
+   =========================== */
+html[data-theme="dark"] .help-section,
+html[data-theme="dark"] .help-card,
+html[data-theme="dark"] .faq-categories,
+html[data-theme="dark"] .faq-detail,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .faq-cat,
+html[data-theme="dark"] .help-card-head {
+  background: #0F172A !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .help-card-head {
+  background: linear-gradient(180deg, #0A1A14 0%, #0F172A 100%) !important;
+}
+
+html[data-theme="dark"] .help-search input,
+html[data-theme="dark"] .faq-cat-icon,
+html[data-theme="dark"] .faq-back {
+  background: #0B1220 !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .help-search input:focus {
+  background: #0F172A !important;
+}
+
+html[data-theme="dark"] .faq-cat,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .help-card {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .faq-cat:hover,
+html[data-theme="dark"] .faq-back:hover {
+  background: rgba(16,185,129,0.12) !important;
+}
+
+html[data-theme="dark"] .help-title,
+html[data-theme="dark"] .help-subtitle,
+html[data-theme="dark"] .faq-cat-name,
+html[data-theme="dark"] .faq-detail-title,
+html[data-theme="dark"] .faq-q {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .help-desc,
+html[data-theme="dark"] .faq-cat-count,
+html[data-theme="dark"] .faq-a p,
+html[data-theme="dark"] .help-search input::placeholder {
+  color: var(--gray) !important;
+}
+
 /* ---------- Reset & Base ---------- */
 *,
 *::before,
@@ -213,10 +270,17 @@ html[data-theme="dark"] .btn-light {
 
 @media (max-width: 920px) {
   .header-actions .lang-pill, .header-actions .theme-toggle { display: none; }
-  body, html { width: 100%; min-width: 100%; }
-  .container { width: 100%; max-width: none; }
+  body, html { width: 100vw; min-width: 100vw; }
+  .container { width: 100%; max-width: 100%; }
   .hero { width: 100%; min-height: calc(100svh - 64px); }
   .hero-grid { width: 100%; }
+}
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 body {
@@ -236,6 +300,11 @@ ul { list-style: none; }
 button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
 
 .container { width: 100%; max-width: var(--container); margin: 0 auto; padding: 0 24px; }
+
+.site-header, main, .hero, .section, .site-footer {
+  width: 100%;
+  max-width: 100%;
+}
 
 .hide-mobile { display: inline; }
 
@@ -1168,7 +1237,7 @@ button.nav-link:hover { color: var(--green-700); background: var(--green-50); }
 
 /* ---------- Footer ---------- */
 .site-footer {
-  background: linear-gradient(180deg, #063d22 0%, #021a0d 100%);
+  background: linear-gradient(180deg, #12472d 0%, #0f2519 100%);
   color: rgba(255,255,255,0.7);
   position: relative;
   padding-top: 64px;
@@ -1764,7 +1833,7 @@ button.nav-link:hover { color: var(--green-700); background: var(--green-50); }
 }
 
 /* Form fields */
-.auth-form { display: grid; gap: 14px; }
+.auth-form { display: grid; gap: 10px; }
 /* Respect the [hidden] attribute: keep only the active tab's form visible
    (the JS toggles the `hidden` property). Higher-specificity display rules
    like `.auth-form { display: grid }` would otherwise override [hidden]. */
@@ -1902,18 +1971,59 @@ button.nav-link:hover { color: var(--green-700); background: var(--green-50); }
 
 /* Responsive auth */
 @media (max-width: 768px) {
-  .auth-overlay { padding: 12px; }
-  .auth-modal { max-height: calc(100vh - 24px); border-radius: 20px; }
+  .auth-overlay { padding: 8px; }
+  .auth-modal {
+    width: min(288px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    border-radius: 18px;
+  }
+  .auth-close {
+    top: 8px;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
   .auth-modal-grid { grid-template-columns: 1fr; }
   .auth-brand { display: none; }
-  .auth-panel { padding: 36px 22px 28px; max-height: calc(100vh - 24px); }
-  .auth-title { font-size: 23px; }
-  .auth-social { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .auth-social-btn { padding: 10px 4px; font-size: 12.5px; }
+  .auth-panel {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 18px 14px 13px;
+    max-height: calc(100vh - 16px);
+  }
+  .auth-title { font-size: 17px; line-height: 1.15; margin-bottom: 3px; }
+  .auth-subtitle { font-size: 10px; line-height: 1.45; margin-bottom: 10px; }
+  .auth-tabs { width: 100%; box-sizing: border-box; padding: 2px; margin-bottom: 10px; }
+  .auth-tab { flex: 1; min-height: 30px; padding: 6px 10px; font-size: 10px; }
+  .auth-social { gap: 5px; margin-bottom: 8px; }
+  .auth-social-btn { min-height: 32px; padding: 6px 3px; border-radius: 8px; font-size: 10px; }
+  .auth-divider { margin: 8px 0; font-size: 9px; }
+  .auth-form { gap: 6px; }
+  .auth-field label { font-size: 9px; margin-bottom: 3px; }
+  .auth-field input,
+  .auth-input-wrap input { min-height: 35px; padding: 7px 10px; border-radius: 8px; font-size: 11px; }
+  .auth-input-wrap input { padding-right: 32px; }
+  .auth-toggle { width: 22px; height: 22px; right: 5px; }
+  .auth-check { font-size: 10px; }
+  .auth-check input { width: 11px; height: 11px; }
+  .auth-row { gap: 6px; }
+  .auth-forgot { font-size: 10px; }
+  .auth-submit { min-height: 37px !important; margin-top: 2px; padding: 8px 11px !important; }
+  .auth-switch-text { margin-top: 8px; font-size: 10px; }
+  .auth-footer-note { margin-top: 6px; font-size: 8px; line-height: 1.35; }
 }
 @media (max-width: 420px) {
   .auth-social-btn span { display: none; }
-  .auth-social-btn { padding: 12px 4px; }
+  .auth-social-btn { min-height: 30px; padding: 6px 3px; }
+}
+@media (max-width: 768px) and (max-height: 700px) {
+  .auth-panel { padding-top: 14px; }
+  .auth-title { font-size: 15px; }
+  .auth-subtitle { display: none; }
+  .auth-social { margin-bottom: 6px; }
+  .auth-divider { margin: 6px 0; }
+  .auth-footer-note { display: none; }
 }
 
 /* =====================================================
@@ -2569,6 +2679,488 @@ button.auth-link:hover { color: var(--green-800); }
   .terms-info-body { padding: 38px 24px 30px; }
 }
 
+/* =====================================================
+   FINAL DARK-MODE WHITE-SURFACE SWEEP
+   Keep every modal, panel, input and help surface dark.
+   ===================================================== */
+html[data-theme="dark"] body,
+html[data-theme="dark"] main,
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .services,
+html[data-theme="dark"] .why-choose,
+html[data-theme="dark"] .final-cta-wrap,
+html[data-theme="dark"] .legal-section,
+html[data-theme="dark"] .help-section,
+html[data-theme="dark"] .about-section,
+html[data-theme="dark"] .testimonial-section,
+html[data-theme="dark"] .service-card,
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .testimonial-card,
+html[data-theme="dark"] .cta-banner,
+html[data-theme="dark"] .final-cta,
+html[data-theme="dark"] .legal-card,
+html[data-theme="dark"] .help-card,
+html[data-theme="dark"] .auth-modal,
+html[data-theme="dark"] .auth-panel,
+html[data-theme="dark"] .legal-modal,
+html[data-theme="dark"] .legal-modal-body,
+html[data-theme="dark"] .contact-modal,
+html[data-theme="dark"] .contact-form,
+html[data-theme="dark"] .terms-info-modal,
+html[data-theme="dark"] .terms-info-body {
+  background: #0F172A !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] [style*="background: #fff" i],
+html[data-theme="dark"] [style*="background:#fff" i],
+html[data-theme="dark"] [style*="background: rgb(255" i],
+html[data-theme="dark"] [style*="background:rgb(255" i],
+html[data-theme="dark"] [style*="background: white" i],
+html[data-theme="dark"] [style*="background:white" i],
+html[data-theme="dark"] [style*="background:rgba(255,255,255" i] {
+  background: #0F172A !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .auth-tabs,
+html[data-theme="dark"] .auth-divider span,
+html[data-theme="dark"] .auth-social-btn,
+html[data-theme="dark"] .faq-categories,
+html[data-theme="dark"] .faq-detail,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .faq-cat,
+html[data-theme="dark"] .help-card-head,
+html[data-theme="dark"] .contact-modal-head,
+html[data-theme="dark"] .auth-close,
+html[data-theme="dark"] .legal-close,
+html[data-theme="dark"] .contact-close,
+html[data-theme="dark"] .terms-info-close {
+  background: #0F172A !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .help-card-head,
+html[data-theme="dark"] .contact-modal-head {
+  background: linear-gradient(180deg, #0A1A14 0%, #0F172A 100%) !important;
+}
+
+html[data-theme="dark"] .auth-field input,
+html[data-theme="dark"] .auth-input-wrap input,
+html[data-theme="dark"] .contact-field input,
+html[data-theme="dark"] .contact-field textarea,
+html[data-theme="dark"] .help-search input,
+html[data-theme="dark"] .faq-back,
+html[data-theme="dark"] .faq-cat-icon,
+html[data-theme="dark"] .auth-social-btn {
+  background: #0B1220 !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .auth-field input:focus,
+html[data-theme="dark"] .auth-input-wrap input:focus,
+html[data-theme="dark"] .contact-field input:focus,
+html[data-theme="dark"] .contact-field textarea:focus,
+html[data-theme="dark"] .help-search input:focus {
+  background: #0F172A !important;
+  border-color: var(--green-500) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .auth-field input::placeholder,
+html[data-theme="dark"] .auth-input-wrap input::placeholder,
+html[data-theme="dark"] .contact-field input::placeholder,
+html[data-theme="dark"] .contact-field textarea::placeholder,
+html[data-theme="dark"] .help-search input::placeholder {
+  color: var(--gray) !important;
+}
+
+html[data-theme="dark"] .help-title,
+html[data-theme="dark"] .help-subtitle,
+html[data-theme="dark"] .help-desc,
+html[data-theme="dark"] .faq-cat-name,
+html[data-theme="dark"] .faq-cat-count,
+html[data-theme="dark"] .faq-detail-title,
+html[data-theme="dark"] .faq-q,
+html[data-theme="dark"] .faq-a p,
+html[data-theme="dark"] .auth-title,
+html[data-theme="dark"] .auth-subtitle,
+html[data-theme="dark"] .auth-field label,
+html[data-theme="dark"] .contact-modal-title,
+html[data-theme="dark"] .contact-modal-sub,
+html[data-theme="dark"] .contact-field label,
+html[data-theme="dark"] .terms-info-title,
+html[data-theme="dark"] .terms-info-text,
+html[data-theme="dark"] .legal-doc-title,
+html[data-theme="dark"] .legal-doc-updated,
+html[data-theme="dark"] .legal-doc p,
+html[data-theme="dark"] .legal-h3,
+html[data-theme="dark"] .legal-doc-intro p {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .faq-cat:hover,
+html[data-theme="dark"] .faq-back:hover,
+html[data-theme="dark"] .auth-social-btn:hover {
+  background: rgba(16,185,129,0.12) !important;
+}
+
+html[data-theme="dark"] .legal-doc-intro,
+html[data-theme="dark"] .auth-tabs,
+html[data-theme="dark"] .contact-note,
+html[data-theme="dark"] .faq-back,
+html[data-theme="dark"] .faq-cat-icon,
+html[data-theme="dark"] .terms-info-actions,
+html[data-theme="dark"] .legal-doc-eyebrow {
+  background: #0B1220 !important;
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .auth-divider::before,
+html[data-theme="dark"] .faq-cat,
+html[data-theme="dark"] .legal-doc-head,
+html[data-theme="dark"] .faq-item {
+  border-color: var(--line) !important;
+}
+
+/* Dark mode: never allow white auth surfaces */
+html[data-theme="dark"] .auth-modal,
+html[data-theme="dark"] .auth-panel {
+  background: #18263a !important;
+  border-color: rgba(164, 218, 201, .38) !important;
+}
+html[data-theme="dark"] .auth-close,
+html[data-theme="dark"] .auth-tabs,
+html[data-theme="dark"] .auth-divider span {
+  background: #27394a !important;
+  color: #dce6ef !important;
+}
+html[data-theme="dark"] #googleLoginBtn,
+html[data-theme="dark"] .auth-social-btn {
+  background: #26394d !important;
+  border: 1px solid #4a5b6d !important;
+  color: #f8fbff !important;
+}
+html[data-theme="dark"] .auth-field input,
+html[data-theme="dark"] .auth-input-wrap input,
+html[data-theme="dark"] .auth-field input:focus,
+html[data-theme="dark"] .auth-input-wrap input:focus {
+  background: #1d2b3d !important;
+  border-color: #4a5b6d !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .auth-field input:focus,
+html[data-theme="dark"] .auth-input-wrap input:focus {
+  border-color: #27c99a !important;
+}
+html[data-theme="dark"] .auth-field input::placeholder,
+html[data-theme="dark"] .auth-input-wrap input::placeholder {
+  color: #738298 !important;
+}
+html[data-theme="dark"] .auth-row,
+html[data-theme="dark"] .auth-check,
+html[data-theme="dark"] .auth-switch-text,
+html[data-theme="dark"] .auth-footer-note {
+  color: #b2becb !important;
+}
+
+</style>
+
+<!-- Sonverify dark authentication modal -->
+<style id="google-only-auth-override">
+  #appleLoginBtn,
+  #telegramLoginBtn { display: none !important; }
+
+  /* Hide Google's injected iframe and show only the custom white Google pill */
+  #googleLoginBtn div,
+  #googleLoginBtn iframe { display: none !important; }
+  #googleLoginBtn span { font-size: 0 !important; }
+  #googleLoginBtn::after {
+    content: "Continue with Google";
+    font-size: 16px;
+    font-weight: 700;
+    color: #252a31;
+  }
+
+  .auth-modal {
+    width: min(900px, calc(100vw - 48px)) !important;
+    max-width: 900px !important;
+    max-height: calc(100vh - 48px) !important;
+    border: 1px solid rgba(164, 218, 201, .38);
+    border-radius: 22px !important;
+    background: #18263a !important;
+    overflow: hidden;
+  }
+  .auth-modal::before { height: 2px; background: #5d8d7f; }
+  .auth-modal-grid { grid-template-columns: 43% 57% !important; }
+  .auth-close {
+    width: 34px;
+    height: 34px;
+    top: 14px;
+    right: 14px;
+    border: 0;
+    background: #29394a;
+    color: #dce6ef;
+  }
+  .auth-brand {
+    background:
+      radial-gradient(circle at 85% 82%, rgba(24, 208, 151, .22), transparent 28%),
+      linear-gradient(145deg, #209a70 0%, #117052 58%, #0b4a38 100%) !important;
+  }
+  .auth-brand-title { font-size: 34px !important; }
+
+  .auth-panel {
+    width: 100%;
+    max-height: none;
+    padding: 48px 54px 34px !important;
+    background: #18263a;
+    color: #f8fbff;
+  }
+  .auth-title {
+    color: #f8fbff;
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  .auth-subtitle {
+    color: #9ba8b8;
+    margin-bottom: 20px;
+  }
+  .auth-tabs {
+    width: 100%;
+    height: 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    border-radius: 999px;
+    background: #27394a;
+    padding: 5px;
+    margin-bottom: 18px;
+  }
+  .auth-tab {
+    height: 38px;
+    min-height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #adb9c6;
+  }
+  .auth-tab.active {
+    background: linear-gradient(135deg, #20c78a, #159878) !important;
+    color: #fff !important;
+    box-shadow: 0 7px 18px rgba(21, 151, 120, .24);
+  }
+  .auth-social {
+    display: block;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  #googleLoginBtn {
+    border: 1px solid #d7dde5 !important;
+    border-radius: 999px !important;
+    background: #fff !important;
+    color: #252a31 !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .12) !important;
+  }
+  #googleLoginBtn {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 54px;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: #252a31;
+    font-size: 16px;
+    overflow: visible;
+  }
+  /* The Google "G" logo is already in the button as an inline <svg> (see the
+     #googleLoginBtn markup). This ::previously rendered a SECOND "G" via a
+     background-image, so the button showed two logos. content:none removes the
+     pseudo-element entirely, leaving the single inline SVG — consistent with
+     the Apple and Telegram social buttons. */
+  #googleLoginBtn::before {
+    content: none;
+  }
+  #googleLoginBtn iframe,
+  #googleLoginBtn div[role="button"] {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .auth-divider { color: #9ba9b8; margin: 0; }
+  .auth-divider::before,
+  .auth-divider::after { background: #34465a; }
+  .auth-field label { color: #dde6ef; }
+  .auth-field input,
+  .auth-input-wrap input {
+    height: 50px;
+    border: 1px solid #4a5b6d;
+    border-radius: 10px;
+    background: #1d2b3d;
+    color: #fff;
+  }
+  .auth-field input::placeholder,
+  .auth-input-wrap input::placeholder { color: #738298; }
+  .auth-field input:focus,
+  .auth-input-wrap input:focus {
+    border-color: #27c99a;
+    box-shadow: 0 0 0 3px rgba(39, 201, 154, .12);
+  }
+  .auth-toggle { color: #91a0b2; }
+  .auth-row,
+  .auth-check { color: #bbc6d2; }
+  .auth-link { color: #27ca96; }
+  .auth-submit {
+    height: 54px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #25d59a, #149f78) !important;
+    color: #fff;
+  }
+  .auth-switch-text { color: #9aa7b6; }
+  .auth-footer-note { color: #7f8c9d; }
+
+  @media (max-width: 768px) {
+    .auth-overlay { padding: 12px; }
+    .auth-modal {
+      width: min(430px, calc(100vw - 24px)) !important;
+      max-width: 430px !important;
+      min-height: calc(100vh - 24px);
+      max-height: calc(100vh - 24px) !important;
+      border-radius: 28px !important;
+    }
+    .auth-modal-grid { grid-template-columns: 1fr !important; }
+    .auth-brand { display: none; }
+    .auth-panel {
+      min-height: calc(100vh - 24px);
+      justify-content: flex-start;
+      padding: 44px 28px 28px !important;
+      overflow-y: auto;
+    }
+    .auth-title { font-size: 30px; }
+    .auth-subtitle { font-size: 15px; }
+  }
+
+  html[data-theme="dark"] .auth-overlay,
+  html[data-theme="dark"] .auth-modal,
+  html[data-theme="dark"] .auth-modal-grid,
+  html[data-theme="dark"] .auth-panel {
+    opacity: 1 !important;
+  }
+  html[data-theme="dark"] .auth-modal,
+  html[data-theme="dark"] .auth-panel {
+    background: #18263a !important;
+  }
+  html[data-theme="dark"] .auth-social {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] #googleLoginBtn {
+    border: 1px solid #4a5b6d !important;
+    border-radius: 999px !important;
+    background: #26394d !important;
+    color: #f8fbff !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .24) !important;
+  }
+  html[data-theme="dark"] .auth-field input,
+  html[data-theme="dark"] .auth-input-wrap input {
+    background: #1d2b3d !important;
+    border-color: #4a5b6d !important;
+    color: #fff !important;
+  }
+</style>
+
+<!-- Password reset OTP -->
+<style>
+.reset-otp-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; width:100%; }
+.reset-otp-input { width:100%; height:48px; text-align:center; font-size:22px; font-weight:700; color:var(--text-primary); background:var(--bg-primary); border:2px solid var(--border); border-radius:12px; outline:none; }
+.reset-otp-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim); }
+@media (max-width:380px) { .reset-otp-grid { gap:6px; } .reset-otp-input { height:44px; font-size:18px; border-radius:10px; } }
+</style>
+<style>
+/* Keep the public sign-in modal usable in both themes. */
+.auth-panel { position: relative; }
+
+html:not([data-theme="dark"]) .auth-modal,
+html:not([data-theme="dark"]) .auth-panel {
+  background: #fff !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+html:not([data-theme="dark"]) .auth-title,
+html:not([data-theme="dark"]) .auth-field label { color: var(--ink) !important; }
+html:not([data-theme="dark"]) .auth-subtitle,
+html:not([data-theme="dark"]) .auth-divider,
+html:not([data-theme="dark"]) .auth-row,
+html:not([data-theme="dark"]) .auth-check,
+html:not([data-theme="dark"]) .auth-switch-text,
+html:not([data-theme="dark"]) .auth-footer-note { color: var(--gray) !important; }
+html:not([data-theme="dark"]) .auth-tabs { background: var(--bg-soft) !important; }
+html:not([data-theme="dark"]) .auth-tab { color: var(--ink-soft) !important; }
+html:not([data-theme="dark"]) .auth-tab.active {
+  background: linear-gradient(135deg, var(--green-500), var(--green-700)) !important;
+  color: #fff !important;
+}
+html:not([data-theme="dark"]) .auth-close {
+  background: var(--bg-soft) !important;
+  color: var(--ink-soft) !important;
+  border: 1px solid var(--line) !important;
+}
+html:not([data-theme="dark"]) .auth-field input,
+html:not([data-theme="dark"]) .auth-input-wrap input {
+  background: #fff !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+html:not([data-theme="dark"]) .auth-field input::placeholder,
+html:not([data-theme="dark"]) .auth-input-wrap input::placeholder { color: var(--gray-light) !important; }
+html:not([data-theme="dark"]) .auth-divider::before,
+html:not([data-theme="dark"]) .auth-divider::after { background: var(--line) !important; }
+html:not([data-theme="dark"]) #googleLoginBtn {
+  background: #fff !important;
+  border-color: #d7dde5 !important;
+  color: #252a31 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .12) !important;
+}
+html:not([data-theme="dark"]) #googleLoginBtn::after { color: #252a31 !important; }
+html[data-theme="dark"] #googleLoginBtn {
+  background: #26394d !important;
+  border: 1px solid #4a5b6d !important;
+  color: #f8fbff !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .24) !important;
+}
+html[data-theme="dark"] #googleLoginBtn::after { color: #f8fbff !important; }
+html[data-theme="dark"] #googleLoginBtn span {
+  background: transparent !important;
+  color: #f8fbff !important;
+}
+@media (max-width: 768px) {
+  .auth-overlay { padding: 16px !important; }
+  .auth-modal {
+    width: min(430px, calc(100vw - 32px)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 32px) !important;
+    overflow-y: auto !important;
+    border-radius: 24px !important;
+  }
+  .auth-modal-grid { min-height: 0 !important; }
+  .auth-panel {
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 38px 24px 24px !important;
+    overflow: visible !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -3204,15 +3796,15 @@ button.auth-link:hover { color: var(--green-800); }
 
           <!-- Social auth -->
           <div class="auth-social">
-            <button type="button" class="auth-social-btn" aria-label="Continue with Google">
+            <button type="button" id="googleLoginBtn" class="auth-social-btn" aria-label="Continue with Google">
               <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.28 1.51-1.13 2.78-2.4 3.64v3.01h3.87c2.27-2.09 3.55-5.17 3.55-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.87-3.01c-1.07.72-2.44 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.34v3.11A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.21 7.21 0 0 1 4.89 12c0-.79.14-1.54.38-2.28V6.61H1.34A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.34 5.39l3.93-3.11z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.34 6.61l3.93 3.11C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
               <span>Google</span>
             </button>
-            <button type="button" class="auth-social-btn" aria-label="Continue with Apple">
+            <button type="button" id="appleLoginBtn" class="auth-social-btn" aria-label="Continue with Apple">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="#1d1d1f"><path d="M16.36 12.78c.02 2.32 2.04 3.09 2.06 3.1-.02.06-.32 1.1-1.06 2.18-.64.92-1.3 1.84-2.34 1.86-1.02.02-1.35-.6-2.52-.6-1.17 0-1.53.58-2.5.62-1 .04-1.76-.99-2.4-1.91-1.31-1.9-2.31-5.36-.97-7.7.67-1.16 1.86-1.9 3.14-1.92.98-.02 1.9.66 2.5.66.6 0 1.71-.82 2.88-.7.49.02 1.87.2 2.76 1.5-.07.05-1.65.96-1.63 2.86M14.34 5.2c.53-.64.89-1.53.79-2.42-.76.03-1.69.51-2.24 1.15-.49.56-.92 1.47-.81 2.33.85.07 1.72-.43 2.26-1.06"/></svg>
               <span>Apple</span>
             </button>
-            <button type="button" class="auth-social-btn" aria-label="Continue with Telegram">
+            <button type="button" id="telegramLoginBtn" class="auth-social-btn" aria-label="Continue with Telegram">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="#229ED9"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0Zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.139-5.061 3.345-.48.329-.913.49-1.302.48-.428-.008-1.252-.242-1.865-.442-.751-.244-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635Z"/></svg>
               <span>Telegram</span>
             </button>
@@ -3282,7 +3874,7 @@ button.auth-link:hover { color: var(--green-800); }
           <div class="auth-form auth-forgot-success" id="forgotSuccess" hidden>
             <div class="auth-forgot-icon">📬</div>
             <h3 class="auth-forgot-title">Check your email</h3>
-            <p class="auth-forgot-text">If an account exists for <strong id="forgotEmailEcho">your email</strong>, we've sent a password reset link. The link expires in 30 minutes.</p>
+            <p class="auth-forgot-text">If an account exists for <strong id="forgotEmailEcho">your email</strong>, we've sent a secure password reset link. The link expires in 10 minutes.</p>
             <p class="auth-forgot-sub">Didn't get it? Check your spam folder, or <a href="#" class="auth-link js-back-signin">try a different email</a>.</p>
             <button type="button" class="btn btn-primary btn-block auth-submit js-back-signin">Back to sign in <span class="arrow">→</span></button>
           </div>
@@ -3486,6 +4078,61 @@ button.auth-link:hover { color: var(--green-800); }
    - Language dropdown (placeholder)
    ===================================================== */
 
+/* Password reset link screen */
+(function initPasswordResetScreen() {
+  if (window.location.pathname !== '/reset-password') return;
+  var token = new URLSearchParams(window.location.search).get('token');
+  if (!token) return;
+
+  var overlay = document.getElementById('authOverlay');
+  var panel = document.querySelector('.auth-panel');
+  if (!overlay || !panel) return;
+
+  panel.innerHTML = '<h2 class="auth-title">Choose a new password</h2>' +
+    '<p class="auth-subtitle">Enter and confirm your new Sonverify password.</p>' +
+    '<form id="resetPasswordForm" class="auth-form" novalidate>' +
+    '<div class="auth-field"><label for="resetPasswordOne">New password</label><input type="password" id="resetPasswordOne" minlength="6" autocomplete="new-password" required></div>' +
+    '<div class="auth-field"><label for="resetPasswordTwo">Confirm password</label><input type="password" id="resetPasswordTwo" minlength="6" autocomplete="new-password" required></div>' +
+    '<button type="submit" class="btn btn-primary btn-block auth-submit" id="resetPasswordSubmit">Reset password <span class="arrow">→</span></button>' +
+    '</form>';
+
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+
+  var form = document.getElementById('resetPasswordForm');
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var one = document.getElementById('resetPasswordOne').value;
+    var two = document.getElementById('resetPasswordTwo').value;
+    var errorEl = form.querySelector('.auth-error-inline');
+    if (!errorEl) {
+      errorEl = document.createElement('div');
+      errorEl.className = 'auth-error-inline';
+      errorEl.style.cssText = 'background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);color:#b91c1c;padding:10px;border-radius:8px;font-size:13px;';
+      form.insertBefore(errorEl, form.querySelector('.auth-submit'));
+    }
+    if (one.length < 6) { errorEl.textContent = 'Password must be at least 6 characters.'; errorEl.style.display='block'; return; }
+    if (one !== two) { errorEl.textContent = 'Passwords do not match.'; errorEl.style.display='block'; return; }
+
+    var submit = document.getElementById('resetPasswordSubmit');
+    submit.disabled = true;
+    submit.textContent = 'Resetting…';
+    try {
+      var res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token, password: one }) });
+      var data = await res.json();
+      if (data.error) throw new Error(data.error);
+      panel.innerHTML = '<div style="text-align:center;padding:30px 0"><h2 class="auth-title">Password updated</h2><p class="auth-subtitle">Your password was changed successfully.</p><button type="button" class="btn btn-primary btn-block" onclick="window.location.href=\'/\';">Back to sign in</button></div>';
+      window.history.replaceState({}, '', '/');
+    } catch (err) {
+      errorEl.textContent = err.message || 'Could not reset password.';
+      errorEl.style.display = 'block';
+      submit.disabled = false;
+      submit.textContent = 'Reset password →';
+    }
+  });
+})();
+
 (function () {
   'use strict';
 
@@ -3562,6 +4209,9 @@ button.auth-link:hover { color: var(--green-800); }
   }
   if (themeToggle) themeToggle.addEventListener('click', landingToggleTheme);
   if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', landingToggleTheme);
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'darkMode') landingApplyTheme();
+  });
   landingApplyTheme();
 
   /* =====================================================
@@ -3635,6 +4285,13 @@ button.auth-link:hover { color: var(--green-800); }
     const l = localStorage.getItem('language');
     return LANDING_LANGS[l] ? l : 'en';
   }
+
+  Object.assign(LANDING_T.zh, {
+    'Find answers to common questions about Sonverify.':'查找关于 Sonverify 的常见问题答案。','Search for a question...':'搜索问题...','Search for a question…':'搜索问题…','All categories':'全部分类','All Categories':'全部分类','General questions':'常见问题','Virtual numbers':'虚拟号码','Rent numbers':'租用号码','eSIM services':'eSIM 服务','Virtual cards':'虚拟卡','Refund Policy':'退款政策','Terms of Service':'服务条款','Privacy Policy':'隐私政策','About Us':'关于我们','Contact us':'联系我们','Last updated: December 2026':'最后更新：2026年12月','Send us a message and we\'ll get back to you. Your message is sent to our support team.':'发送消息给我们，我们会尽快回复您。您的消息会发送给客服团队。','Your name':'您的姓名','Your email':'您的邮箱','What is this about?':'这是关于什么？','Write your message here...':'在这里填写您的消息...','Send message':'发送消息','Send message →':'发送消息 →','Name':'姓名','Email':'邮箱','Subject':'主题','Message':'留言','Google':'谷歌','Apple':'苹果','Telegram':'电报','OR':'或','Welcome back':'欢迎回来','Create Account':'创建账户','Create account':'创建账户','Password':'密码','Remember me':'记住我','Forgot Password?':'忘记密码？','Forgot password?':'忘记密码？','Log In':'登录','Log in':'登录','Sign Up':'注册','Sign up':'注册','Sign in':'登录','Your name':'您的姓名','you@example.com':'you@example.com','Enter your password':'输入您的密码','Create a password':'创建密码'
+  });
+  Object.assign(LANDING_T.ru, {
+    'Find answers to common questions about Sonverify.':'Найдите ответы на часто задаваемые вопросы о Sonverify.','Search for a question...':'Поиск по вопросам...','Search for a question…':'Поиск по вопросам…','All categories':'Все категории','All Categories':'Все категории','General questions':'Общие вопросы','Virtual numbers':'Виртуальные номера','Rent numbers':'Аренда номеров','eSIM services':'Сервисы eSIM','Virtual cards':'Виртуальные карты','Refund Policy':'Политика возврата','Terms of Service':'Условия обслуживания','Privacy Policy':'Политика конфиденциальности','About Us':'О нас','Contact us':'Связаться с нами','Last updated: December 2026':'Последнее обновление: декабрь 2026','Send us a message and we\'ll get back to you. Your message is sent to our support team.':'Отправьте нам сообщение — мы скоро ответим. Ваше сообщение отправится в службу поддержки.','Your name':'Ваше имя','Your email':'Ваш e-mail','What is this about?':'Тема обращения','Write your message here...':'Напишите сообщение здесь...','Send message':'Отправить сообщение','Send message →':'Отправить сообщение →','Name':'Имя','Email':'Электронная почта','Subject':'Тема','Message':'Сообщение','Google':'Google','Apple':'Apple','Telegram':'Telegram','OR':'ИЛИ','Welcome back':'С возвращением','Create Account':'Создать аккаунт','Create account':'Создать аккаунт','Password':'Пароль','Remember me':'Запомнить меня','Forgot Password?':'Забыли пароль?','Forgot password?':'Забыли пароль?','Log In':'Войти','Log in':'Войти','Sign Up':'Регистрация','Sign up':'Регистрация','Sign in':'Войти','Your name':'Ваше имя','you@example.com':'you@example.com','Enter your password':'Введите пароль','Create a password':'Создайте пароль'
+  });
 
   // Walk every text node and swap any string present in the dictionary.
   function landingTranslate() {
@@ -3837,9 +4494,12 @@ button.auth-link:hover { color: var(--green-800); }
   const forgotSuccess = document.getElementById('forgotSuccess');
   const forgotEmailEcho = document.getElementById('forgotEmailEcho');
   const authPanel = document.querySelector('.auth-panel');
-  const forgotCopy = { title: 'Reset your password', sub: "Enter your email and we'll send you a reset link." };
+  const forgotCopy = { title: 'Reset your password', sub: "Enter your account email and we'll send you a link to reset your password." };
 
   let lastFocused = null;
+
+  let passwordResetToken = '';
+  let passwordResetEmail = '';
 
   const serviceCopy = {
     signup: {
@@ -4011,6 +4671,8 @@ button.auth-link:hover { color: var(--green-800); }
     setTimeout(function () { window.location.href = '/app'; }, 250);
   }
 
+  
+
   // SIGN UP
   if (signupForm) {
     signupForm.addEventListener('submit', async (e) => {
@@ -4074,6 +4736,80 @@ button.auth-link:hover { color: var(--green-800); }
     });
   }
 
+  /* GOOGLE SIGN-IN — #googleLoginBtn is decorative until wired up. We load
+     Google Identity Services, read the client id from /api/auth/social-config,
+     and use the OAuth token flow so the custom-styled button opens Google's
+     popup. The access token is sent to /api/auth/google-token, which verifies it
+     with Google and creates / looks up the account. (The -token path avoids
+     social-auth.js, which already owns /api/auth/google for the ID-token flow.) */
+  (function initGoogleAuth() {
+    const googleBtn = document.getElementById('googleLoginBtn');
+    if (!googleBtn) return;
+    const activeForm = () => (signinForm && !signinForm.hidden) ? signinForm : (signupForm || signinForm);
+    let tokenClient = null, ready = false, booting = false;
+
+    function loadGis(done) {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) { done(); return; }
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true; s.defer = true;
+      s.onload = function () { done(); };
+      s.onerror = function () { setAuthError(activeForm(), 'Could not load Google. Please try again.'); };
+      document.head.appendChild(s);
+    }
+
+    function setup(clientId) {
+      try {
+        tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'openid email profile',
+          callback: async (resp) => {
+            if (!resp || !resp.access_token) { setAuthError(activeForm(), 'Google sign-in was cancelled.'); return; }
+            const af = activeForm();
+            setAuthBusy(af, true, 'Finishing Google sign-in…');
+            try {
+              const res = await fetch('/api/auth/google-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ access_token: resp.access_token })
+              });
+              const data = await res.json();
+              setAuthBusy(af, false);
+              if (data.error) { setAuthError(af, data.error); return; }
+              const btn = af.querySelector('.auth-submit');
+              if (btn) { btn.innerHTML = '✓ Signed in'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }
+              persistAndRedirect(data.email, true);
+            } catch (err) {
+              setAuthBusy(af, false);
+              setAuthError(af, 'Connection error. Please try again.');
+            }
+          }
+        });
+        ready = true;
+      } catch (e) { console.error('[Google] initTokenClient failed:', e); }
+    }
+
+    function boot() {
+      if (booting || ready) return; booting = true;
+      fetch('/api/auth/social-config').then(r => r.json()).then(cfg => {
+        if (!cfg || !cfg.googleClientId) { console.warn('[Google] no client id configured'); booting = false; return; }
+        loadGis(function () { setup(cfg.googleClientId); });
+      }).catch(e => { console.error('[Google] social-config fetch failed:', e); booting = false; });
+    }
+
+    googleBtn.addEventListener('click', function () {
+      if (ready && tokenClient) {
+        try { tokenClient.requestAccessToken(); }
+        catch (e) { setAuthError(activeForm(), 'Could not start Google sign-in. Please try again.'); }
+      } else {
+        boot();
+        setAuthError(activeForm(), 'Google is loading — please click again in a moment.');
+      }
+    });
+
+    boot();
+  })();
+
   /* FORGOT PASSWORD — validates email, calls the real endpoint, then shows
      the confirmation panel. A backend error is shown inline instead. */
   if (forgotForm) {
@@ -4096,7 +4832,7 @@ button.auth-link:hover { color: var(--green-800); }
       if (btn) btn.disabled = true;
       if (lbl) lbl.textContent = 'Sending…';
       try {
-        const res = await fetch('/api/auth/forgot-password', {
+        const res = await fetch('/api/password-reset-link/request', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email })

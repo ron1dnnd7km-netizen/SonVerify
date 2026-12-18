@@ -6,6 +6,8 @@
   .mobile-sidebar-header,
   .mobile-sidebar-links,
   .mobile-sidebar-footer { display: none !important; }
+  .wallet-desktop-hide { display: none !important; }
+  .quick-services-desktop-hide { display: none !important; }
 }
 
 :root {
@@ -1971,68 +1973,17 @@ div[style*="repeat(auto-fit,minmax(150px"] > div > div:last-child {
   }
 }
 
-/* ===== BANK CURRENCY PICKER SELECTION ===== */
-.bank-currency-pick {
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.bank-currency-pick.selected,
-.bank-currency-pick:has(+ .selected) {
-  border-color: var(--accent) !important;
-  background: var(--selection-bg) !important;
-  color: var(--accent) !important;
-  box-shadow: var(--selection-glow);
-}
-
-.bank-currency-pick.selected::before {
-  content: '✓';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-  background: var(--accent);
-  color: white;
-  border-radius: 50%;
+/* ===== GOOGLE AUTHENTICATION BUTTON ===== */
+.son-google-btn {
+  width: 100%;
+  min-height: 44px;
   display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  z-index: 2;
-}
-
-/* ===== CRYPTO PICKER SELECTION ===== */
-.crypto-pick {
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.crypto-pick.selected {
-  border-color: var(--accent) !important;
-  background: var(--selection-bg) !important;
-  color: var(--accent) !important;
-  box-shadow: var(--selection-glow);
-}
-
-.crypto-pick.selected::before {
-  content: '✓';
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-  background: var(--accent);
-  color: white;
-  border-radius: 50%;
-  display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  z-index: 2;
+  margin: 0 0 14px;
 }
+.son-google-btn > div,
+.son-google-btn iframe { max-width: 100%; }
 
 /* ===== DARK MODE SPECIFIC OVERRIDES ===== */
 [data-theme="dark"] .stat-card {

@@ -21,7 +21,7 @@ function openFallbackDb() {
   fallbackDb.pragma('journal_mode = WAL');
 
   fallbackDb.exec(`
-    CREATE TABLE IF NOT EXISTS users (email TEXT PRIMARY KEY, name TEXT, password TEXT, balance REAL DEFAULT 0, referral_code TEXT, referred_by TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS users (email TEXT PRIMARY KEY, name TEXT, password TEXT, balance REAL DEFAULT 0, referral_code TEXT, referred_by TEXT, created_at TEXT, google_subject TEXT, telegram_id TEXT, apple_subject TEXT, auth_provider TEXT);
     CREATE TABLE IF NOT EXISTS numbers (id INTEGER PRIMARY KEY, email TEXT, service_name TEXT, service_id TEXT, service_icon TEXT, phone TEXT, status TEXT, time_left INTEGER, total_time INTEGER, cost REAL, code TEXT, sms_text TEXT, provider_request_id TEXT, country_code TEXT, country_flag TEXT, country_name TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS deposits (id INTEGER PRIMARY KEY, email TEXT, amount REAL, method TEXT, status TEXT, reference TEXT, created_at TEXT, pay_currency TEXT);
     CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, email TEXT, service_name TEXT, phone TEXT, code TEXT, status TEXT, cost REAL, created_at TEXT);
@@ -39,6 +39,12 @@ function openFallbackDb() {
   var columnsToAdd = { service_icon: 'TEXT', country_code: 'TEXT', country_flag: 'TEXT', country_name: 'TEXT' };
   Object.keys(columnsToAdd).forEach(function(column) {
     if (numberColumns.indexOf(column) === -1) fallbackDb.exec('ALTER TABLE numbers ADD COLUMN ' + column + ' ' + columnsToAdd[column]);
+  });
+
+  var userColumns = fallbackDb.prepare('PRAGMA table_info(users)').all().map(function(c) { return c.name; });
+  var userColumnsToAdd = { google_subject: 'TEXT', telegram_id: 'TEXT', apple_subject: 'TEXT', auth_provider: 'TEXT' };
+  Object.keys(userColumnsToAdd).forEach(function(column) {
+    if (userColumns.indexOf(column) === -1) fallbackDb.exec('ALTER TABLE users ADD COLUMN ' + column + ' ' + userColumnsToAdd[column]);
   });
 
   if (!fallbackReady) {
@@ -160,21 +166,37 @@ function sqliteSql(sql) {
 }
 
 async function query(text, params) {
-  if (postgresUnavailable) {
+  var pgParams = params || [];
+
+  if (!postgresUnavailable) {
     try {
-      const res = await withRetry(() => pool.query(text, params), 'query');
-      postgresUnavailable = false;
-      return res;
+      return await withRetry(() => pool.query(text, pgParams), 'query');
     } catch (pgErr) {
-      throw new Error('Database temporarily unavailable: ' + pgErr.message);
+      postgresUnavailable = true;
+      console.warn('[db] PostgreSQL unavailable — switching to local SQLite fallback:', pgErr.message);
     }
   }
 
   try {
-    return await withRetry(() => pool.query(text, params), 'query');
-  } catch (pgErr) {
-    postgresUnavailable = true;
-    throw new Error('Database temporarily unavailable: ' + pgErr.message);
+    var local = openFallbackDb();
+    var localSql = sqliteSql(text);
+    var stmt = local.prepare(localSql);
+    var localParams = pgParams;
+
+    if (/^\s*(INSERT|UPDATE|DELETE|CREATE|ALTER)/i.test(localSql)) {
+      var result = stmt.run.apply(stmt, localParams);
+      return { rows: [], rowCount: result.changes, changes: result.changes };
+    }
+
+    if (/^\s*SELECT/i.test(localSql)) {
+      var rows = stmt.all.apply(stmt, localParams);
+      return { rows: rows, rowCount: rows.length };
+    }
+
+    stmt.run.apply(stmt, localParams);
+    return { rows: [], rowCount: 0 };
+  } catch (fallbackErr) {
+    throw new Error('Database temporarily unavailable: ' + fallbackErr.message);
   }
 }
 
@@ -206,7 +228,19 @@ function prepare(sql) {
   };
 }
 
-module.exports = { pool, query, testConnection, withRetry, prepare, openFallbackDb };
+async function ensureSocialAuthColumns() {
+  if (!connectionString) return;
+  try {
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS google_subject TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider TEXT');
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_subject TEXT');
+  } catch (err) {
+    console.error('[DB] Could not migrate social auth columns:', err.message);
+  }
+}
+
+module.exports = { pool, query, testConnection, withRetry, prepare, openFallbackDb, ensureSocialAuthColumns };
 
 // ===== Startup connectivity self-test (runs on require, non-blocking) =====
 // Prints a clear verdict so you know immediately whether the DB is reachable.

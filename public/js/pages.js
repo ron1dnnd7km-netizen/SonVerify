@@ -416,7 +416,6 @@ window.clearGracePeriod = function(numberId) {
 };
 
 
-
 // ===== FIX: CANADIAN AREA CODE DETECTION FOR FLAG =====
 var CANADIAN_AREA_CODES = ['204','226','236','249','250','263','289','306','343','354','365','367','368','382','387','403','416','418','431','437','438','450','474','506','514','519','548','579','581','584','587','600','604','613','639','647','672','683','705','709','742','753','778','780','782','807','819','825','867','873','879','902','905'];
 
@@ -984,7 +983,7 @@ function renderNumbersPage(main) {
 
   // Wallet hero card (live balance, growth badge, View Wallet button -> deposit page)
   var walletCardHTML =
-    '<section style="position:relative;overflow:hidden;background:linear-gradient(120deg,#c9fff0,#7bf2c5);color:#071d18;border-radius:27px;padding:30px;margin-bottom:28px;">' +
+    '<section class="wallet-desktop-hide" style="position:relative;overflow:hidden;background:linear-gradient(120deg,#c9fff0,#7bf2c5);color:#071d18;border-radius:27px;padding:30px;margin-bottom:28px;">' +
       // Decorative rising chart squiggle (top-right)
       '<svg width="170" height="90" viewBox="0 0 170 90" style="position:absolute;top:14px;right:10px;opacity:0.5;pointer-events:none;" fill="none">' +
         '<path d="M5 75 Q 30 70 45 55 T 80 40 T 120 22 T 160 8" stroke="#008c50" stroke-width="3" stroke-linecap="round" fill="none"/>' +
@@ -1006,13 +1005,13 @@ function renderNumbersPage(main) {
 
   // Quick Services heading + 6 service tiles (wired to real pages)
   var servicesHeadingHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">' +
+    '<div class="quick-services-desktop-hide" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">' +
       '<h2 style="font-size:22px;font-weight:800;">⚡ ' + t('Quick Services') + '</h2>' +
       '<button onclick="goToPage(\'history\')" style="color:#008c50;font-weight:700;cursor:pointer;background:none;border:none;font-family:inherit;font-size:14px;">' + t('See All') + ' →</button>' +
     '</div>';
 
   var servicesGridHTML2 =
-    '<section style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:30px;">' +
+    '<section class="quick-services-desktop-hide" style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:30px;">' +
       '<div style="min-width:0;">' +
         homeServiceTileAction('window.buyNumberFlow()', '#0cc47b', 'fas fa-arrow-up', t('Buy Number')) +
       '</div>' +
@@ -1266,7 +1265,7 @@ function formatDateShort(d) {
   var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var h = dt.getHours(); var m = dt.getMinutes(); var ampm = h >= 12 ? 'PM' : 'AM';
   var hh = h % 12 || 12;
-  return months[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear() + ' • ' + hh + ':' + (m < 10 ? '0' + m : m) + ' ' + ampm;
+  return months[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear() + ' • ' + hh + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
 }
 
 /* ===== MOBILE SEARCH FILTER ===== */
@@ -2533,7 +2532,6 @@ window.loadReferralHistory = async function() {
   }
 }
 
-
 async function renderSettingsPage(main) {
   var userEmail = getUserEmail();
   var cachedRefCode = localStorage.getItem('cachedRefCode_' + userEmail) || '';
@@ -2573,7 +2571,7 @@ async function renderSettingsPage(main) {
         '<button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="copyReferralLink()"><i class="fas fa-copy" style="margin-right:6px;"></i> Copy referral link</button>' +
       '</div>' +
       '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-sm);">' +
-        '<h3 style="font-size:18px;font-weight:700;margin-bottom:20px;"><i class="fas fa-arrow-right-from-bracket" style="color:var(--accent);margin-right:8px;"></i>Withdraw Commissions</h3>' +
+        '<h3 style="font-size:18px;font-weight:600;margin-bottom:20px;"><i class="fas fa-arrow-right-from-bracket" style="color:var(--accent);margin-right:8px;"></i>Withdraw Commissions</h3>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">' +
           '<div>' +
             '<label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Withdrawal Method</label>' +
@@ -2677,7 +2675,7 @@ async function renderSettingsPage(main) {
           var statusColor = status === 'Paid' ? 'var(--accent)' : 'var(--warning)';
           
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;">' +
-            '<div><span style="color:var(--text-muted);">' + dateStr + '</span> — ' + maskEmail(email) + '</div>' +
+            '<div><span style="color:var(--text-muted);">' + dateStr + '</span><br><span style="font-size:11px;">' + email + '</span></div>' +
             '<div style="font-weight:700;color:var(--accent);">' + earned + ' <span style="font-size:10px;color:' + statusColor + ';">(' + status + ')</span></div></div>';
         }).join('');
       }
@@ -2687,7 +2685,7 @@ async function renderSettingsPage(main) {
     var withdContainer = document.getElementById('refTabWithdrawals');
     if (withdContainer) {
       if (withdrawals.length === 0) {
-        withdContainer.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">No withdrawals yet</div>';
+        withdContainer.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No withdrawals yet</div>';
       } else {
         withdContainer.innerHTML = withdrawals.map(function(w) {
           var dateStr = w.date || (w.created_at ? new Date(w.created_at).toLocaleDateString() : '—');
@@ -2724,7 +2722,8 @@ function renderHelpPage(main) {
     '</div>' +
     '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">If your purchased activations are not credited to your balance after payment, simply tap the "Restore Purchases" button in the app. If the issue continues, please contact support and provide a screenshot from your App Store or purchase history, or proof of payment from your bank for quick assistance.</p>' +
     '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Our service is simple and easy to use. First, order a number by selecting the service you need (for example, Tinder, WhatsApp, or any supported platform) and choose your preferred country. Once the number is issued, copy it and paste it into the registration form of the selected service. When the verification SMS is sent, it will appear directly in the app. You can then copy the confirmation code and complete your registration.</p>' +
-    '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">We offer two types of services. The first is Activations, which are short-term numbers available for approximately 20 minutes. These are ideal for quick verifications and allow you to receive one or more SMS depending on the selected service. The second option is Rent, which provides a number for up to 30 days. With this option, you can receive unlimited SMS, and by selecting "Full Rent," you can receive messages from any service, making it ideal for long-term use.</p>' +
+    '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;"><strong>Protect your privacy</strong> — Your personal phone number can reveal sensitive details. Using temporary numbers helps keep your identity secure.</p>' +
+    '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;"><strong>Bypass regional restrictions</strong> — Temporary numbers from different countries allow you to register on platforms without geographic barriers.</p>' +
     '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">If you experience issues receiving SMS, wait at least 3 minutes and then cancel the activation. Your balance will be refunded automatically, and you can try purchasing another number. There are several factors that may affect message delivery. For better success rates, use a VPN or proxy that matches the country of the selected number, ensure you choose SMS verification instead of voice calls, and for some services like WhatsApp, reinstalling the app may help.</p>' +
     '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">In case your registered account gets banned, it is recommended to use mobile proxies that match the geolocation of the purchased number or a mobile user agent. Please note that we only provide virtual numbers and do not control or manage account registrations. We advise users to follow best practices and research methods to avoid account restrictions.</p>' +
     '<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">Your privacy and security are important to us. Each number is assigned exclusively to one user during its usage period. SMS messages received are not shared or reused for the same service, ensuring that no one else can access your verification codes or accounts.</p>' +
@@ -2837,11 +2836,11 @@ window.selectBankCurrency = function(currencyCode, el) {
   selectedBankCurrency = currencyCode;
   document.querySelectorAll('.bank-currency-pick').forEach(function(opt) {
     opt.style.background = 'var(--bg-primary)';
-    opt.style.borderColor = 'var(--border)';
+    opt.style.border = '1px solid var(--border)';
     opt.style.color = 'var(--text-secondary)';
   });
   el.style.background = 'var(--accent-dim)';
-  el.style.borderColor = 'var(--accent)';
+  el.style.border = '2px solid var(--accent)';
   el.style.color = 'var(--accent)';
   updateBankAmountPreview();
 };
@@ -2865,11 +2864,11 @@ function selectCryptoCurrency(currencyId, el) {
   selectedCryptoCurrency = currencyId;
   document.querySelectorAll('.crypto-pick').forEach(function(opt) {
     opt.style.background = 'var(--bg-primary)';
-    opt.style.borderColor = 'var(--border)';
+    opt.style.border = '1px solid var(--border)';
     opt.style.color = 'var(--text-secondary)';
   });
   el.style.background = 'var(--accent-dim)';
-  el.style.borderColor = 'var(--accent)';
+  el.style.border = '2px solid var(--accent)';
   el.style.color = 'var(--accent)';
   updatePayButton();
 }
@@ -2929,7 +2928,7 @@ function renderDepositPage(main) {
         '</div>' +
         '<div class="stat-card dep-method-card" style="' + (selectedPaymentMethod === 'stripe' ? 'border:2px solid var(--accent);box-shadow:0 0 20px var(--accent-dim);' : '') + '" onclick="selectPaymentMethod(\'stripe\', this)">' +
           '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">' +
-            '<div style="width:40px;height:40px;border-radius:12px;background:rgba(0,175,193,0.1);display:flex;align-items:center;justify-content:center;color:#00afc1;flex-shrink:0;"><i class="fas fa-university" style="font-size:16px;"></i></div>' +
+            '<div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(0,175,193,0.1);color:#00afc1;"><i class="fas fa-university" style="font-size:16px;"></i></div>' +
             '<div><div style="font-size:15px;font-weight:700;">Bank / Card</div><div style="font-size:12px;color:var(--text-muted);">1-5 min confirmation</div></div>' +
           '</div>' +
           '<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">Bank Transfer, Mobile Money, Visa, Mastercard.</div>' +
@@ -2937,7 +2936,7 @@ function renderDepositPage(main) {
         '</div>' +
         '<div class="stat-card dep-method-card" style="' + (selectedPaymentMethod === 'crypto' ? 'border:2px solid var(--accent);box-shadow:0 0 20px var(--accent-dim);' : '') + '" onclick="selectPaymentMethod(\'crypto\', this)">' +
           '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">' +
-            '<div style="width:40px;height:40px;border-radius:12px;background:rgba(247,147,26,0.1);display:flex;align-items:center;justify-content:center;color:#f7931a;flex-shrink:0;"><i class="fas fa-coins" style="font-size:16px;"></i></div>' +
+            '<div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(247,147,26,0.1);color:#f7931a;"><i class="fas fa-coins" style="font-size:16px;"></i></div>' +
             '<div><div style="font-size:15px;font-weight:700;">Cryptocurrency</div><div style="font-size:12px;color:var(--text-muted);">5-30 min confirmation</div></div>' +
           '</div>' +
           '<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">BTC, ETH, LTC, DOGE, BNB, SOL and more.</div>' +

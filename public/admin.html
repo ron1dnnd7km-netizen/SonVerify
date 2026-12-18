@@ -1,10 +1,11 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Panel - Sonverify</title>
+<title>Admin Panel - SonVerify</title>
 <link rel="icon" type="image/png" href="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b">
+<link rel="apple-touch-icon" href="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
 <style>
@@ -41,8 +42,8 @@ body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif
 .topbar { position:fixed; top:0; left:0; right:0; height:56px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; box-shadow:var(--shadow); }
 .topbar .logo { font-weight:700; font-size:16px; display:flex; align-items:center; gap:8px; }
 .topbar .logo span { color:var(--accent); }
-.topbar .logo img, .login-logo { width:36px; height:36px; border-radius:10px; object-fit:cover; }
-.login-logo-wrap { display:flex; justify-content:center; margin-bottom:12px; }
+.admin-logo-mark { width:32px;height:32px;border-radius:9px;object-fit:cover;border:1px solid var(--border);box-shadow:var(--shadow); }
+.login-logo { width:72px;height:72px;border-radius:18px;object-fit:cover;display:block;margin:0 auto 14px;border:1px solid var(--border);box-shadow:var(--shadow); }
 .topbar .right { margin-left:auto; display:flex; align-items:center; gap:12px; }
 .badge { background:var(--danger); color:#fff; font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; }
 .btn-logout { padding:6px 14px; background:none; border:1px solid var(--border); border-radius:8px; font-size:12px; cursor:pointer; color:var(--text2); }
@@ -191,7 +192,7 @@ tr:hover td { background:rgba(13,155,122,0.03); }
 
 <div class="login-screen" id="loginScreen">
   <div class="login-box">
-    <div class="login-logo-wrap"><img class="login-logo" src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify"></div>
+    <img class="login-logo" src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify">
     <h1><i class="fas fa-lock"></i> Admin Panel</h1>
     <p>Sonverify Management System</p>
     <div class="login-error" id="loginError">Invalid password</div>
@@ -203,7 +204,7 @@ tr:hover td { background:rgba(13,155,122,0.03); }
 <div class="app" id="appScreen">
   <div class="topbar">
     <button class="mobile-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-    <div class="logo"><img src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify"><span>SonVerify</span> Admin</div>
+    <div class="logo"><img class="admin-logo-mark" src="https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b" alt="Sonverify"><span>SonVerify</span> Admin</div>
     <div class="right">
       <span class="badge" id="pendingBadge" style="display:none;">0</span>
       <button class="btn-logout" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
@@ -218,17 +219,16 @@ tr:hover td { background:rgba(13,155,122,0.03); }
     <div class="nav-item" data-page="users" onclick="switchPage('users')"><i class="fas fa-users"></i> Users</div>
     <div class="nav-item" data-page="withdrawals" onclick="switchPage('withdrawals')"><i class="fas fa-money-bill-transfer"></i> Withdrawals <span class="badge" id="wdBadge" style="margin-left:auto;display:none;">0</span></div>
     <div class="nav-item" data-page="deposits" onclick="switchPage('deposits')"><i class="fas fa-arrow-down"></i> Deposits</div>
+    <div class="nav-section">Communication</div>
+    <div class="nav-item" data-page="notifications" onclick="switchPage('notifications')"><i class="fas fa-bell"></i> Notifications</div>
     <div class="nav-section">SMS Services</div>
     <div class="nav-item" data-page="numbers" onclick="switchPage('numbers')"><i class="fas fa-phone"></i> SMS Activations</div>
+    <div class="nav-item" data-page="esim" onclick="switchPage('esim')"><i class="fas fa-sim-card"></i> eSIM Accounts</div>
+    <div class="nav-item" data-page="imessage" onclick="switchPage('imessage')"><i class="fab fa-apple"></i> iMessage Accounts</div>
     <div class="nav-section">Rent & Cards</div>
     <div class="nav-item" data-page="rentals" onclick="switchPage('rentals')"><i class="fas fa-calendar-alt"></i> Rent Numbers</div>
     <div class="nav-item" data-page="cards" onclick="switchPage('cards')"><i class="fas fa-credit-card"></i> Virtual Cards</div>
-    <div class="nav-item" data-page="giftcards" onclick="switchPage('giftcards')"><i class="fas fa-gift"></i> Gift Cards</div>
-    <div class="nav-section">Digital Services</div>
-    <div class="nav-item" data-page="esim" onclick="switchPage('esim')"><i class="fas fa-sim-card"></i> eSIM Accounts</div>
-    <div class="nav-item" data-page="imessage" onclick="switchPage('imessage')"><i class="fab fa-apple"></i> iMessage Numbers</div>
     <div class="nav-section">System</div>
-    <div class="nav-item" data-page="alerts" onclick="switchPage('alerts')"><i class="fas fa-bullhorn"></i> Notifications</div>
     <div class="nav-item" data-page="referrals" onclick="switchPage('referrals')"><i class="fas fa-user-group"></i> Referrals</div>
   </div>
 
@@ -264,6 +264,7 @@ tr:hover td { background:rgba(13,155,122,0.03); }
   <div id="debugContent"></div>
 </div>
 
+<script src="/js/data.js"></script>
 <script>
 var token = '';
 var currentPage = 'dashboard';
@@ -384,6 +385,9 @@ async function api(url, useCache) {
 
     if (data.error) {
       debugLog('API error: ' + data.error, 'error');
+      if (res.status === 503) {
+        return { databaseUnavailable: true, users: [], withdrawals: [], deposits: [], numbers: [], rentals: [], notifications: [], referrals: [], items: [], cards: [], total: 0, pages: 1 };
+      }
       throw new Error(data.error);
     }
 
@@ -581,136 +585,17 @@ function switchPage(page) {
     'withdrawals': loadWithdrawals,
     'deposits': loadDeposits,
     'numbers': loadNumbers,
+    'esim': loadEsim,
+    'imessage': loadIMessage,
     'rentals': loadRentals,
-    'cards': loadAdminCards,
-    'giftcards': loadAdminGiftCards,
-    'esim': loadAdminEsim,
-    'imessage': loadAdminImessage,
-    'alerts': loadAdminAlerts,
-    'referrals': loadReferrals
+    'cards': loadCards,
+    'referrals': loadReferrals,
+    'notifications': loadNotifications
   };
   if (loaders[page]) loaders[page]();
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-
-// ====== ADMIN DIGITAL SERVICE PAGES ======
-async function loadAdminCards() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-  try {
-    var data = await api('/api/admin/cards?page=1', false);
-    if (data === null) return;
-    var cards = data.cards || [];
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-credit-card"></i> Virtual Cards (' + (data.total || cards.length) + ')</h2></div>';
-    if (!cards.length) { html += '<div class="empty"><i class="fas fa-credit-card"></i>No virtual cards yet</div>'; }
-    else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Card</th><th>Balance</th><th>Status</th><th>Created</th></tr></thead><tbody>';
-      cards.forEach(function(c) {
-        html += '<tr><td><strong>' + escHTML(c.email) + '</strong></td><td><div>' + escHTML(c.card_name || 'Virtual Card') + '</div><div style="font-family:monospace;font-size:12px;color:var(--text2);">•••• ' + escHTML(String(c.card_number || '').slice(-4)) + '</div></td><td><strong>' + fmtMoney(c.balance) + '</strong></td><td><span class="status ' + (c.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(c.status || 'active') + '</span></td><td>' + escHTML(fmtDate(c.created_at)) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-    }
-    main.innerHTML = html + '</div>';
-  } catch (e) { main.innerHTML = errorHTML('Could not load virtual cards.', e.message, 'loadAdminCards()'); }
-}
-
-async function loadAdminGiftCards() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-  try {
-    var data = await api('/api/admin/giftcards?page=1', false);
-    if (data === null) return;
-    var cards = data.giftCards || [];
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-gift"></i> Gift Cards (' + (data.total || cards.length) + ')</h2></div>';
-    if (!cards.length) { html += '<div class="empty"><i class="fas fa-gift"></i>No gift cards yet</div>'; }
-    else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Recipient</th><th>Type</th><th>Balance</th><th>Status</th><th>Created</th></tr></thead><tbody>';
-      cards.forEach(function(c) {
-        html += '<tr><td><strong>' + escHTML(c.email) + '</strong></td><td>' + escHTML(c.recipient_email || '—') + '</td><td>' + escHTML(c.card_type || 'Gift Card') + '</td><td><strong>' + fmtMoney(c.balance) + '</strong></td><td><span class="status ' + (c.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(c.status || 'active') + '</span></td><td>' + escHTML(fmtDate(c.created_at)) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-    }
-    main.innerHTML = html + '</div>';
-  } catch (e) { main.innerHTML = errorHTML('Could not load gift cards.', e.message, 'loadAdminGiftCards()'); }
-}
-
-async function loadAdminEsim() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-  try {
-    var data = await api('/api/admin/esim?page=1', false);
-    if (data === null) return;
-    var rows = data.esim || [];
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-sim-card"></i> eSIM Accounts (' + (data.total || rows.length) + ')</h2></div>';
-    if (!rows.length) { html += '<div class="empty"><i class="fas fa-sim-card"></i>No eSIM accounts yet</div>'; }
-    else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Provider</th><th>Phone</th><th>Data</th><th>Status</th><th>Created</th></tr></thead><tbody>';
-      rows.forEach(function(r) {
-        html += '<tr><td><strong>' + escHTML(r.email) + '</strong></td><td>' + escHTML(r.provider || '—') + '</td><td>' + escHTML(r.phone || '—') + '</td><td><strong>' + escHTML((r.data_balance_gb || 0).toFixed(2)) + ' GB</strong></td><td><span class="status ' + (r.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(r.status || 'active') + '</span></td><td>' + escHTML(fmtDate(r.created_at)) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-    }
-    main.innerHTML = html + '</div>';
-  } catch (e) { main.innerHTML = errorHTML('Could not load eSIM accounts.', e.message, 'loadAdminEsim()'); }
-}
-
-async function loadAdminImessage() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-  try {
-    var data = await api('/api/admin/imessage?page=1', false);
-    if (data === null) return;
-    var rows = data.imessage || [];
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fab fa-apple"></i> iMessage Numbers (' + (data.total || rows.length) + ')</h2></div>';
-    if (!rows.length) { html += '<div class="empty"><i class="fab fa-apple"></i>No iMessage numbers yet</div>'; }
-    else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Provider</th><th>Email / Number</th><th>Status</th><th>Created</th></tr></thead><tbody>';
-      rows.forEach(function(r) {
-        html += '<tr><td><strong>' + escHTML(r.email) + '</strong></td><td>' + escHTML(r.provider || '—') + '</td><td>' + escHTML(r.email_address || r.phone || '—') + '</td><td><span class="status ' + (r.status === 'active' ? 'approved' : 'rejected') + '">' + escHTML(r.status || 'active') + '</span></td><td>' + escHTML(fmtDate(r.created_at)) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-    }
-    main.innerHTML = html + '</div>';
-  } catch (e) { main.innerHTML = errorHTML('Could not load iMessage numbers.', e.message, 'loadAdminImessage()'); }
-}
-
-async function loadAdminAlerts() {
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-  try {
-    var data = await api('/api/admin/alerts', false);
-    if (data === null) return;
-    var alerts = data.alerts || [];
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-bullhorn"></i> Send Notification</h2></div>';
-    html += '<div style="padding:20px;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;"><input id="alertTitle" class="table-search" style="width:100%;" placeholder="Notification title"><select id="alertType" class="table-search" style="width:100%;"><option value="urgent">Urgent</option><option value="warning">Warning</option><option value="info">Information</option><option value="success">Success</option></select></div><textarea id="alertMessage" placeholder="Message to all users" style="width:100%;min-height:110px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-family:inherit;resize:vertical;"></textarea><button class="action-btn btn-approve" style="margin-top:12px;padding:10px 16px;" onclick="broadcastAdminAlert()"><i class="fas fa-paper-plane"></i> Send to All Users</button></div></div>';
-    html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-list"></i> Notification History</h2></div>';
-    if (!alerts.length) html += '<div class="empty"><i class="fas fa-bell"></i>No notifications sent yet</div>';
-    else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>Title</th><th>Message</th><th>Type</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>';
-      alerts.forEach(function(a) {
-        html += '<tr><td><strong>' + escHTML(a.title) + '</strong></td><td>' + escHTML(a.message) + '</td><td>' + escHTML(a.type) + '</td><td><span class="status ' + (a.active ? 'approved' : 'rejected') + '">' + (a.active ? 'Active' : 'Dismissed') + '</span></td><td>' + escHTML(fmtDate(a.created_at)) + '</td><td>' + (a.active ? '<button class="action-btn btn-reject" onclick="dismissAdminAlert(' + a.id + ')"><i class="fas fa-eye-slash"></i></button>' : '') + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-    }
-    main.innerHTML = html + '</div>';
-  } catch (e) { main.innerHTML = errorHTML('Could not load notifications.', e.message, 'loadAdminAlerts()'); }
-}
-
-async function broadcastAdminAlert() {
-  var title = document.getElementById('alertTitle').value.trim();
-  var message = document.getElementById('alertMessage').value.trim();
-  var type = document.getElementById('alertType').value;
-  if (!title || !message) { alert('Title and message are required'); return; }
-  var data = await apiPost('/api/admin/alerts', { title: title, message: message, type: type });
-  if (data && data.ok) { invalidateCache('/api/admin/alerts'); loadAdminAlerts(); }
-}
-
-async function dismissAdminAlert(id) {
-  var data = await apiPost('/api/admin/alerts/' + id + '/deactivate', {});
-  if (data && data.ok) { invalidateCache('/api/admin/alerts'); loadAdminAlerts(); }
-}
-
 
 // ====== DASHBOARD ======
 async function loadDashboard() {
@@ -737,7 +622,7 @@ async function loadDashboard() {
         if (r.status === 401) { doLogout(); throw new Error('Unauthorized'); }
         return r.text().then(function(t) {
           var d = JSON.parse(t);
-          if (d.error) throw new Error(d.error);
+          if (d.error) return { withdrawals: [], databaseUnavailable: true };
           return d;
         });
       })
@@ -766,11 +651,9 @@ async function loadDashboard() {
       '<div class="stat-card red"><div class="label">Pending Withdrawals</div><div class="value">' + escHTML(s.pendingWithdrawals || 0) + '</div><div class="sub">Needs attention</div></div>' +
       '<div class="stat-card blue"><div class="label">Active Rentals</div><div class="value">' + escHTML(s.activeRentals || 0) + '</div><div class="sub">Rented numbers</div></div>' +
       '<div class="stat-card green"><div class="label">Referral Commissions</div><div class="value">' + escHTML(fmtMoney(s.totalCommissions)) + '</div><div class="sub">' + escHTML(s.totalReferrals || 0) + ' total referrals</div></div>' +
-      '<div class="stat-card blue" onclick="switchPage(\'cards\')" style="cursor:pointer;"><div class="label">Virtual Cards</div><div class="value">' + escHTML(s.totalCards || 0) + '</div><div class="sub">' + escHTML(fmtMoney(s.totalCardBalance)) + ' total balance</div></div>' +
-      '<div class="stat-card yellow" onclick="switchPage(\'giftcards\')" style="cursor:pointer;"><div class="label">Gift Cards</div><div class="value">' + escHTML(s.totalGiftCards || 0) + '</div><div class="sub">' + escHTML(fmtMoney(s.totalGiftValue)) + ' issued</div></div>' +
-      '<div class="stat-card green" onclick="switchPage(\'esim\')" style="cursor:pointer;"><div class="label">eSIM Accounts</div><div class="value">' + escHTML(s.totalEsim || 0) + '</div><div class="sub">' + escHTML((s.totalEsimDataGb || 0).toFixed(2)) + ' GB active</div></div>' +
-      '<div class="stat-card blue" onclick="switchPage(\'imessage\')" style="cursor:pointer;"><div class="label">iMessage Numbers</div><div class="value">' + escHTML(s.totalImessage || 0) + '</div><div class="sub">Active accounts</div></div>' +
-      '<div class="stat-card red" onclick="switchPage(\'alerts\')" style="cursor:pointer;"><div class="label">Notifications</div><div class="value"><i class="fas fa-bullhorn"></i></div><div class="sub">Send alert to all users</div></div>' +
+      '<div class="stat-card blue"><div class="label">Active eSIM Accounts</div><div class="value">' + escHTML(s.activeEsim || 0) + '</div><div class="sub">eSIM services</div></div>' +
+      '<div class="stat-card green"><div class="label">Active iMessage Accounts</div><div class="value">' + escHTML(s.activeImessage || 0) + '</div><div class="sub">iMessage services</div></div>' +
+      '<div class="stat-card blue"><div class="label">Active Virtual Cards</div><div class="value">' + escHTML(s.activeCards || 0) + '</div><div class="sub">Unfrozen cards</div></div>' +
     '</div>';
 
     html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-exclamation-triangle"></i> Pending Withdrawals</h2></div>';
@@ -848,400 +731,14 @@ async function loadUsers(page) {
   }
 }
 
-async function viewUser(email) {
-  document.getElementById('modalTitle').textContent = 'User: ' + email;
-  document.getElementById('modalBody').innerHTML = loadingHTML();
-  document.getElementById('userModal').classList.add('show');
-
-  try {
-    var data = await api('/api/admin/user/' + encodeURIComponent(email), false);
-    if (data === null) return;
-    var u = data.user || {};
-    var h = '<div class="modal-section">Account Info</div>' +
-      '<div class="modal-row"><span class="label">Balance</span><span class="val" style="color:var(--accent);font-size:18px;">' + escHTML(fmtMoney(u.balance)) + '</span></div>' +
-      '<div class="modal-row"><span class="label">Total Spent</span><span class="val">' + escHTML(fmtMoney(u.total_spent)) + '</span></div>' +
-      '<div class="modal-row"><span class="label">Referral Code</span><span class="val" style="font-family:monospace;">' + escHTML(u.referral_code || 'None') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Referred By</span><span class="val">' + escHTML(u.referred_by || 'None') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Joined</span><span class="val">' + escHTML(fmtDate(u.created_at)) + '</span></div>';
-
-    var nums = data.numbers || [];
-    h += '<div class="modal-section">SMS Numbers (' + nums.length + ')</div>';
-    if (nums.length === 0) h += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No numbers</div>';
-    else for (var i = 0; i < Math.min(nums.length, 10); i++) {
-      h += '<div class="modal-row"><span class="label">' + escHTML(nums[i].service_name || '') + ' — ' + escHTML(nums[i].phone) + '</span><span class="val"><span class="' + statusClass(nums[i].status) + '">' + escHTML(nums[i].status) + '</span> ' + escHTML(fmtMoney(nums[i].cost)) + '</span></div>';
-    }
-
-    var rents = data.rentals || [];
-    h += '<div class="modal-section">Rentals (' + rents.length + ')</div>';
-    if (rents.length === 0) h += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No rentals</div>';
-    else for (var j = 0; j < Math.min(rents.length, 10); j++) {
-      h += '<div class="modal-row"><span class="label">' + escHTML(rents[j].phone) + ' (' + escHTML(rents[j].planName || '') + ')</span><span class="val"><span class="' + statusClass(rents[j].status) + '">' + escHTML(rents[j].status || 'active') + '</span> ' + escHTML(fmtMoney(rents[j].cost)) + '</span></div>';
-    }
-
-    var cards = data.cards || [];
-    h += '<div class="modal-section">Virtual Cards (' + cards.length + ')</div>';
-    if (cards.length === 0) h += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No cards</div>';
-    else for (var k = 0; k < Math.min(cards.length, 10); k++) {
-      var maskedNum = cards[k].fullNumber ? cards[k].fullNumber.replace(/\d(?=.{4})/g, '•') : '—';
-      h += '<div class="modal-row"><span class="label">' + escHTML(cards[k].cardType || '') + ' — ' + escHTML(maskedNum) + '</span><span class="val">' + escHTML(fmtMoney(cards[k].balance)) + ' <span class="' + statusClass(cards[k].frozen ? 'frozen' : 'active') + '">' + escHTML(cards[k].frozen ? 'Frozen' : 'Active') + '</span></span></div>';
-    }
-
-    var refs = data.referred_users || [];
-    h += '<div class="modal-section">Referred Users (' + refs.length + ')</div>';
-    if (refs.length === 0) h += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No referrals</div>';
-    else for (var m = 0; m < refs.length; m++) {
-      h += '<div class="modal-row"><span class="label">' + escHTML(refs[m].email) + '</span><span class="val">' + escHTML(fmtDate(refs[m].created_at)) + '</span></div>';
-    }
-
-    h += '<div style="margin-top:20px;display:flex;gap:8px;justify-content:flex-end;">' +
-      '<button class="action-btn btn-add" onclick="openBalanceModal(\'' + escAttr(email) + '\',' + u.balance + ')" style="padding:8px 16px;"><i class="fas fa-dollar-sign"></i> Adjust Balance</button>' +
-      '<button class="action-btn btn-delete" onclick="if(confirm(\'Delete this user permanently?\'))deleteUser(\'' + escAttr(email) + '\')" style="padding:8px 16px;"><i class="fas fa-trash"></i> Delete User</button></div>';
-
-    document.getElementById('modalBody').innerHTML = h;
-  } catch(e) {
-    if (e.name === 'AbortError') return;
-    document.getElementById('modalBody').innerHTML = errorHTML('Could not load user details.', e.message, "viewUser('" + escAttr(email) + "')");
-  }
+function renderPagination(page, pages, loader) {
+  if (!pages || pages < 2) return '';
+  var html = '<div class="pagination"><button class="page-btn" onclick="' + loader + '(' + (page - 1) + ')" ' + (page <= 1 ? 'disabled' : '') + '>Previous</button>';
+  var start = Math.max(1, page - 2), end = Math.min(pages, start + 4);
+  for (var p = start; p <= end; p++) html += '<button class="page-btn ' + (p === page ? 'active' : '') + '" onclick="' + loader + '(' + p + ')"' + (p === page ? ' disabled' : '') + '>' + p + '</button>';
+  return html + '<button class="page-btn" onclick="' + loader + '(' + (page + 1) + ')" ' + (page >= pages ? 'disabled' : '') + '>Next</button></div>';
 }
 
-function openBalanceModal(email, currentBalance) {
-  document.getElementById('modalTitle').textContent = 'Adjust Balance: ' + email;
-  document.getElementById('modalBody').innerHTML =
-    '<p style="font-size:13px;color:var(--text2);margin-bottom:8px;">Current balance: <strong>' + escHTML(fmtMoney(currentBalance)) + '</strong></p>' +
-    '<div class="balance-form">' +
-      '<select id="balAction"><option value="add">Add</option><option value="subtract">Subtract</option><option value="set">Set to</option></select>' +
-      '<input type="number" id="balAmount" placeholder="0.00" step="0.01">' +
-      '<input type="text" id="balReason" placeholder="Reason..." style="min-width:200px;">' +
-      '<button class="action-btn btn-approve" onclick="adjustBalance(\'' + escAttr(email) + '\',' + currentBalance + ')" style="padding:8px 16px;"><i class="fas fa-check"></i> Apply</button></div>';
-  document.getElementById('userModal').classList.add('show');
-}
-
-async function adjustBalance(email, currentBalance) {
-  var action = document.getElementById('balAction').value;
-  var amount = parseFloat(document.getElementById('balAmount').value);
-  var reason = document.getElementById('balReason').value || 'Admin adjustment';
-  if (isNaN(amount) || amount < 0) { showToast('Enter valid amount', 'error'); return; }
-  if (action === 'subtract') amount = -amount;
-  if (action === 'set') amount = amount - currentBalance;
-
-  try {
-    var data = await apiPost('/api/admin/user/' + encodeURIComponent(email) + '/balance', { amount: amount, reason: reason });
-    showToast('Balance updated to ' + fmtMoney(data.newBalance), 'success');
-    closeModal('userModal');
-    if (currentPage === 'users') loadUsers();
-    else loadDashboard();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function deleteUser(email) {
-  try {
-    await apiDelete('/api/admin/user/' + encodeURIComponent(email));
-    showToast('User deleted', 'success');
-    closeModal('userModal');
-    if (currentPage === 'users') loadUsers();
-    else loadDashboard();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-// ====== WITHDRAWALS ======
-var wdPage = 1;
-var wdFilter = '';
-
-async function loadWithdrawals(page, status) {
-  if (page) wdPage = page;
-  if (status !== undefined) { wdFilter = status; wdPage = 1; }
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-
-  try {
-    var q = wdFilter ? '&status=' + wdFilter : '';
-    var data = await api('/api/admin/withdrawals?page=' + wdPage + q, true);
-    if (data === null) return;
-
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-money-bill-transfer"></i> Withdrawals (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
-      '<button class="filter-btn ' + (wdFilter === '' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'\')">All</button>' +
-      '<button class="filter-btn ' + (wdFilter === 'pending' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'pending\')">Pending</button>' +
-      '<button class="filter-btn ' + (wdFilter === 'completed' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'completed\')">Completed</button>' +
-      '<button class="filter-btn ' + (wdFilter === 'rejected' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'rejected\')">Rejected</button></div></div>' +
-      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Method</th><th>Amount</th><th class="hide-mobile">Address</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
-
-    var withdrawals = data.withdrawals || [];
-    for (var i = 0; i < withdrawals.length; i++) {
-      var w = withdrawals[i];
-      html += '<tr><td><strong>' + escHTML(w.email) + '</strong></td><td>' + escHTML(w.method) + '</td><td><strong>' + escHTML(fmtMoney(w.amount)) + '</strong></td><td class="hide-mobile" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHTML(w.address || '') + '</td><td><span class="' + statusClass(w.status) + '">' + escHTML(w.status) + '</span></td><td>' + escHTML(fmtDate(w.created_at)) + '</td><td>' +
-        (w.status === 'pending' ? '<button class="action-btn btn-approve" onclick="handleWithdrawal(' + w.id + ',\'approve\')"><i class="fas fa-check"></i></button><button class="action-btn btn-reject" onclick="handleWithdrawal(' + w.id + ',\'reject\')"><i class="fas fa-times"></i></button>' : '—') + '</td></tr>';
-    }
-
-    html += '</tbody></table></div>' + renderPagination(wdPage, data.pages || 1, 'loadWithdrawals') + '</div>';
-    main.innerHTML = html;
-  } catch(e) {
-    if (e.name === 'AbortError') return;
-    main.innerHTML = errorHTML('Could not load withdrawals.', e.message, 'loadWithdrawals()');
-  }
-}
-
-async function handleWithdrawal(id, action) {
-  if (!confirm('Are you sure you want to ' + action + ' this withdrawal?')) return;
-  try {
-    var data = await apiPost('/api/admin/withdrawal/' + id, { action: action });
-    showToast('Withdrawal ' + escHTML(data.status), 'success');
-    if (currentPage === 'withdrawals') loadWithdrawals();
-    else loadDashboard();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-// ====== DEPOSITS ======
-var depPage = 1;
-var depFilter = '';
-
-async function loadDeposits(page, status) {
-  if (page) depPage = page;
-  if (status !== undefined) { depFilter = status; depPage = 1; }
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-
-  try {
-    var q = depFilter ? '&status=' + depFilter : '';
-    var data = await api('/api/admin/deposits?page=' + depPage + q, true);
-    if (data === null) return;
-
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-arrow-down"></i> Deposits (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
-      '<button class="filter-btn ' + (depFilter === '' ? 'active' : '') + '" onclick="loadDeposits(1,\'\')">All</button>' +
-      '<button class="filter-btn ' + (depFilter === 'pending' ? 'active' : '') + '" onclick="loadDeposits(1,\'pending\')">Pending</button>' +
-      '<button class="filter-btn ' + (depFilter === 'completed' ? 'active' : '') + '" onclick="loadDeposits(1,\'completed\')">Completed</button>' +
-      '<button class="filter-btn ' + (depFilter === 'failed' ? 'active' : '') + '" onclick="loadDeposits(1,\'failed\')">Failed</button></div></div>' +
-      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Amount</th><th class="hide-mobile">Method</th><th class="hide-mobile">Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>';
-
-    var deposits = data.deposits || [];
-    for (var i = 0; i < deposits.length; i++) {
-      var d = deposits[i];
-      html += '<tr><td><strong>' + escHTML(d.email) + '</strong></td><td><strong>' + escHTML(fmtMoney(d.amount)) + '</strong></td><td class="hide-mobile">' + escHTML(d.method || d.pay_currency || '') + '</td><td class="hide-mobile" style="font-family:monospace;font-size:11px;">' + escHTML(d.reference || '') + '</td><td><span class="' + statusClass(d.status) + '">' + escHTML(d.status) + '</span></td><td>' + escHTML(fmtDate(d.created_at)) + '</td></tr>';
-    }
-
-    html += '</tbody></table></div>' + renderPagination(depPage, data.pages || 1, 'loadDeposits') + '</div>';
-    main.innerHTML = html;
-  } catch(e) {
-    if (e.name === 'AbortError') return;
-    main.innerHTML = errorHTML('Could not load deposits.', e.message, 'loadDeposits()');
-  }
-}
-
-// ====== NUMBERS ======
-var numPage = 1;
-var numFilter = '';
-
-async function loadNumbers(page, status) {
-  if (page) numPage = page;
-  if (status !== undefined) { numFilter = status; numPage = 1; }
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-
-  try {
-    var q = numFilter ? '&status=' + numFilter : '';
-    var data = await api('/api/admin/numbers?page=' + numPage + q, true);
-    if (data === null) return;
-
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-phone"></i> SMS Activations (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
-      '<button class="filter-btn ' + (numFilter === '' ? 'active' : '') + '" onclick="loadNumbers(1,\'\')">All</button>' +
-      '<button class="filter-btn ' + (numFilter === 'waiting' ? 'active' : '') + '" onclick="loadNumbers(1,\'waiting\')">Waiting</button>' +
-      '<button class="filter-btn ' + (numFilter === 'received' ? 'active' : '') + '" onclick="loadNumbers(1,\'received\')">Received</button>' +
-      '<button class="filter-btn ' + (numFilter === 'expired' ? 'active' : '') + '" onclick="loadNumbers(1,\'expired\')">Expired</button>' +
-      '<button class="filter-btn ' + (numFilter === 'cancelled' ? 'active' : '') + '" onclick="loadNumbers(1,\'cancelled\')">Cancelled</button></div></div>' +
-      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Service</th><th class="hide-mobile">Phone</th><th class="hide-mobile">Code</th><th>Status</th><th>Cost</th><th class="hide-mobile">Date</th></tr></thead><tbody>';
-
-    var numbers = data.numbers || [];
-    for (var i = 0; i < numbers.length; i++) {
-      var n = numbers[i];
-      html += '<tr><td>' + escHTML(n.email) + '</td><td>' + escHTML(n.service_name || '') + '</td><td class="hide-mobile" style="font-family:monospace;">' + escHTML(n.phone) + '</td><td class="hide-mobile" style="font-family:monospace;font-weight:700;color:var(--accent);">' + escHTML(n.code || '—') + '</td><td><span class="' + statusClass(n.status) + '">' + escHTML(n.status) + '</span></td><td>' + escHTML(fmtMoney(n.cost)) + '</td><td class="hide-mobile">' + escHTML(fmtDate(n.created_at)) + '</td></tr>';
-    }
-
-    html += '</tbody></table></div>' + renderPagination(numPage, data.pages || 1, 'loadNumbers') + '</div>';
-    main.innerHTML = html;
-  } catch(e) {
-    if (e.name === 'AbortError') return;
-    main.innerHTML = errorHTML('Could not load numbers.', e.message, 'loadNumbers()');
-  }
-}
-
-// ====== RENTALS ======
-var rentPage = 1;
-var rentFilter = '';
-
-async function loadRentals(page, status) {
-  if (page) rentPage = page;
-  if (status !== undefined) { rentFilter = status; rentPage = 1; }
-  var main = document.getElementById('mainContent');
-  main.innerHTML = loadingHTML();
-
-  try {
-    var q = rentFilter ? '&status=' + rentFilter : '';
-    var data = await api('/api/admin/rentals?page=' + rentPage + q, true);
-    if (data === null) return;
-    var rentals = data.rentals || [];
-    var activeCount = 0, totalRevenue = 0, activeRevenue = 0;
-    for (var i = 0; i < rentals.length; i++) {
-      var cost = parseFloat(rentals[i].cost) || 0;
-      totalRevenue += cost;
-      if (rentals[i].status === 'active') { activeCount++; activeRevenue += cost; }
-    }
-
-    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Total Rentals</div><div class="qs-value">' + escHTML(data.total || 0) + '</div></div><div class="quick-stat"><div class="qs-label">Active Now</div><div class="qs-value" style="color:var(--accent);">' + escHTML(activeCount) + '</div></div><div class="quick-stat"><div class="qs-label">Total Revenue</div><div class="qs-value">' + escHTML(fmtMoney(totalRevenue)) + '</div></div><div class="quick-stat"><div class="qs-label">Active Revenue</div><div class="qs-value" style="color:var(--accent);">' + escHTML(fmtMoney(activeRevenue)) + '</div></div></div>';
-
-    html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-calendar-alt"></i> Rent Numbers (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
-      '<button class="filter-btn ' + (rentFilter === '' ? 'active' : '') + '" onclick="loadRentals(1,\'\')">All</button>' +
-      '<button class="filter-btn ' + (rentFilter === 'active' ? 'active' : '') + '" onclick="loadRentals(1,\'active\')">Active</button>' +
-      '<button class="filter-btn ' + (rentFilter === 'expired' ? 'active' : '') + '" onclick="loadRentals(1,\'expired\')">Expired</button>' +
-      '<button class="filter-btn ' + (rentFilter === 'cancelled' ? 'active' : '') + '" onclick="loadRentals(1,\'cancelled\')">Cancelled</button></div></div>' +
-      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Phone</th><th class="hide-mobile">Country</th><th>Plan</th><th class="hide-mobile">SMS Count</th><th>Status</th><th>Cost</th><th class="hide-mobile">Expires</th><th>Actions</th></tr></thead><tbody>';
-
-    for (var j = 0; j < rentals.length; j++) {
-      var r = rentals[j];
-      var smsCount = (r.sms && r.sms.length) ? r.sms.length : 0;
-      var expiresAt = r.expiresAt ? new Date(r.expiresAt) : null;
-      var isExpired = expiresAt && expiresAt < new Date();
-      var displayStatus = r.status || (isExpired ? 'expired' : 'active');
-      html += '<tr><td>' + escHTML(r.email) + '</td><td style="font-family:monospace;font-weight:600;">' + escHTML(r.phone || '') + '</td><td class="hide-mobile">' + escHTML(r.countryFlag || '') + ' ' + escHTML(r.countryName || '') + '</td><td>' + escHTML(r.planName || '1 Month') + '</td><td class="hide-mobile"><strong>' + escHTML(smsCount) + '</strong></td><td><span class="' + statusClass(displayStatus) + '">' + escHTML(displayStatus) + '</span></td><td><strong>' + escHTML(fmtMoney(r.cost)) + '</strong></td><td class="hide-mobile">' + (expiresAt ? escHTML(expiresAt.toLocaleDateString()) : '—') + '</td><td>' +
-        (displayStatus === 'active' ? '<button class="action-btn btn-view" onclick="viewRentalDetail(\'' + escAttr(r.id) + '\')"><i class="fas fa-eye"></i></button>' : '—') + '</td></tr>';
-    }
-
-    html += '</tbody></table></div>' + renderPagination(rentPage, data.pages || 1, 'loadRentals') + '</div>';
-    main.innerHTML = html;
-  } catch(e) {
-    if (e.name === 'AbortError') return;
-    main.innerHTML = errorHTML('Could not load rentals.', e.message, 'loadRentals()');
-  }
-}
-
-// ====== IMPROVED: viewRentalDetail with proper error handling ======
-async function viewRentalDetail(rentalId) {
-  document.getElementById('rentalModalTitle').textContent = 'Rental Detail #' + rentalId;
-  document.getElementById('rentalModalBody').innerHTML = loadingHTML();
-  document.getElementById('rentalModal').classList.add('show');
-
-  try {
-    // Use a separate controller for this request so it doesn't get aborted
-    var detailController = new AbortController();
-    
-    debugLog('Fetching rental detail for ID: ' + rentalId, 'info');
-    
-    var res = await fetch('/api/admin/rental/' + rentalId, {
-      method: 'GET',
-      headers: { 'Authorization': token },
-      signal: detailController.signal
-    });
-
-    if (res.status === 401) {
-      doLogout();
-      throw new Error('Unauthorized');
-    }
-
-    if (res.status === 404) {
-      document.getElementById('rentalModalBody').innerHTML = 
-        '<div class="error-box"><i class="fas fa-exclamation-triangle"></i>' +
-        '<h3>Rental Not Found</h3>' +
-        '<p>The rental with ID "' + escHTML(rentalId) + '" was not found in the database.</p>' +
-        '<p style="font-size:12px;color:var(--text2);margin-top:8px;">It may have been deleted or the ID may be incorrect.</p></div>';
-      return;
-    }
-
-    var text = await res.text();
-    var data;
-    try {
-      data = JSON.parse(text);
-    } catch(e) {
-      throw new Error('Invalid JSON response from server');
-    }
-
-    if (data.error) {
-      throw new Error(data.error);
-    }
-
-    var r = data.rental || data;
-    var smsList = r.sms || [];
-
-    var html = '<div class="modal-section">Rental Info</div>' +
-      '<div class="modal-row"><span class="label">Database ID</span><span class="val" style="font-family:monospace;font-size:12px;">' + escHTML(r.id || rentalId) + '</span></div>' +
-      (r.rentId ? '<div class="modal-row"><span class="label">Provider Rental ID</span><span class="val" style="font-family:monospace;font-size:11px;">' + escHTML(r.rentId) + '</span></div>' : '') +
-      '<div class="modal-row"><span class="label">Phone</span><span class="val" style="font-family:monospace;font-size:16px;font-weight:700;">' + escHTML(r.phone || 'N/A') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Email</span><span class="val">' + escHTML(r.email || 'N/A') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Country</span><span class="val">' + escHTML((r.countryFlag || '') + ' ' + (r.countryName || 'N/A')) + '</span></div>' +
-      '<div class="modal-row"><span class="label">Plan</span><span class="val">' + escHTML(r.planName || 'N/A') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Duration</span><span class="val">' + escHTML((r.durationMonths || 1) + ' month(s)') + '</span></div>' +
-      '<div class="modal-row"><span class="label">Provider Cost</span><span class="val">' + escHTML(fmtMoney(r.providerCost || 0)) + '</span></div>' +
-      '<div class="modal-row"><span class="label">User Cost</span><span class="val" style="color:var(--accent);font-weight:700;">' + escHTML(fmtMoney(r.cost)) + '</span></div>' +
-      '<div class="modal-row"><span class="label">Status</span><span class="val"><span class="' + statusClass(r.status) + '">' + escHTML(r.status || 'active') + '</span></span></div>' +
-      '<div class="modal-row"><span class="label">Created</span><span class="val">' + escHTML(fmtDate(r.createdAt)) + '</span></div>' +
-      '<div class="modal-row"><span class="label">Expires</span><span class="val">' + escHTML(fmtDate(r.expiresAt)) + '</span></div>' +
-      (r.smsFetchId ? '<div class="modal-row"><span class="label">SMS Fetch ID</span><span class="val" style="font-family:monospace;font-size:11px;">' + escHTML(r.smsFetchId) + '</span></div>' : '');
-
-    html += '<div class="modal-section">SMS Messages (' + smsList.length + ')</div>';
-    if (smsList.length === 0) {
-      html += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No SMS received yet</div>';
-    } else {
-      for (var i = 0; i < smsList.length; i++) {
-        var sms = smsList[i];
-        var sender = sms.sender || sms.from || 'Unknown';
-        var content = sms.text || sms.content || sms.body || '';
-        var receivedAt = sms.receivedAt || sms.receive_at || sms.created_at || '';
-        
-        html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;">' +
-          '<div style="display:flex;justify-content:space-between;margin-bottom:6px;">' +
-          '<span style="font-size:11px;font-weight:700;color:var(--accent);">FROM: ' + escHTML(sender) + '</span>' +
-          '<span style="font-size:11px;color:var(--text2);">' + escHTML(fmtDate(receivedAt)) + '</span>' +
-          '</div>' +
-          '<div style="font-size:13px;word-break:break-all;line-height:1.5;">' + escHTML(content) + '</div>' +
-          '</div>';
-      }
-    }
-
-    html += '<div style="margin-top:20px;text-align:right;">' +
-      '<button class="action-btn btn-delete" onclick="if(confirm(\'Cancel this rental? This will refund the user.\'))cancelRentalAdmin(\'' + escAttr(rentalId) + '\')" style="padding:8px 16px;"><i class="fas fa-ban"></i> Cancel Rental</button>' +
-      '</div>';
-      
-    document.getElementById('rentalModalBody').innerHTML = html;
-    debugLog('Rental detail loaded successfully', 'success');
-    
-  } catch(e) {
-    if (e.name === 'AbortError') {
-      document.getElementById('rentalModalBody').innerHTML = 
-        '<div class="error-box"><i class="fas fa-info-circle" style="color:var(--info);"></i>' +
-        '<h3>Request Cancelled</h3>' +
-        '<p>The request was cancelled. Please try again.</p>' +
-        '<button class="retry-btn" onclick="viewRentalDetail(\'' + escAttr(rentalId) + '\')"><i class="fas fa-redo"></i> Retry</button></div>';
-      return;
-    }
-    
-    console.error('viewRentalDetail error:', e);
-    debugLog('viewRentalDetail error: ' + e.message, 'error');
-    document.getElementById('rentalModalBody').innerHTML = 
-      '<div class="error-box"><i class="fas fa-exclamation-triangle"></i>' +
-      '<h3>Failed to Load</h3>' +
-      '<p>' + escHTML(e.message) + '</p>' +
-      '<button class="retry-btn" onclick="viewRentalDetail(\'' + escAttr(rentalId) + '\')"><i class="fas fa-redo"></i> Retry</button></div>';
-  }
-}
-
-// Make sure statusClass handles all rental statuses
-function statusClass(s) { 
-  s = (s || 'pending').toLowerCase();
-  var map = {
-    'pending': 'status-pending',
-    'completed': 'status-completed',
-    'success': 'status-success',
-    'failed': 'status-failed',
-    'rejected': 'status-rejected',
-    'waiting': 'status-waiting',
-    'received': 'status-received',
-    'expired': 'status-expired',
-    'active': 'status-active',
-    'cancelled': 'status-cancelled',
-    'frozen': 'status-frozen'
-  };
-  return 'status ' + (map[s] || 'status-pending');
-}
-
-
-// ====== IMPROVED: viewUser with proper error handling ======
 async function viewUser(email) {
   document.getElementById('modalTitle').textContent = 'User: ' + email;
   document.getElementById('modalBody').innerHTML = loadingHTML();
@@ -1352,69 +849,512 @@ async function viewUser(email) {
   }
 }
 
-// ====== REFERRALS ======
-async function loadReferrals() {
+// ====== WITHDRAWALS ======
+var wdPage = 1;
+var wdFilter = '';
+
+async function loadWithdrawals(page, status) {
+  if (page) wdPage = page;
+  if (status !== undefined) { wdFilter = status; wdPage = 1; }
   var main = document.getElementById('mainContent');
   main.innerHTML = loadingHTML();
 
   try {
-    var data = await api('/api/admin/referrals', true);
+    var q = wdFilter ? '&status=' + wdFilter : '';
+    var data = await api('/api/admin/withdrawals?page=' + wdPage + q, true);
     if (data === null) return;
-    var refUsers = data.referrers || [];
 
-    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-trophy"></i> Top Referrers (' + refUsers.length + ' users with referrals)</h2></div>';
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-money-bill-transfer"></i> Withdrawals (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (wdFilter === '' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (wdFilter === 'pending' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'pending\')">Pending</button>' +
+      '<button class="filter-btn ' + (wdFilter === 'completed' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'completed\')">Completed</button>' +
+      '<button class="filter-btn ' + (wdFilter === 'rejected' ? 'active' : '') + '" onclick="loadWithdrawals(1,\'rejected\')">Rejected</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Method</th><th>Amount</th><th class="hide-mobile">Address</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
 
-    if (refUsers.length === 0) {
-      html += '<div class="empty"><i class="fas fa-user-group"></i>No referral activity yet</div>';
-    } else {
-      html += '<div style="overflow-x:auto;"><table><thead><tr><th>Rank</th><th>Email</th><th>Ref Code</th><th>Referrals</th><th class="hide-mobile">Spent by Referrals</th><th class="hide-mobile">Commission Earned</th><th>Actions</th></tr></thead><tbody>';
-      for (var i = 0; i < refUsers.length; i++) {
-        var u = refUsers[i];
-        html += '<tr><td><strong>#' + (i + 1) + '</strong></td><td><strong>' + escHTML(u.email) + '</strong></td><td style="font-family:monospace;font-size:12px;color:var(--accent);">' + escHTML(u.referral_code || '') + '</td><td><strong>' + escHTML(u.referral_count || 0) + '</strong></td><td class="hide-mobile">' + escHTML(fmtMoney(u.total_spent_by_referrals)) + '</td><td class="hide-mobile" style="color:var(--accent);font-weight:700;">' + escHTML(fmtMoney(u.commission_earned)) + '</td><td><button class="action-btn btn-view" onclick="viewUser(\'' + escAttr(u.email) + '\')"><i class="fas fa-eye"></i></button></td></tr>';
-      }
-      html += '</tbody></table></div>';
+    var withdrawals = data.withdrawals || [];
+    for (var i = 0; i < withdrawals.length; i++) {
+      var w = withdrawals[i];
+      html += '<tr><td><strong>' + escHTML(w.email) + '</strong></td><td>' + escHTML(w.method) + '</td><td><strong>' + escHTML(fmtMoney(w.amount)) + '</strong></td><td class="hide-mobile" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHTML(w.address || '') + '</td><td><span class="' + statusClass(w.status) + '">' + escHTML(w.status) + '</span></td><td>' + escHTML(fmtDate(w.created_at)) + '</td><td>' +
+        (w.status === 'pending' ? '<button class="action-btn btn-approve" onclick="handleWithdrawal(' + w.id + ',\'approve\')"><i class="fas fa-check"></i></button><button class="action-btn btn-reject" onclick="handleWithdrawal(' + w.id + ',\'reject\')"><i class="fas fa-times"></i></button>' : '—') + '</td></tr>';
     }
 
-    html += '</div>';
+    html += '</tbody></table></div>' + renderPagination(wdPage, data.pages || 1, 'loadWithdrawals') + '</div>';
     main.innerHTML = html;
   } catch(e) {
     if (e.name === 'AbortError') return;
-    main.innerHTML = errorHTML('Could not load referrals.', e.message, 'loadReferrals()');
+    main.innerHTML = errorHTML('Could not load withdrawals.', e.message, 'loadWithdrawals()');
   }
 }
 
-// ====== PAGINATION ======
-function renderPagination(current, total, fn) {
-  if (total <= 1) return '';
-  var html = '<div class="pagination">';
-  html += '<button class="page-btn" ' + (current <= 1 ? 'disabled' : '') + ' onclick="' + fn + '(' + (current - 1) + ')"><i class="fas fa-chevron-left"></i></button>';
-  var start = Math.max(1, current - 2), end = Math.min(total, current + 2);
-  for (var i = start; i <= end; i++) {
-    html += '<button class="page-btn ' + (i === current ? 'active' : '') + '" onclick="' + fn + '(' + i + ')">' + i + '</button>';
-  }
-  html += '<button class="page-btn" ' + (current >= total ? 'disabled' : '') + ' onclick="' + fn + '(' + (current + 1) + ')"><i class="fas fa-chevron-right"></i></button>';
-  html += '</div>';
-  return html;
+async function handleWithdrawal(id, action) {
+  if (!confirm('Are you sure you want to ' + action + ' this withdrawal?')) return;
+  try {
+    var data = await apiPost('/api/admin/withdrawal/' + id, { action: action });
+    showToast('Withdrawal ' + escHTML(data.status), 'success');
+    if (currentPage === 'withdrawals') loadWithdrawals();
+    else loadDashboard();
+  } catch(e) { showToast(e.message, 'error'); }
 }
 
-// ====== MODAL CLOSE ON OVERLAY/ESCAPE ======
-document.addEventListener('click', function(e) {
-  if (e.target.classList.contains('modal-overlay') && e.target.classList.contains('show')) e.target.classList.remove('show');
-});
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(m) { m.classList.remove('show'); });
-});
+// ====== DEPOSITS ======
+var depPage = 1;
+var depFilter = '';
 
-// ====== AUTO-LOGIN ======
-(function() {
-  var saved = sessionStorage.getItem('admin_token');
-  if (saved) {
-    token = saved;
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('appScreen').style.display = 'block';
-    loadDashboard();
+async function loadDeposits(page, status) {
+  if (page) depPage = page;
+  if (status !== undefined) { depFilter = status; depPage = 1; }
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+
+  try {
+    var q = depFilter ? '&status=' + depFilter : '';
+    var data = await api('/api/admin/deposits?page=' + depPage + q, true);
+    if (data === null) return;
+
+    var html = '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-arrow-down"></i> Deposits (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (depFilter === '' ? 'active' : '') + '" onclick="loadDeposits(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (depFilter === 'pending' ? 'active' : '') + '" onclick="loadDeposits(1,\'pending\')">Pending</button>' +
+      '<button class="filter-btn ' + (depFilter === 'completed' ? 'active' : '') + '" onclick="loadDeposits(1,\'completed\')">Completed</button>' +
+      '<button class="filter-btn ' + (depFilter === 'failed' ? 'active' : '') + '" onclick="loadDeposits(1,\'failed\')">Failed</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Amount</th><th class="hide-mobile">Method</th><th class="hide-mobile">Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>';
+
+    var deposits = data.deposits || [];
+    for (var i = 0; i < deposits.length; i++) {
+      var d = deposits[i];
+      html += '<tr><td><strong>' + escHTML(d.email) + '</strong></td><td><strong>' + escHTML(fmtMoney(d.amount)) + '</strong></td><td class="hide-mobile">' + escHTML(d.method || d.pay_currency || '') + '</td><td class="hide-mobile" style="font-family:monospace;font-size:11px;">' + escHTML(d.reference || '') + '</td><td><span class="' + statusClass(d.status) + '">' + escHTML(d.status) + '</span></td><td>' + escHTML(fmtDate(d.created_at)) + '</td></tr>';
+    }
+
+    html += '</tbody></table></div>' + renderPagination(depPage, data.pages || 1, 'loadDeposits') + '</div>';
+    main.innerHTML = html;
+  } catch(e) {
+    if (e.name === 'AbortError') return;
+    main.innerHTML = errorHTML('Could not load deposits.', e.message, 'loadDeposits()');
   }
-})();
+}
+
+// ====== NUMBERS ======
+var numPage = 1;
+var numFilter = '';
+
+async function loadNumbers(page, status) {
+  if (page) numPage = page;
+  if (status !== undefined) { numFilter = status; numPage = 1; }
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+
+  try {
+    var q = numFilter ? '&status=' + numFilter : '';
+    var data = await api('/api/admin/numbers?page=' + numPage + q, true);
+    if (data === null) return;
+
+    var catalog = (typeof services !== 'undefined' && services) ? services : [];
+    var catalogRows = '';
+    for (var si = 0; si < catalog.length; si++) {
+      var sv = catalog[si];
+      catalogRows += '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;margin:4px;"><strong>' + escHTML(sv.name) + '</strong><small style="color:var(--text2);">' + escHTML(fmtMoney(sv.price)) + '</small></span>';
+    }
+
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Website SMS Services</div><div class="qs-value>' + escHTML(catalog.length) + '</div></div></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-list"></i> Service Catalog</h2></div><div style="padding:12px 16px 16px;max-height:220px;overflow-y:auto;">' + (catalogRows || '<div class="empty">No website services found</div>') + '</div></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-phone"></i> SMS Activations (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (numFilter === '' ? 'active' : '') + '" onclick="loadNumbers(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (numFilter === 'waiting' ? 'active' : '') + '" onclick="loadNumbers(1,\'waiting\')">Waiting</button>' +
+      '<button class="filter-btn ' + (numFilter === 'received' ? 'active' : '') + '" onclick="loadNumbers(1,\'received\')">Received</button>' +
+      '<button class="filter-btn ' + (numFilter === 'expired' ? 'active' : '') + '" onclick="loadNumbers(1,\'expired\')">Expired</button>' +
+      '<button class="filter-btn ' + (numFilter === 'cancelled' ? 'active' : '') + '" onclick="loadNumbers(1,\'cancelled\')">Cancelled</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Service</th><th class="hide-mobile">Phone</th><th class="hide-mobile">Code</th><th>Status</th><th>Cost</th><th class="hide-mobile">Date</th></tr></thead><tbody>';
+
+    var numbers = data.numbers || [];
+    for (var i = 0; i < numbers.length; i++) {
+      var n = numbers[i];
+      html += '<tr><td>' + escHTML(n.email) + '</td><td>' + escHTML(n.service_name || '') + '</td><td class="hide-mobile" style="font-family:monospace;">' + escHTML(n.phone) + '</td><td class="hide-mobile" style="font-family:monospace;font-weight:700;color:var(--accent);">' + escHTML(n.code || '—') + '</td><td><span class="' + statusClass(n.status) + '">' + escHTML(n.status) + '</span></td><td>' + escHTML(fmtMoney(n.cost)) + '</td><td class="hide-mobile">' + escHTML(fmtDate(n.created_at)) + '</td></tr>';
+    }
+
+    html += '</tbody></table></div>' + renderPagination(numPage, data.pages || 1, 'loadNumbers') + '</div>';
+    main.innerHTML = html;
+  } catch(e) {
+    if (e.name === 'AbortError') return;
+    main.innerHTML = errorHTML('Could not load numbers.', e.message, 'loadNumbers()');
+  }
+}
+
+// ====== RENTALS ======
+var rentPage = 1;
+var rentFilter = '';
+
+async function loadRentals(page, status) {
+  if (page) rentPage = page;
+  if (status !== undefined) { rentFilter = status; rentPage = 1; }
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+
+  try {
+    var q = rentFilter ? '&status=' + rentFilter : '';
+    var data = await api('/api/admin/rentals?page=' + rentPage + q, true);
+    if (data === null) return;
+    var rentals = data.rentals || [];
+    var activeCount = 0, totalRevenue = 0, activeRevenue = 0;
+    for (var i = 0; i < rentals.length; i++) {
+      var cost = parseFloat(rentals[i].cost) || 0;
+      totalRevenue += cost;
+      if (rentals[i].status === 'active') { activeCount++; activeRevenue += cost; }
+    }
+
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Total Rentals</div><div class="qs-value>' + escHTML(data.total || 0) + '</div></div><div class="quick-stat"><div class="qs-label">Active Now</div><div class="qs-value" style="color:var(--accent);">' + escHTML(activeCount) + '</div></div><div class="quick-stat"><div class="qs-label">Total Revenue</div><div class="qs-value>' + escHTML(fmtMoney(totalRevenue)) + '</div></div><div class="quick-stat"><div class="qs-label">Active Revenue</div><div class="qs-value" style="color:var(--accent);">' + escHTML(fmtMoney(activeRevenue)) + '</div></div></div>';
+
+    html += '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-calendar-alt"></i> Rent Numbers (' + escHTML(data.total || 0) + ')</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (rentFilter === '' ? 'active' : '') + '" onclick="loadRentals(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (rentFilter === 'active' ? 'active' : '') + '" onclick="loadRentals(1,\'active\')">Active</button>' +
+      '<button class="filter-btn ' + (rentFilter === 'expired' ? 'active' : '') + '" onclick="loadRentals(1,\'expired\')">Expired</button>' +
+      '<button class="filter-btn ' + (rentFilter === 'cancelled' ? 'active' : '') + '" onclick="loadRentals(1,\'cancelled\')">Cancelled</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>Email</th><th>Phone</th><th class="hide-mobile">Country</th><th>Plan</th><th class="hide-mobile">SMS Count</th><th>Status</th><th>Cost</th><th class="hide-mobile">Expires</th><th>Actions</th></tr></thead><tbody>';
+
+    for (var j = 0; j < rentals.length; j++) {
+      var r = rentals[j];
+      var smsCount = (r.sms && r.sms.length) ? r.sms.length : 0;
+      var expiresAt = r.expiresAt ? new Date(r.expiresAt) : null;
+      var isExpired = expiresAt && expiresAt < new Date();
+      var displayStatus = r.status || (isExpired ? 'expired' : 'active');
+      html += '<tr><td>' + escHTML(r.email) + '</td><td style="font-family:monospace;font-weight:600;">' + escHTML(r.phone || '') + '</td><td class="hide-mobile">' + escHTML(r.countryFlag || '') + ' ' + escHTML(r.countryName || '') + '</td><td>' + escHTML(r.planName || '1 Month') + '</td><td class="hide-mobile"><strong>' + escHTML(smsCount) + '</strong></td><td><span class="' + statusClass(displayStatus) + '">' + escHTML(displayStatus) + '</span></td><td><strong>' + escHTML(fmtMoney(r.cost)) + '</strong></td><td class="hide-mobile">' + (expiresAt ? escHTML(expiresAt.toLocaleDateString()) : '—') + '</td><td>' +
+        (displayStatus === 'active' ? '<button class="action-btn btn-view" onclick="viewRentalDetail(\'' + escAttr(r.id) + '\')"><i class="fas fa-eye"></i></button>' : '—') + '</td></tr>';
+    }
+
+    html += '</tbody></table></div>' + renderPagination(rentPage, data.pages || 1, 'loadRentals') + '</div>';
+    main.innerHTML = html;
+  } catch(e) {
+    if (e.name === 'AbortError') return;
+    main.innerHTML = errorHTML('Could not load rentals.', e.message, 'loadRentals()');
+  }
+}
+
+// ====== IMPROVED: viewRentalDetail with proper error handling ======
+async function viewRentalDetail(rentalId) {
+  document.getElementById('rentalModalTitle').textContent = 'Rental Detail #' + rentalId;
+  document.getElementById('rentalModalBody').innerHTML = loadingHTML();
+  document.getElementById('rentalModal').classList.add('show');
+
+  try {
+    // Use a separate controller for this request so it doesn't get aborted
+    var detailController = new AbortController();
+    
+    debugLog('Fetching rental detail for ID: ' + rentalId, 'info');
+    
+    var res = await fetch('/api/admin/rental/' + rentalId, {
+      method: 'GET',
+      headers: { 'Authorization': token },
+      signal: detailController.signal
+    });
+
+    if (res.status === 401) {
+      doLogout();
+      throw new Error('Unauthorized');
+    }
+
+    if (res.status === 404) {
+      document.getElementById('rentalModalBody').innerHTML = 
+        '<div class="error-box"><i class="fas fa-exclamation-triangle"></i>' +
+        '<h3>Rental Not Found</h3>' +
+        '<p>The rental with ID "' + escHTML(rentalId) + '" was not found in the database.</p>' +
+        '<p style="font-size:12px;color:var(--text2);margin-top:8px;">It may have been deleted or the ID may be incorrect.</p></div>';
+      return;
+    }
+
+    var text = await res.text();
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch(e) {
+      throw new Error('Invalid JSON response from server');
+    }
+
+    if (data.error) {
+      throw new Error(data.error);
+    }
+
+    var r = data.rental || data;
+    var smsList = r.sms || [];
+
+    var html = '<div class="modal-section">Rental Info</div>' +
+      '<div class="modal-row"><span class="label">Database ID</span><span class="val" style="font-family:monospace;font-size:12px;">' + escHTML(r.id || rentalId) + '</span></div>' +
+      (r.rentId ? '<div class="modal-row"><span class="label">Provider Rental ID</span><span class="val" style="font-family:monospace;font-size:11px;">' + escHTML(r.rentId) + '</span></div>' : '') +
+      '<div class="modal-row"><span class="label">Phone</span><span class="val" style="font-family:monospace;font-size:16px;font-weight:700;">' + escHTML(r.phone || 'N/A') + '</span></div>' +
+      '<div class="modal-row"><span class="label">Email</span><span class="val">' + escHTML(r.email || 'N/A') + '</span></div>' +
+      '<div class="modal-row"><span class="label">Country</span><span class="val">' + escHTML((r.countryFlag || '') + ' ' + (r.countryName || 'N/A')) + '</span></div>' +
+      '<div class="modal-row"><span class="label">Plan</span><span class="val">' + escHTML(r.planName || 'N/A') + '</span></div>' +
+      '<div class="modal-row"><span class="label">Duration</span><span class="val">' + escHTML((r.durationMonths || 1) + ' month(s)') + '</span></div>' +
+      '<div class="modal-row"><span class="label">Provider Cost</span><span class="val">' + escHTML(fmtMoney(r.providerCost || 0)) + '</span></div>' +
+      '<div class="modal-row"><span class="label">User Cost</span><span class="val" style="color:var(--accent);font-weight:700;">' + escHTML(fmtMoney(r.cost)) + '</span></div>' +
+      '<div class="modal-row"><span class="label">Status</span><span class="val"><span class="' + statusClass(r.status) + '">' + escHTML(r.status || 'active') + '</span></span></div>' +
+      '<div class="modal-row"><span class="label">Created</span><span class="val">' + escHTML(fmtDate(r.createdAt)) + '</span></div>' +
+      '<div class="modal-row"><span class="label">Expires</span><span class="val">' + escHTML(fmtDate(r.expiresAt)) + '</span></div>' +
+      (r.smsFetchId ? '<div class="modal-row"><span class="label">SMS Fetch ID</span><span class="val" style="font-family:monospace;font-size:11px;">' + escHTML(r.smsFetchId) + '</span></div>' : '');
+
+    html += '<div class="modal-section">SMS Messages (' + smsList.length + ')</div>';
+    if (smsList.length === 0) {
+      html += '<div style="color:var(--text2);font-size:13px;padding:8px 0;">No SMS received yet</div>';
+    } else {
+      for (var i = 0; i < smsList.length; i++) {
+        var sms = smsList[i];
+        var sender = sms.sender || sms.from || 'Unknown';
+        var content = sms.text || sms.content || sms.body || '';
+        var receivedAt = sms.receivedAt || sms.receive_at || sms.created_at || '';
+        
+        html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;">' +
+          '<div style="display:flex;justify-content:space-between;margin-bottom:6px;">' +
+          '<span style="font-size:11px;font-weight:700;color:var(--accent);">FROM: ' + escHTML(sender) + '</span>' +
+          '<span style="font-size:11px;color:var(--text2);">' + escHTML(fmtDate(receivedAt)) + '</span>' +
+          '</div>' +
+          '<div style="font-size:13px;word-break:break-all;line-height:1.5;">' + escHTML(content) + '</div>' +
+          '</div>';
+      }
+    }
+
+    html += '<div style="margin-top:20px;text-align:right;">' +
+      '<button class="action-btn btn-approve" onclick="closeModal(\'rentalModal\')" style="padding:8px 16px;"><i class="fas fa-check"></i> OK</button>' +
+      '</div>';
+
+    document.getElementById('rentalModalBody').innerHTML = html;
+  } catch(e) {
+    if (e.name === 'AbortError') return;
+    console.error('viewRentalDetail error:', e);
+    debugLog('viewRentalDetail error: ' + e.message, 'error');
+    document.getElementById('rentalModalBody').innerHTML = 
+      '<div class="error-box"><i class="fas fa-exclamation-triangle"></i>' +
+      '<h3>Failed to Load</h3>' +
+      '<p>' + escHTML(e.message) + '</p>' +
+      '<button class="retry-btn" onclick="viewRentalDetail(\'' + escAttr(rentalId) + '\')"><i class="fas fa-redo"></i> Retry</button></div>';
+  }
+}
+
+// ====== SHARED ACCOUNT & PAGINATION ACTIONS ======
+function renderPagination(page, pages, loader) {
+  if (!pages || pages < 2) return '';
+  var html = '<div class="pagination"><button class="page-btn" onclick="' + loader + '(' + (page - 1) + ')" ' + (page <= 1 ? 'disabled' : '') + '>Previous</button>';
+  var start = Math.max(1, page - 2), end = Math.min(pages, start + 4);
+  for (var p = start; p <= end; p++) html += '<button class="page-btn ' + (p === page ? 'active' : '') + '" onclick="' + loader + '(' + p + ')"' + (p === page ? ' disabled' : '') + '>' + p + '</button>';
+  return html + '<button class="page-btn" onclick="' + loader + '(' + (page + 1) + ')" ' + (page >= pages ? 'disabled' : '') + '>Next</button></div>';
+}
+
+function openBalanceModal(email, currentBalance) {
+  document.getElementById('modalTitle').textContent = 'Adjust Balance: ' + email;
+  document.getElementById('modalBody').innerHTML = '<p style="margin-bottom:12px;">Current balance: <strong>' + escHTML(fmtMoney(currentBalance)) + '</strong></p>' +
+    '<div class="balance-form"><select id="balanceAction"><option value="add">Add</option><option value="subtract">Subtract</option></select>' +
+    '<input type="number" id="balanceAmount" step="0.01" min="0.01" placeholder="0.00"><input type="text" id="balanceReason" placeholder="Reason (optional)"></div>' +
+    '<div style="margin-top:16px;text-align:right;"><button class="action-btn btn-approve" onclick="adjustUserBalance(\'' + escAttr(email) + '\')" style="padding:8px 16px;">Apply</button></div>';
+  document.getElementById('userModal').classList.add('show');
+}
+async function adjustUserBalance(email) {
+  var amount = parseFloat(document.getElementById('balanceAmount').value);
+  if (!isFinite(amount) || amount <= 0) return showToast('Enter a valid amount', 'error');
+  if (document.getElementById('balanceAction').value === 'subtract') amount = -amount;
+  try {
+    var data = await apiPost('/api/admin/user/' + encodeURIComponent(email) + '/balance', { amount: amount, reason: document.getElementById('balanceReason').value });
+    showToast('Balance updated to ' + fmtMoney(data.newBalance), 'success'); closeModal('userModal'); loadUsers(usersPage);
+  } catch ( e) { showToast(e.message, 'error'); }
+}
+async function deleteUser(email) {
+  try { await apiDelete('/api/admin/user/' + encodeURIComponent(email)); showToast('User deleted', 'success'); closeModal('userModal'); loadUsers(usersPage); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
+
+// ====== NOTIFICATIONS ======
+async function loadNotifications() {
+  var main = document.getElementById('mainContent'); main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/notifications', true);
+    var html = '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="action-btn btn-add" style="padding:10px 14px;" onclick="openNotificationModal()"><i class="fas fa-plus"></i> New Notification</button></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-bell"></i> Notifications</h2></div><div style="overflow-x:auto;"><table><thead><tr><th>Title</th><th>Message</th><th>Type</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
+    var items = data.notifications || [];
+    if (!items.length) html += '<tr><td colspan="6"><div class="empty"><i class="fas fa-bell-slash"></i>No notifications</div></td></tr>';
+    for (var i = 0; i < items.length; i++) {
+      var n = items[i];
+      html += '<tr><td><strong>' + escHTML(n.title) + '</strong></td><td>' + escHTML(n.message) + '</td><td>' + escHTML(n.type || 'info') + '</td><td><span class="' + statusClass(n.active ? 'active' : 'cancelled') + '">' + (n.active ? 'Active' : 'Inactive') + '</span></td><td>' + escHTML(fmtDate(n.created_at)) + '</td><td>' + (n.active ? '<button class="action-btn btn-delete" onclick="deactivateNotification(' + n.id + ')"><i class="fas fa-ban"></i> Deactivate</button>' : '—') + '</td></tr>';
+    }
+    main.innerHTML = html + '</tbody></table></div></div>';
+  } catch ( e) { main.innerHTML = errorHTML('Could not load notifications.', e.message, 'loadNotifications()'); }
+}
+function openNotificationModal() {
+  document.getElementById('modalTitle').textContent = 'Create Notification';
+  document.getElementById('modalBody').innerHTML = '<div class="balance-form"><input type="text" id="notificationTitle" placeholder="Title"><select id="notificationType"><option value="urgent">Urgent</option><option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option></select></div>' +
+    '<textarea id="notificationMessage" style="width:100%;min-height:100px;margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:8px;" placeholder="Message"></textarea>' +
+    '<div style="margin-top:16px;text-align:right;"><button class="action-btn btn-approve" onclick="createNotification()">Publish</button></div>';
+  document.getElementById('userModal').classList.add('show');
+}
+async function createNotification() {
+  var payload = { title: document.getElementById('notificationTitle').value.trim(), message: document.getElementById('notificationMessage').value.trim(), type: document.getElementById('notificationType').value };
+  if (!payload.title || !payload.message) return showToast('Title and message are required', 'error');
+  try { await apiPost('/api/admin/notifications', payload); showToast('Notification published', 'success'); closeModal('userModal'); loadNotifications(); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
+async function deactivateNotification(id) { try { await apiPost('/api/admin/notifications/' + id + '/deactivate', {}); showToast('Notification deactivated', 'success'); loadNotifications(); } catch ( e) { showToast(e.message, 'error'); } }
+
+// ====== REFERRALS ======
+async function loadReferrals() {
+  var main = document.getElementById('mainContent'); main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/referrals', true);
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Referral Records</div><div class="qs-value">' + escHTML(data.total || 0) + '</div></div></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-user-group"></i> Referrals</h2></div><div style="overflow-x:auto;"><table><thead><tr><th>Account</th><th>Referral Code</th><th>Referred By</th><th>Successful Referrals</th><th>Joined</th></tr></thead><tbody>';
+    var rows = data.referrals || [];
+    if (!rows.length) html += '<tr><td colspan="5"><div class="empty"><i class="fas fa-user-group"></i>No referrals</div></td></tr>';
+    for (var i = 0; i < rows.length; i++) { var r = rows[i]; html += '<tr><td><strong>' + escHTML(r.email) + '</strong></td><td style="font-family:monospace;color:var(--accent);">' + escHTML(r.referral_code || '—') + '</td><td>' + escHTML(r.referred_by || '—') + '</td><td>' + escHTML(r.referrals || 0) + '</td><td>' + escHTML(fmtDate(r.created_at)) + '</td></tr>'; }
+    main.innerHTML = html + '</tbody></table></div></div>';
+  } catch ( e) { main.innerHTML = errorHTML('Could not load referrals.', e.message, 'loadReferrals()'); }
+}
+
+// ====== eSIM & iMESSAGE ======
+var esimPage = 1, imessagePage = 1, esimFilter = '', imessageFilter = '';
+function loadEsim(page, status) { if (page) esimPage = page; if (status !== undefined) esimFilter = status; loadAccountPage('esim'); }
+function loadIMessage(page, status) { if (page) imessagePage = page; if (status !== undefined) imessageFilter = status; loadAccountPage('imessage'); }
+async function loadAccountPage(type) {
+  var isEsim = type === 'esim', page = isEsim ? esimPage : imessagePage, status = isEsim ? esimFilter : imessageFilter;
+  var main = document.getElementById('mainContent'); main.innerHTML = loadingHTML();
+  try {
+    var data = await api('/api/admin/' + type + '?page=' + page + (status ? '&status=' + encodeURIComponent(status) : ''), true);
+    var title = isEsim ? 'eSIM Accounts' : 'iMessage Accounts';
+    var html = '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="action-btn btn-add" style="padding:10px 14px;" onclick="openAccountModal(\'' + type + '\')"><i class="fas fa-plus"></i> Add Account</button></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-' + (isEsim ? 'sim-card' : 'mobile-screen') + '"></i> ' + title + '</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (!status ? 'active' : '') + '" onclick="' + (isEsim ? 'loadEsim' : 'loadIMessage') + '(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (status === 'pending' ? 'active' : '') + '" onclick="' + (isEsim ? 'loadEsim' : 'loadIMessage') + '(1,\'pending\')">Pending</button>' +
+      '<button class="filter-btn ' + (status === 'active' ? 'active' : '') + '" onclick="' + (isEsim ? 'loadEsim' : 'loadIMessage') + '(1,\'active\')">Active</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Phone</th><th>' + (isEsim ? 'ICCID / Plan' : 'Apple ID') + '</th><th>Country</th><th>Cost</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+    var items = data.items || [];
+    if (!items.length) html += '<tr><td colspan="7"><div class="empty"><i class="fas fa-sim-card"></i>No ' + title.toLowerCase() + '</div></td></tr>';
+    for (var i = 0; i < items.length; i++) {
+      var a = items[i];
+      html += '<tr><td><strong>' + escHTML(a.email) + '</strong></td><td style="font-family:monospace;">' + escHTML(a.phone || '—') + '</td><td>' + escHTML(isEsim ? ((a.iccid || '') + (a.plan_name ? ' / ' + a.plan_name : '')) : (a.apple_id || '—')) + '</td><td>' + escHTML(a.country || '—') + '</td><td>' + escHTML(fmtMoney(a.cost)) + '</td><td><span class="' + statusClass(a.status) + '">' + escHTML(a.status) + '</span></td><td>' +
+        '<button class="action-btn btn-view" onclick="updateAccountStatus(\'' + type + '\',' + a.id + ',\'active\')"><i class="fas fa-check"></i></button>' +
+        '<button class="action-btn btn-delete" onclick="if(confirm(\'Delete this account?\'))deleteAccount(\'' + type + '\',' + a.id + ')"><i class="fas fa-trash"></i></button></td></tr>';
+    }
+    main.innerHTML = html + '</tbody></table></div>' + renderPagination(page, data.pages || 1, isEsim ? 'loadEsim' : 'loadIMessage') + '</div>';
+  } catch ( e) { main.innerHTML = errorHTML('Could not load ' + title + '.', e.message, 'loadAccountPage(\'' + type + '\')'); }
+}
+function openAccountModal(type) {
+  var isEsim = type === 'esim';
+  document.getElementById('modalTitle').textContent = isEsim ? 'Create eSIM Account' : 'Create iMessage Account';
+  document.getElementById('modalBody').innerHTML = '<div class="balance-form"><input type="email" id="accountEmail" placeholder="Customer email"><input type="text" id="accountPhone" placeholder="Phone">' +
+    (isEsim ? '<input type="text" id="accountExtra" placeholder="ICCID"><input type="text" id="accountPlan" placeholder="Plan name">' : '<input type="text" id="accountExtra" placeholder="Apple ID">') +
+    '<input type="text" id="accountCountry" placeholder="Country"><input type="number" id="accountCost" step="0.01" value="0" placeholder="Cost"><select id="accountStatus"><option value="pending">Pending</option><option value="active">Active</option><option value="cancelled">Cancelled</option></select><input type="text" id="accountNotes" placeholder="Notes"></div>' +
+    '<div style="margin-top:16px;text-align:right;"><button class="action-btn btn-approve" onclick="createAccount(\'' + type + '\')">Create</button></div>';
+  document.getElementById('userModal').classList.add('show');
+}
+async function createAccount(type) {
+  var isEsim = type === 'esim';
+  var payload = { email: document.getElementById('accountEmail').value.trim(), phone: document.getElementById('accountPhone').value.trim(), country: document.getElementById('accountCountry').value.trim(), cost: parseFloat(document.getElementById('accountCost').value || 0), status: document.getElementById('accountStatus').value, notes: document.getElementById('accountNotes').value.trim() };
+  if (!payload.email) return showToast('Customer email is required', 'error');
+  if (isEsim) { payload.iccid = document.getElementById('accountExtra').value.trim(); payload.planName = document.getElementById('accountPlan').value.trim(); } else payload.appleId = document.getElementById('accountExtra').value.trim();
+  try { await apiPost('/api/admin/' + type, payload); showToast(isEsim ? 'eSIM account created' : 'iMessage account created', 'success'); closeModal('userModal'); isEsim ? loadEsim() : loadIMessage(); } catch ( e) { showToast(e.message, 'error'); }
+}
+async function updateAccountStatus(type, id, status) { try { await apiPost('/api/admin/' + type + '/' + id + '/status', { status: status }); showToast('Status updated', 'success'); type === 'esim' ? loadEsim() : loadIMessage(); } catch ( e) { showToast(e.message, 'error'); } }
+async function deleteAccount(type, id) { try { await apiDelete('/api/admin/' + type + '/' + id); showToast('Account deleted', 'success'); type === 'esim' ? loadEsim() : loadIMessage(); } catch ( e) { showToast(e.message, 'error'); } }
+
+// ====== VIRTUAL CARDS ======
+var cardPage = 1;
+var cardFilter = '';
+
+async function loadCards(page, status) {
+  if (page) cardPage = page;
+  if (status !== undefined) { cardFilter = status; cardPage = 1; }
+  var main = document.getElementById('mainContent');
+  main.innerHTML = loadingHTML();
+  try {
+    var q = cardFilter ? '&status=' + encodeURIComponent(cardFilter) : '';
+    var data = await api('/api/admin/cards?page=' + cardPage + q, true);
+    if (data === null) return;
+    if (data.databaseUnavailable) {
+      main.innerHTML = '<div class="table-wrap"><div class="empty"><i class="fas fa-database"></i><h3>Database temporarily unavailable</h3><p>Virtual cards will appear when PostgreSQL reconnects.</p></div></div>'; 
+      return;
+    }
+    var html = '<div class="quick-stats"><div class="quick-stat"><div class="qs-label">Virtual Cards</div><div class="qs-value">' + escHTML(data.total || 0) + '</div></div></div>' +
+      '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="action-btn btn-add" style="padding:10px 14px;" onclick="openCreateCardModal()"><i class="fas fa-plus"></i> Add Card</button></div>' +
+      '<div class="table-wrap"><div class="table-header"><h2><i class="fas fa-credit-card"></i> Virtual Cards</h2><div class="table-filters">' +
+      '<button class="filter-btn ' + (cardFilter === '' ? 'active' : '') + '" onclick="loadCards(1,\'\')">All</button>' +
+      '<button class="filter-btn ' + (cardFilter === 'active' ? 'active' : '') + '" onclick="loadCards(1,\'active\')">Active</button>' +
+      '<button class="filter-btn ' + (cardFilter === 'frozen' ? 'active' : '') + '" onclick="loadCards(1,\'frozen\')">Frozen</button>' +
+      '<button class="filter-btn ' + (cardFilter === 'cancelled' ? 'active' : '') + '" onclick="loadCards(1,\'cancelled\')">Cancelled</button></div></div>' +
+      '<div style="overflow-x:auto;"><table><thead><tr><th>User</th><th>Card</th><th>Balance</th><th>Status</th><th class="hide-mobile">Expiry</th><th class="hide-mobile">Date</th><th>Actions</th></tr></thead><tbody>';
+
+    var cards = data.cards || [];
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var masked = c.full_number ? c.full_number.replace(/\d(?=.{4})/g, '•') : 'No number';
+      var state = c.frozen ? 'frozen' : (c.status || 'active');
+      html += '<tr><td><strong>' + escHTML(c.email) + '</strong></td><td>' + escHTML(c.card_type || 'Virtual Dollar Card') + '<br><small style="font-family:monospace;">' + escHTML(masked) + '</small></td>' +
+        '<td><strong>' + escHTML(fmtMoney(c.balance)) + '</strong></td><td><span class="' + statusClass(state) + '">' + escHTML(state) + '</span></td>' +
+        '<td class="hide-mobile">' + escHTML(c.expiry || '—') + '</td><td class="hide-mobile">' + escHTML(fmtDate(c.created_at)) + '</td>' +
+        '<td><button class="action-btn btn-add" title="Adjust balance" onclick="openCardBalanceModal(' + c.id + ',' + (parseFloat(c.balance) || 0) + ')"><i class="fas fa-dollar-sign"></i></button> ' +
+        '<button class="action-btn btn-view" title="Freeze or activate" onclick="toggleCardFreeze(' + c.id + ',' + (!c.frozen) + ',\'' + escAttr(c.status || 'active') + '\')"><i class="fas fa-' + (c.frozen ? 'unlock' : 'snowflake') + '"></i></button> ' +
+        '<button class="action-btn btn-delete" title="Delete" onclick="if(confirm(\'Delete this virtual card?\'))deleteCard(' + c.id + ')"><i class="fas fa-trash"></i></button></td></tr>';
+    }
+    if (!cards.length) html += '<tr><td colspan="7"><div class="empty"><i class="fas fa-credit-card"></i>No virtual cards</div></td></tr>';
+    html += '</tbody></table></div>' + renderPagination(cardPage, data.pages || 1, 'loadCards') + '</div>';
+    main.innerHTML = html;
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    main.innerHTML = errorHTML('Could not load virtual cards.', e.message, 'loadCards()');
+  }
+}
+
+function openCreateCardModal() {
+  document.getElementById('modalTitle').textContent = 'Create Virtual Card';
+  document.getElementById('modalBody').innerHTML =
+    '<div class="balance-form" style="grid-template-columns:repeat(2,minmax(180px,1fr));">' +
+    '<input type="email" id="cardEmail" placeholder="Customer email" required>' +
+    '<input type="text" id="cardType" value="Virtual Dollar Card" placeholder="Card type">' +
+    '<input type="text" id="cardNumber" placeholder="Card number">' +
+    '<input type="text" id="cardExpiry" placeholder="Expiry (MM/YY)">' +
+    '<input type="text" id="cardCvv" placeholder="CVV">' +
+    '<input type="number" id="cardBalance" value="0" step="0.01" min="0" placeholder="Opening balance">' +
+    '<select id="cardStatus"><option value="active">Active</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select>' +
+    '<input type="text" id="cardNotes" placeholder="Admin notes">' +
+    '</div><div style="margin-top:16px;text-align:right;"><button class="action-btn btn-approve" style="padding:9px 16px;" onclick="createVirtualCard()"><i class="fas fa-check"></i> Create Card</button></div>';
+  document.getElementById('userModal').classList.add('show');
+}
+
+async function createVirtualCard() {
+  var payload = {
+    email: document.getElementById('cardEmail').value.trim(),
+    cardType: document.getElementById('cardType').value.trim(),
+    fullNumber: document.getElementById('cardNumber').value.trim(),
+    expiry: document.getElementById('cardExpiry').value.trim(),
+    cvv: document.getElementById('cardCvv').value.trim(),
+    balance: parseFloat(document.getElementById('cardBalance').value || 0),
+    status: document.getElementById('cardStatus').value,
+    notes: document.getElementById('cardNotes').value.trim(),
+    frozen: false
+  };
+  if (!payload.email) { showToast('Customer email is required', 'error'); return; }
+  try { await apiPost('/api/admin/cards', payload); showToast('Virtual card created', 'success'); closeModal('userModal'); loadCards(1, cardFilter); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
+
+function openCardBalanceModal(id, currentBalance) {
+  document.getElementById('modalTitle').textContent = 'Adjust Card Balance';
+  document.getElementById('modalBody').innerHTML = '<p style="margin-bottom:12px;">Current balance: <strong>' + escHTML(fmtMoney(currentBalance)) + '</strong></p>' +
+    '<div class="balance-form"><select id="cardBalAction"><option value="add">Add</option><option value="subtract">Subtract</option></select>' +
+    '<input type="number" id="cardBalAmount" step="0.01" min="0.01" placeholder="0.00">' +
+    '<button class="action-btn btn-approve" onclick="adjustCardBalance(' + id + ',' + currentBalance + ')" style="padding:8px 16px;"><i class="fas fa-check"></i> Apply</button></div>';
+  document.getElementById('userModal').classList.add('show');
+}
+
+async function adjustCardBalance(id, currentBalance) {
+  var action = document.getElementById('cardBalAction').value;
+  var amount = parseFloat(document.getElementById('cardBalAmount').value);
+  if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+  if (action === 'subtract') amount = -amount;
+  try { var data = await apiPost('/api/admin/cards/' + id + '/balance', { amount: amount }); showToast('Balance updated to ' + fmtMoney(data.newBalance), 'success'); closeModal('userModal'); loadCards(1, cardFilter); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
+
+async function toggleCardFreeze(id, frozen, status) {
+  try { await apiPost('/api/admin/cards/' + id + '/status', { frozen: frozen, status: frozen ? 'active' : status }); showToast(frozen ? 'Card frozen' : 'Card unfrozen', 'success'); loadCards(1, cardFilter); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
+
+async function deleteCard(id) {
+  try { await apiDelete('/api/admin/cards/' + id); showToast('Virtual card deleted', 'success'); loadCards(1, cardFilter); }
+  catch ( e) { showToast(e.message, 'error'); }
+}
 </script>
 </body>
 </html>

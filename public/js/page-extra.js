@@ -570,6 +570,7 @@ window.loadRentPageData = async function(main) {
   });
   
   try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
+  if (typeof renderMainContent === 'function' && window.currentPage === 'rent') renderMainContent();
 }
     })
     .catch(function() {});
@@ -719,6 +720,7 @@ window.executeRentNumber = async function() {
     var newRental = { id: ri, smsFetchId: sf, phone: pn, countryCode: cc, countryFlag: cf, countryName: cn, planName: selectedRentMonths + ' Month' + (selectedRentMonths > 1 ? 's' : ''), durationMonths: selectedRentMonths, providerCost: tp, cost: ttl, status: 'active', expiresAt: ad.expire_at || ad.expiresAt || new Date(Date.now() + selectedRentMonths * 30 * 24 * 3600000).toISOString(), createdAt: new Date().toISOString(), sms: [] };
     activeRentals.unshift(newRental);
     try { localStorage.setItem('active_rentals_' + ue, JSON.stringify(activeRentals)); } catch(e) {}
+    if (typeof renderMainContent === 'function' && window.currentPage === 'rent') renderMainContent();
     try {
       var sr = await fetch('/api/rentals/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ue, rentId: ri, smsFetchId: sf, phone: pn, planName: newRental.planName, durationMonths: selectedRentMonths, providerCost: tp, cost: ttl, countryCode: cc, countryFlag: cf, countryName: cn, status: 'active', expiresAt: newRental.expiresAt, createdAt: newRental.createdAt }) });
       var sd = await sr.json();
@@ -909,7 +911,7 @@ window.startCancelCountdown = function(rentalId, createdAt) {
     }
     if (remaining <= 0) {
       clearInterval(cancelTimerInterval);
-      cancelSection.innerHTML = '<div style="padding:12px 24px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;display:inline-flex;align-items:center;gap:8px;opacity:.5;"><i class="fas fa-hourglass-end" style="color:var(--text-muted);"></i><span style="font-size:13px;font-weight:600;color:var(--text-muted);">Cancel Window Expired</span></div>';
+      cancelSection.innerHTML = '<div style="padding:12px 24px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;display:inline-flex;align-items:center;gap:8px;opacity:.5;"><i class="fas fa-hourglass-end" style="color:var(--text-muted);"></i><span style="font-size:13px;color:var(--text-muted);">Cancellation period expired</span></div>';
       return;
     }
     var min = Math.floor(remaining / 60000);
@@ -1142,9 +1144,9 @@ function renderVirtualCardsTab(container) {
           '<div class="card-flip-back" style="cursor:pointer;" onclick="flipCard(\'' + card.id + '\')"><div style="width:100%;height:100%;background:' + gradient + ';padding:16px;display:flex;flex-direction:column;position:relative;overflow:hidden;"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;"><div style="font-size:20px;font-weight:800;color:rgba(255,255,255,.95);letter-spacing:2px;">' + brand + '</div><div style="font-size:10px;color:rgba(255,255,255,.5);background:rgba(255,255,255,.1);padding:3px 8px;border-radius:6px;">Details</div></div><div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:3px;">Card Number</div><div style="font-family:\'Courier New\',monospace;font-size:12px;color:rgba(255,255,255,.9);">' + fullNumber + '</div></div><div><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:3px;">CVV</div><div style="font-family:\'Courier New\',monospace;font-size:12px;color:rgba(255,255,255,.9);">' + cvv + '</div></div><div><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:3px;">Expires</div><div style="font-size:12px;color:rgba(255,255,255,.85);">' + expDate + '</div></div><div><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:3px;">Type</div><div style="font-size:12px;color:rgba(255,255,255,.85);">' + (cardType ? cardType.name : 'Virtual Card') + '</div></div></div><div style="text-align:center;margin-top:auto;font-size:9px;color:rgba(255,255,255,.25);"><i class="fas fa-undo" style="margin-right:4px;"></i>Tap to flip back</div></div></div>' +
         '</div></div>' +
         '<div style="display:flex;gap:4px;padding:8px;background:var(--bg-card);border-radius:0 0 12px 12px;border:1px solid var(--border);border-top:none;flex-wrap:wrap;">' +
-          '<button onclick="event.stopPropagation();showTopUpCardModal(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-plus" style="font-size:10px;"></i> Top Up</button>' +
-          '<button onclick="event.stopPropagation();copyCardInfo(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-copy" style="font-size:10px;"></i> Copy</button>' +
-          '<button onclick="event.stopPropagation();shareCard(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-share-alt" style="font-size:10px;"></i> Share</button>' +
+          '<button onclick="event.stopPropagation();showTopUpCardModal(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-plus" style="font-size:10px;"></i> Top Up</button>' +
+          '<button onclick="event.stopPropagation();copyCardInfo(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-copy" style="font-size:10px;"></i> Copy</button>' +
+          '<button onclick="event.stopPropagation();shareCard(\'' + card.id + '\')" class="tap-target" style="flex:1;min-width:60px;padding:7px;background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;"><i class="fas fa-share-alt" style="font-size:10px;"></i> Share</button>' +
           freezeBtn +
         '</div>';
       }).join('') + '</div>' +
@@ -1156,146 +1158,6 @@ function renderVirtualCardsTab(container) {
 
   container.innerHTML = '<div style="text-align:center;padding:48px 20px;"><div style="width:80px;height:80px;border-radius:20px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;border:2px dashed rgba(255,255,255,.1);"><i class="far fa-credit-card" style="font-size:32px;color:rgba(255,255,255,.2);"></i></div><h3 style="font-size:18px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">No Virtual Card</h3><p style="font-size:13px;color:var(--text-muted);margin-bottom:24px;">Tap the button below to purchase a virtual card</p><button onclick="showNewCardModal()" class="tap-target" style="display:inline-flex;align-items:center;gap:8px;padding:14px 28px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;"><i class="fas fa-plus"></i> New Virtual Card</button></div>';
 }
-
-window.toggleFreezeCard = function(cardId) {
-  var card = userCards.find(function(c) { return c.id === cardId; });
-  if (!card) return;
-  card.frozen = !card.frozen;
-  saveCardsToLocal(userCards);
-  showToast(card.frozen ? 'Card frozen' : 'Card unfrozen', card.frozen ? 'info' : 'success');
-  var ue = (typeof getUserEmail === 'function') ? getUserEmail() : '';
-  if (ue) fetch('/api/cards/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ue, cardId: cardId, frozen: card.frozen }) }).catch(function() {});
-  renderVirtualCardsTab(document.getElementById('cardsContent'));
-};
-
-window.flipCard = function(cardId) { flippedCardId = flippedCardId === cardId ? null : cardId; renderVirtualCardsTab(document.getElementById('cardsContent')); };
-
-window.copyCardInfo = function(cardId) {
-  var card = userCards.find(function(c) { return c.id === cardId; });
-  if (!card) return;
-  var text = 'Number: ' + (card.fullNumber || '') + '\nExpiry: ' + (card.expDate || '') + '\nCVV: ' + (card.cvv || '') + '\nHolder: ' + (card.cardHolderName || '');
-  navigator.clipboard.writeText(text).then(function() { showToast('Copied', 'success'); }).catch(function() { showToast('Failed', 'error'); });
-};
-
-window.showTopUpCardModal = function(cardId) { cardsComingSoon('Card Top-Up'); };
-
-window.showNewCardModal = function() {
-  // Virtual card ordering is not live yet.
-  cardsComingSoon('Virtual Cards');
-};
-
-window.selectCardType = function(typeId) {
-  selectedCardForPurchase = typeId;
-  cardCreationStep = 1;
-  window._vcFormName = '';
-  window._vcFormAddress = '';
-  window._vcFormAmount = '';
-  var m = document.getElementById('newCardModal');
-  if (m) m.remove();
-  renderVirtualCardsTab(document.getElementById('cardsContent'));
-};
-
-// =======================================================================
-// ===== CARD CREATION STEPS =====
-// =======================================================================
-function renderLoadAmountStep(container) {
-  var savedAmount = window._vcFormAmount || '';
-  var displayAmount = parseFloat(savedAmount) || 0;
-  var cardFee = calcCardFee(displayAmount);
-  var totalCost = displayAmount + cardFee;
-  var canContinue = displayAmount >= 5;
-
-  container.innerHTML =
-    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><button onclick="cancelCardCreation()" class="tap-target" style="width:34px;height:34px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="fas fa-arrow-left"></i></button><div><h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin:0;">Load Amount</h3><p style="font-size:12px;color:var(--text-muted);margin:0;">Choose how much to load</p></div></div>' +
-    '<div style="display:flex;align-items:center;gap:0;margin-bottom:24px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">1</div><span style="font-size:12px;font-weight:600;color:var(--accent);margin-left:8px;">Amount</span><div style="width:40px;height:2px;background:var(--border);margin:0 8px;"></div><div style="width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-muted);">2</div><span style="font-size:12px;font-weight:500;color:var(--text-muted);margin-left:8px;">Card Info</span></div>' +
-    '<div style="margin-bottom:14px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">How much to load? <span style="color:var(--danger);">*</span></label><div style="position:relative;"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--text-muted);">$</span><input type="number" id="vcLoadAmount" min="5" step="1" placeholder="5" value="' + savedAmount + '" style="width:100%;padding:12px 14px 12px 30px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="onVCAmountInput(this.value)"></div><div style="font-size:11px;color:var(--text-muted);margin-top:5px;">Minimum load is <strong style="color:var(--accent);">$5.00</strong></div></div>' +
-    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:20px;">' +
-      [5, 10, 20, 50, 100, 200, 500, 1000].map(function(v) {
-        var sel = displayAmount === v;
-        return '<button onclick="setVCAmount(' + v + ')" style="padding:10px 4px;background:' + (sel ? 'var(--accent-dim)' : 'var(--bg-primary)') + ';border:1px solid ' + (sel ? 'var(--accent)' : 'var(--border)') + ';border-radius:8px;color:' + (sel ? 'var(--accent)' : 'var(--text-secondary)') + ';font-size:13px;font-weight:600;cursor:pointer;">$' + v + '</button>';
-      }).join('') +
-    '</div>' +
-    '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:24px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="font-size:13px;color:var(--text-muted);">Load Amount</span><span id="vcSummaryAmount" style="font-size:13px;font-weight:600;color:var(--text-primary);">$' + displayAmount.toFixed(2) + '</span></div><div style="height:1px;background:var(--border);margin:10px 0;"></div><div style="display:flex;justify-content:space-between;"><span style="font-size:14px;font-weight:700;color:var(--text-primary);">Total</span><span id="vcSummaryTotal" style="font-size:16px;font-weight:800;color:var(--accent);">$' + totalCost.toFixed(2) + '</span></div></div>' +
-    '<button id="vcContinueBtn" onclick="goToCardHolderStep()" ' + (canContinue ? '' : 'disabled ') + 'style="width:100%;padding:14px;background:' + (canContinue ? 'var(--accent)' : 'var(--bg-card)') + ';color:' + (canContinue ? '#fff' : 'var(--text-muted)') + ';border:' + (canContinue ? 'none' : '1px solid var(--border)') + ';border-radius:12px;font-size:14px;font-weight:600;cursor:' + (canContinue ? 'pointer' : 'not-allowed') + ';display:flex;align-items:center;justify-content:center;gap:8px;"><span>Continue</span><i class="fas fa-arrow-right"></i></button>';
-}
-
-function renderCardHolderStep(container) {
-  var cardType = virtualCardTypes.find(function(t) { return t.id === selectedCardForPurchase; });
-  var cardGradient = cardType ? cardType.gradient : 'linear-gradient(135deg, #1a1a2e, #16213e)';
-  var savedName = window._vcFormName || '';
-  var savedAddr = window._vcFormAddress || '';
-  var displayAmount = parseFloat(window._vcFormAmount) || 0;
-  var totalCost = displayAmount + calcCardFee(displayAmount);
-  var canProceed = savedName.trim().length >= 2 && savedAddr.trim().length >= 5;
-
-  container.innerHTML =
-    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;"><button onclick="goBackToAmountStep()" class="tap-target" style="width:34px;height:34px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="fas fa-arrow-left"></i></button><div><h3 style="font-size:16px;font-weight:700;color:var(--text-primary);margin:0;">Card Holder Information</h3><p style="font-size:12px;color:var(--text-muted);margin:0;">This info will appear on your card</p></div></div>' +
-    '<div style="display:flex;align-items:center;gap:0;margin-bottom:24px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;"><i class="fas fa-check" style="font-size:10px;color:#fff;"></i></div><span style="font-size:12px;font-weight:600;color:var(--accent);margin-left:8px;">Amount</span><div style="width:40px;height:2px;background:var(--accent);margin:0 8px;"></div><div style="width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">2</div><span style="font-size:12px;font-weight:600;color:var(--accent);margin-left:8px;">Card Info</span></div>' +
-    '<div style="border-radius:14px;overflow:hidden;margin-bottom:20px;box-shadow:0 4px 16px rgba(0,0,0,.2);"><div style="background:' + cardGradient + ';padding:16px;display:flex;flex-direction:column;justify-content:space-between;height:140px;position:relative;overflow:hidden;"><div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.03);"></div><div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1;"><div style="font-size:20px;font-weight:800;color:rgba(255,255,255,.95);letter-spacing:2px;">' + (cardType ? cardType.brand : 'VISA') + '</div><div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 10px;text-align:right;"><div style="font-size:7px;color:rgba(255,255,255,.5);text-transform:uppercase;">Balance</div><div style="font-size:14px;font-weight:800;color:rgba(255,255,255,.95);">$' + displayAmount.toFixed(2) + '</div></div></div><div style="position:relative;z-index:1;font-family:\'Courier New\',monospace;font-size:15px;letter-spacing:2px;color:rgba(255,255,255,.9);">•••• •••• •••• ••••</div><div style="display:flex;justify-content:space-between;align-items:flex-end;position:relative;z-index:1;"><div><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:2px;">Card Holder</div><div id="vcPreviewName" style="font-size:12px;font-weight:600;color:rgba(255,255,255,.9);text-transform:uppercase;letter-spacing:1px;">' + (savedName.trim() ? savedName.trim().toUpperCase() : 'YOUR NAME') + '</div></div><div style="text-align:right;"><div style="font-size:8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:2px;">Expires</div><div style="font-size:12px;color:rgba(255,255,255,.9);">12/27</div></div></div></div></div>' +
-    '<div style="margin-bottom:14px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Full Name <span style="color:var(--danger);">*</span></label><input type="text" id="vcCardName" placeholder="e.g. John Doe" value="' + savedName.replace(/"/g, '&quot;') + '" maxlength="26" style="width:100%;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;text-transform:uppercase;" oninput="onVCNameInput(this.value)"><div style="font-size:11px;color:var(--text-muted);margin-top:5px;">Printed on card (max 26 characters)</div></div>' +
-    '<div style="margin-bottom:24px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Billing Address <span style="color:var(--danger);">*</span></label><textarea id="vcCardAddress" placeholder="Street, City, State, ZIP" rows="3" style="width:100%;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;resize:vertical;min-height:72px;" oninput="window._vcFormAddress=this.value;updateVCProceedBtn()">' + savedAddr + '</textarea></div>' +
-    '<div style="display:flex;gap:10px;"><button onclick="goBackToAmountStep()" style="flex:1;padding:14px;background:var(--bg-card);color:var(--text-secondary);border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;">Back</button>' +
-    (canProceed ? '<button id="vcCreateBtn" onclick="createVirtualCard()" style="flex:2;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;"><i class="fas fa-credit-card"></i> Create Card — $' + totalCost.toFixed(2) + '</button>' : '<button id="vcCreateBtn" disabled style="flex:2;padding:14px;background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);border-radius:12px;font-size:14px;font-weight:600;cursor:not-allowed;">Fill in all fields</button>') +
-    '</div>';
-}
-
-window.setVCAmount = function(amount) { window._vcFormAmount = String(amount); var input = document.getElementById('vcLoadAmount'); if (input) input.value = amount; updateVCAmountDisplay(); };
-window.onVCAmountInput = function(val) { var num = parseFloat(val) || 0; if (num > 0 && num < 5) num = 5; window._vcFormAmount = String(num); updateVCAmountDisplay(); };
-window.updateVCAmountDisplay = function() {
-  var amount = parseFloat(window._vcFormAmount) || 0;
-  if (amount < 5) amount = 0;
-  var fee = calcCardFee(amount);
-  var sa = document.getElementById('vcSummaryAmount'); if (sa) sa.textContent = '$' + amount.toFixed(2);
-  var st = document.getElementById('vcSummaryTotal'); if (st) st.textContent = '$' + (amount + fee).toFixed(2);
-  var btn = document.getElementById('vcContinueBtn');
-  if (btn) { btn.disabled = amount < 5; btn.style.background = amount >= 5 ? 'var(--accent)' : 'var(--bg-card)'; btn.style.color = amount >= 5 ? '#fff' : 'var(--text-muted)'; btn.style.border = amount >= 5 ? 'none' : '1px solid var(--border)'; btn.style.cursor = amount >= 5 ? 'pointer' : 'not-allowed'; }
-};
-window.onVCNameInput = function(val) { window._vcFormName = val; var p = document.getElementById('vcPreviewName'); if (p) p.textContent = val.trim() ? val.trim().toUpperCase() : 'YOUR NAME'; updateVCProceedBtn(); };
-window.updateVCProceedBtn = function() {
-  var btn = document.getElementById('vcCreateBtn'); if (!btn) return;
-  var da = parseFloat(window._vcFormAmount) || 0;
-  var total = da + calcCardFee(da);
-  var nameOk = (window._vcFormName || '').trim().length >= 2;
-  var addrOk = (window._vcFormAddress || '').trim().length >= 5;
-  if (nameOk && addrOk) { btn.disabled = false; btn.style.background = 'var(--accent)'; btn.style.color = '#fff'; btn.style.border = 'none'; btn.style.cursor = 'pointer'; btn.setAttribute('onclick', 'createVirtualCard()'); btn.innerHTML = '<i class="fas fa-credit-card"></i> Create Card — $' + total.toFixed(2); }
-  else { btn.disabled = true; btn.style.background = 'var(--bg-card)'; btn.style.color = 'var(--text-muted)'; btn.style.border = '1px solid var(--border)'; btn.style.cursor = 'not-allowed'; btn.removeAttribute('onclick'); btn.innerHTML = 'Fill in all fields'; }
-};
-window.goToCardHolderStep = function() { var amt = parseFloat(window._vcFormAmount) || 0; if (amt < 5) { showToast('Enter at least $5', 'error'); return; } cardCreationStep = 2; renderVirtualCardsTab(document.getElementById('cardsContent')); };
-window.goBackToAmountStep = function() { cardCreationStep = 1; renderVirtualCardsTab(document.getElementById('cardsContent')); };
-window.cancelCardCreation = function() { selectedCardForPurchase = null; cardCreationStep = 1; window._vcFormName = ''; window._vcFormAddress = ''; window._vcFormAmount = ''; renderVirtualCardsTab(document.getElementById('cardsContent')); };
-
-window.createVirtualCard = function() {
-  // Safety net: virtual card creation is disabled (Coming Soon).
-  cardsComingSoon('Virtual Cards');
-  return;
-  var n = document.getElementById('vcCardName');
-  var a = document.getElementById('vcCardAddress');
-  var cn = n ? n.value.trim() : (window._vcFormName || '').trim();
-  var ca = a ? a.value.trim() : (window._vcFormAddress || '').trim();
-  var loadAmt = parseFloat(window._vcFormAmount) || 0;
-  if (cn.length < 2) { showToast('Enter a valid name', 'error'); return; }
-  if (ca.length < 5) { showToast('Enter a valid address', 'error'); return; }
-  if (loadAmt < 5) { showToast('Minimum $5', 'error'); return; }
-  var ct = virtualCardTypes.find(function(t) { return t.id === selectedCardForPurchase; });
-  if (!ct) return;
-  var btn = document.getElementById('vcCreateBtn');
-  if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...'; btn.disabled = true; }
-  setTimeout(function() {
-    var fn = '';
-    for (var i = 0; i < 16; i++) { if (i > 0 && i % 4 === 0) fn += ' '; fn += String(Math.floor(Math.random() * 10)); }
-    var cv = String(Math.floor(100 + Math.random() * 900));
-    var now = new Date();
-    var nc = { id: 'card-' + Date.now(), cardType: ct.id, cardHolderName: cn.toUpperCase(), billingAddress: ca, fullNumber: fn, cvv: cv, expDate: String(now.getMonth() + 1).padStart(2, '0') + '/' + String(now.getFullYear() + 3).slice(-2), balance: loadAmt, frozen: false, status: 'Active', createdAt: new Date().toISOString() };
-    saveCardToServer(nc);
-    showToast(ct.name + ' created! Loaded $' + loadAmt.toFixed(2), 'success');
-    selectedCardForPurchase = null;
-    cardCreationStep = 1;
-    window._vcFormName = '';
-    window._vcFormAddress = '';
-    window._vcFormAmount = '';
-    renderVirtualCardsTab(document.getElementById('cardsContent'));
-  }, 1500);
-};
 
 // =======================================================================
 // ===== GIFT CARDS TAB =====
@@ -1329,7 +1191,7 @@ function renderGiftCardsTab(container) {
     var eOk = sEmail.trim().length > 0;
     var aOk = sAmount.trim().length > 0;
     contentHTML =
-      '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px;"><div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:48px;border-radius:12px;background:var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:22px;">' + (selCard ? selCard.icon : '💳') + '</div><div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">' + (selCard ? selCard.name : '') + '</div><div style="font-size:12px;color:var(--text-muted);">' + ci.flag + ' • ' + ci.symbol + (selCard ? selCard.min : '') + ' – ' + ci.symbol + (selCard ? selCard.max : '') + '</div></div></div></div>' +
+      '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px;"><div style="display:flex;align-items:center;gap:12px;"><div style="width:48px;height:48px;border-radius:12px;background:var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:22px;">' + (selCard ? selCard.icon : '💳') + '</div><div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">' + (selCard ? selCard.name : '') + '</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">' + ci.flag + ' • ' + ci.symbol + (selCard ? selCard.min : '') + ' – ' + ci.symbol + (selCard ? selCard.max : '') + '</div></div></div></div>' +
       '<div style="margin-bottom:14px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Recipient Email <span style="color:var(--danger);">*</span></label><input type="email" id="giftRecipientEmail" placeholder="recipient@email.com" value="' + sEmail.replace(/"/g, '&quot;') + '" style="width:100%;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="window._giftFormEmail=this.value;updateGiftProceedBtn()"></div>' +
       '<div style="margin-bottom:16px;"><label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Card Amount (' + ci.currency + ') <span style="color:var(--danger);">*</span></label><div style="position:relative;"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--text-muted);">' + ci.symbol + '</span><input type="number" id="giftCardAmount" min="' + (selCard ? selCard.min : 0) + '" max="' + (selCard ? selCard.max : 0) + '" placeholder="' + (selCard ? selCard.min : '') + '" value="' + sAmount + '" style="width:100%;padding:12px 14px 12px 30px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font-size:16px;outline:none;" oninput="window._giftFormAmount=this.value;updateGiftProceedBtn()"></div></div>';
   }

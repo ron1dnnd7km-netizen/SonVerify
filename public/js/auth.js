@@ -71,6 +71,13 @@ function getUserEmail() {
 
 // ====== CHECK SESSION ON LOAD ======
 function checkSession() {
+  const socialEmail = new URLSearchParams(window.location.search).get('social_email');
+  if (socialEmail) {
+    currentUser = { email: socialEmail, rememberMe: true };
+    localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+  }
+
   let saved = sessionStorage.getItem('smsvc_user');
   let storageType = 'session';
 
@@ -175,7 +182,7 @@ async function apiLogin(email, password) {
 }
 
 async function apiForgotPassword(email) {
-  const res = await fetch('/api/auth/forgot-password', {
+  const res = await fetch('/api/password-reset-link/request', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email })
@@ -188,7 +195,7 @@ function renderLanding() {
   const container = document.getElementById('authPages');
   container.innerHTML = `
     <!-- NAVBAR (Mobile Friendly) -->
-    <nav style="position:fixed;top:0;left:0;right:0;height:60px;background:rgba(255,255,255,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px, 5vw, 40px);z-index:100;box-sizing:border-box;">
+    <nav style="position:fixed;top:0;left:0;right:0;height:60px;background:var(--bg-card);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px, 5vw, 40px);z-index:100;box-sizing:border-box;">
       <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showLanding()">
         <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
           <i class="fas fa-comment-dots"></i>
@@ -202,7 +209,7 @@ function renderLanding() {
     </nav>
 
     <!-- HERO (Responsive Text) -->
-    <section style="padding:clamp(90px, 15vw, 120px) clamp(16px, 5vw, 40px) 40px;background:linear-gradient(180deg,rgba(13,155,122,0.12),rgba(255,255,255,0));">
+    <section style="padding:clamp(90px, 15vw, 120px) clamp(16px, 5vw, 40px) 40px;background:linear-gradient(180deg,rgba(13,155,122,0.12),var(--bg-primary));">
       <div style="max-width:900px;margin:0 auto;text-align:center;">
         <h1 style="font-size:clamp(28px, 6vw, 42px);font-weight:800;line-height:1.1;margin-bottom:20px;">Receive SMS Online with Temporary Numbers</h1>
         <p style="font-size:clamp(14px, 2.5vw, 16px);color:var(--text-secondary);max-width:760px;margin:0 auto 18px;line-height:1.8;">When signing up for social media platforms, messaging apps, or various online services, SMS verification is often required.</p>
@@ -288,153 +295,197 @@ function renderLanding() {
 function renderLogin() {
   const container = document.getElementById('authPages');
   container.innerHTML = `
-    <nav style="position:fixed;top:0;left:0;right:0;height:60px;background:rgba(255,255,255,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px, 5vw, 40px);z-index:100;box-sizing:border-box;">
-      <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showLanding()">
-        <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
-          <i class="fas fa-comment-dots"></i>
-        </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
-      </div>
-      <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Don't have an account? <a href="#" onclick="event.preventDefault();showSignup()" style="color:var(--accent);font-weight:600;text-decoration:none;">Sign up</a></div>
-    </nav>
+    <main class="son-auth-page">
+      <section class="son-auth-card" aria-labelledby="loginTitle">
+        <button type="button" class="son-auth-close" onclick="showLanding()" aria-label="Close">&times;</button>
+        <aside class="son-auth-brand">
+          <div class="son-auth-brand-orb"></div>
+          <div class="son-auth-brand-logo"><i class="fas fa-comment-dots"></i></div>
+          <h2>Welcome to<br><span>Sonverify</span></h2>
+          <p>Your global digital services in one place.<br>Simple. Fast. Reliable.</p>
+          <ul>
+            <li><b>✓</b> Worldwide Coverage</li>
+            <li><b>✓</b> Bank-Level Security</li>
+            <li><b>✓</b> Instant Activation</li>
+          </ul>
+        </aside>
+        <div class="son-auth-form-panel">
+          <div class="son-auth-mobile-logo"><i class="fas fa-comment-dots"></i></div>
+          <h1 id="loginTitle">Welcome back</h1>
+          <p class="son-auth-subtitle">Sign in to continue to your Sonverify dashboard.</p>
 
-    <div style="max-width:400px;margin:clamp(90px, 15vw, 120px) auto 0;padding:0 20px;">
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:36px;box-shadow:var(--shadow-md);">
-        <h2 style="font-size:24px;font-weight:700;margin-bottom:6px;">Welcome back</h2>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:28px;">Log in to your account to continue.</p>
-
-        <div id="loginError" style="display:none;padding:10px 14px;background:rgba(217,48,37,0.06);border:1px solid rgba(217,48,37,0.15);border-radius:10px;font-size:13px;color:var(--danger);margin-bottom:16px;"></div>
-
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Email</label>
-          <input type="email" id="loginEmail" placeholder="you@example.com" style="width:100%;padding:11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
-        </div>
-
-        <div style="margin-bottom:24px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Password</label>
-          <div style="position:relative;margin-bottom:8px;">
-            <input type="password" id="loginPassword" placeholder="Enter your password" style="width:100%;padding:11px 40px 11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter')handleLogin()">
-            <button type="button" onclick="togglePasswordVisibility('loginPassword')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:14px;">
-              <i class="fas fa-eye" id="loginPasswordIcon"></i>
-            </button>
+          <div class="son-auth-tabs" role="tablist" aria-label="Authentication">
+            <button type="button" role="tab" aria-selected="false" onclick="showSignup()">Sign Up</button>
+            <button type="button" role="tab" aria-selected="true" class="active">Sign In</button>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <input type="checkbox" id="rememberMe" style="width:16px;height:16px;accent-color:var(--accent);">
-              <label for="rememberMe" style="font-size:12px;color:var(--text-secondary);cursor:pointer;">Remember me</label>
+
+          <div id="googleLoginContainer" class="son-google-btn" aria-label="Continue with Google"></div>
+
+          <div class="son-auth-divider"><span>OR</span></div>
+          <div id="loginError" class="son-auth-error" role="alert"></div>
+
+          <form onsubmit="event.preventDefault();handleLogin()">
+            <div class="son-auth-field">
+              <label for="loginEmail">Email</label>
+              <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
             </div>
-            <a href="#" onclick="event.preventDefault();showForgotPassword()" style="font-size:12px;color:var(--accent);text-decoration:none;">Forgot password?</a>
-          </div>
+            <div class="son-auth-field">
+              <label for="loginPassword">Password</label>
+              <div class="son-auth-input-wrap">
+                <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password">
+                <button type="button" onclick="togglePasswordVisibility('loginPassword')" aria-label="Show password"><i class="fas fa-eye" id="loginPasswordIcon"></i></button>
+              </div>
+            </div>
+            <div class="son-auth-row">
+              <label><input type="checkbox" id="rememberMe"> <span>Remember me</span></label>
+              <a href="#" onclick="event.preventDefault();showForgotPassword()">Forgot password?</a>
+            </div>
+            <button type="submit" class="son-auth-submit" id="loginBtn">Sign In <i class="fas fa-arrow-right"></i></button>
+          </form>
+
+          <p class="son-auth-switch">New here? <a href="#" onclick="event.preventDefault();showSignup()">Create an account</a></p>
+          <p class="son-auth-security"><i class="fas fa-lock"></i> Your data is protected with bank-grade encryption.</p>
         </div>
-
-        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="handleLogin()" id="loginBtn">
-          Log In
-        </button>
-      </div>
-    </div>
+      </section>
+    </main>
   `;
-
-  setTimeout(() => document.getElementById('loginEmail').focus(), 100);
+  setTimeout(() => {
+    document.getElementById('loginEmail')?.focus();
+    setupGoogleButton('googleLoginContainer', 'loginError');
+  }, 100);
 }
 
 function renderSignup() {
   const container = document.getElementById('authPages');
   container.innerHTML = `
-    <nav style="position:fixed;top:0;left:0;right:0;height:60px;background:rgba(255,255,255,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px, 5vw, 40px);z-index:100;box-sizing:border-box;">
-      <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showLanding()">
-        <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
-          <i class="fas fa-comment-dots"></i>
-        </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
-      </div>
-      <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Already have an account? <a href="#" onclick="event.preventDefault();showLogin()" style="color:var(--accent);font-weight:600;text-decoration:none;">Log in</a></div>
-    </nav>
+    <main class="son-auth-page">
+      <section class="son-auth-card" aria-labelledby="signupTitle">
+        <button type="button" class="son-auth-close" onclick="showLanding()" aria-label="Close">&times;</button>
+        <aside class="son-auth-brand">
+          <div class="son-auth-brand-orb"></div>
+          <div class="son-auth-brand-logo"><i class="fas fa-comment-dots"></i></div>
+          <h2>Welcome to<br><span>Sonverify</span></h2>
+          <p>Your global digital services in one place.<br>Simple. Fast. Reliable.</p>
+          <ul>
+            <li><b>✓</b> Worldwide Coverage</li>
+            <li><b>✓</b> Bank-Level Security</li>
+            <li><b>✓</b> Instant Activation</li>
+          </ul>
+        </aside>
+        <div class="son-auth-form-panel">
+          <div class="son-auth-mobile-logo"><i class="fas fa-comment-dots"></i></div>
+          <h1 id="signupTitle">Create your account</h1>
+          <p class="son-auth-subtitle">Start verifying services with Sonverify today.</p>
 
-    <div style="max-width:400px;margin:clamp(90px, 15vw, 120px) auto 0;padding:0 20px;">
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:36px;box-shadow:var(--shadow-md);">
-        <h2 style="font-size:24px;font-weight:700;margin-bottom:6px;">Create account</h2>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:28px;">Use a valid email address when you sign up.</p>
-
-        <div id="signupError" style="display:none;padding:10px 14px;background:rgba(217,48,37,0.06);border:1px solid rgba(217,48,37,0.15);border-radius:10px;font-size:13px;color:var(--danger);margin-bottom:16px;"></div>
-
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Email</label>
-          <input type="email" id="signupEmail" placeholder="you@example.com" style="width:100%;padding:11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
-        </div>
-
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Password</label>
-          <div style="position:relative;">
-            <input type="password" id="signupPassword" placeholder="Min 6 characters" style="width:100%;padding:11px 40px 11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
-            <button type="button" onclick="togglePasswordVisibility('signupPassword')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:14px;">
-              <i class="fas fa-eye" id="signupPasswordIcon"></i>
-            </button>
+          <div class="son-auth-tabs" role="tablist" aria-label="Authentication">
+            <button type="button" role="tab" aria-selected="true" class="active">Sign Up</button>
+            <button type="button" role="tab" aria-selected="false" onclick="showLogin()">Sign In</button>
           </div>
+
+          <div id="googleSignupContainer" class="son-google-btn" aria-label="Continue with Google"></div>
+
+          <div class="son-auth-divider"><span>OR</span></div>
+          <div id="signupError" class="son-auth-error" role="alert"></div>
+
+          <form onsubmit="event.preventDefault();handleSignup()">
+            <div class="son-auth-field">
+              <label for="signupEmail">Email</label>
+              <input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="son-auth-field">
+              <label for="signupPassword">Password</label>
+              <div class="son-auth-input-wrap">
+                <input type="password" id="signupPassword" placeholder="Min 6 characters" autocomplete="new-password">
+                <button type="button" onclick="togglePasswordVisibility('signupPassword')" aria-label="Show password"><i class="fas fa-eye" id="signupPasswordIcon"></i></button>
+              </div>
+            </div>
+            <div class="son-auth-field">
+              <label for="signupConfirm">Confirm password</label>
+              <div class="son-auth-input-wrap">
+                <input type="password" id="signupConfirm" placeholder="Re-enter password" autocomplete="new-password">
+                <button type="button" onclick="togglePasswordVisibility('signupConfirm')" aria-label="Show password"><i class="fas fa-eye" id="signupConfirmIcon"></i></button>
+              </div>
+            </div>
+            <button type="submit" class="son-auth-submit" id="signupBtn">Create Account <i class="fas fa-arrow-right"></i></button>
+          </form>
+
+          <p class="son-auth-switch">Already have an account? <a href="#" onclick="event.preventDefault();showLogin()">Sign in</a></p>
+          <p class="son-auth-security"><i class="fas fa-lock"></i> Your data is protected with bank-grade encryption.</p>
         </div>
-
-        <div style="margin-bottom:24px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Confirm Password</label>
-          <div style="position:relative;">
-            <input type="password" id="signupConfirm" placeholder="Re-enter password" style="width:100%;padding:11px 40px 11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter')handleSignup()">
-            <button type="button" onclick="togglePasswordVisibility('signupConfirm')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:14px;">
-              <i class="fas fa-eye" id="signupConfirmIcon"></i>
-            </button>
-          </div>
-        </div>
-
-        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="handleSignup()" id="signupBtn">
-          Create Account
-        </button>
-
-        <p style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:16px;line-height:1.5;">
-          By signing up you agree to our Terms of Service and Privacy Policy.
-        </p>
-      </div>
-    </div>
+      </section>
+    </main>
   `;
-
-  setTimeout(() => document.getElementById('signupEmail').focus(), 100);
+  setTimeout(() => {
+    document.getElementById('signupEmail')?.focus();
+    setupGoogleButton('googleSignupContainer', 'signupError');
+  }, 100);
 }
 
-function renderForgotPassword() {
-  const container = document.getElementById('authPages');
-  container.innerHTML = `
-    <nav style="position:fixed;top:0;left:0;right:0;height:60px;background:rgba(255,255,255,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px, 5vw, 40px);z-index:100;box-sizing:border-box;">
-      <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showLanding()">
-        <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#087a60);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0;">
-          <i class="fas fa-comment-dots"></i>
-        </div>
-        <span style="font-weight:700;font-size:clamp(16px, 4vw, 19.36px);white-space:nowrap;">Sonverify <span style="color:var(--accent);"></span></span>
-      </div>
-      <div style="font-size:13px;color:var(--text-secondary);white-space:nowrap;">Remember your password? <a href="#" onclick="event.preventDefault();showLogin()" style="color:var(--accent);font-weight:600;text-decoration:none;">Log in</a></div>
-    </nav>
+async function setupGoogleButton(containerId, errorId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
 
-    <div style="max-width:400px;margin:clamp(90px, 15vw, 120px) auto 0;padding:0 20px;">
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:36px;box-shadow:var(--shadow-md);">
-        <h2 style="font-size:24px;font-weight:700;margin-bottom:6px;">Reset password</h2>
-        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:28px;">Enter your email address and we'll send you a link to reset your password.</p>
+  const showError = (message) => {
+    const errorEl = document.getElementById(errorId);
+    if (errorEl) {
+      errorEl.style.display = 'block';
+      errorEl.textContent = message;
+    }
+  };
 
-        <div id="forgotError" style="display:none;padding:10px 14px;background:rgba(217,48,37,0.06);border:1px solid rgba(217,48,37,0.15);border-radius:10px;font-size:13px;color:var(--danger);margin-bottom:16px;"></div>
+  try {
+    const res = await fetch('/api/auth/social-config');
+    if (!res.ok) throw new Error('Unable to load Google sign-in configuration.');
+    const config = await res.json();
+    if (!config.googleClientId) throw new Error('Google sign-in is not configured.');
 
-        <div id="forgotSuccess" style="display:none;padding:10px 14px;background:rgba(13,155,122,0.06);border:1px solid rgba(13,155,122,0.15);border-radius:10px;font-size:13px;color:var(--accent);margin-bottom:16px;"></div>
+    if (!window.google?.accounts?.oauth2) {
+      await new Promise(function(resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = resolve;
+        script.onerror = function() { reject(new Error('Could not load Google sign-in.')); };
+        document.head.appendChild(script);
+      });
+    }
 
-        <div style="margin-bottom:24px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">Email</label>
-          <input type="email" id="forgotEmail" placeholder="you@example.com" style="width:100%;padding:11px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:10px;font-size:14px;font-family:inherit;color:var(--text-primary);outline:none;transition:border-color 0.2s;box-sizing:border-box;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter')handleForgotPassword()">
-        </div>
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: config.googleClientId,
+      scope: 'openid email profile',
+      callback: async (response) => {
+        if (response.error) {
+          showError(response.error_description || 'Google sign-in was cancelled or blocked.');
+          return;
+        }
+        try {
+          const authRes = await fetch('/api/auth/google', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accessToken: response.access_token })
+          });
+          const data = await authRes.json();
+          if (!authRes.ok || data.error) throw new Error(data.error || 'Google sign-in failed');
+          currentUser = { email: data.email, rememberMe: true };
+          localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
+          showApp();
+        } catch (error) {
+          showError(error.message);
+        }
+      }
+    });
 
-        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="handleForgotPassword()" id="forgotBtn">
-          Send Reset Link
-        </button>
+    container.innerHTML = '<button type="button" id="' + containerId + 'Button" class="google-popup-button">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.28 1.51-1.13 2.78-2.4 3.64v3.01h3.87c2.27-2.09 3.55-5.17 3.55-8.89z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.87-3.01c-1.07.72-2.44 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.34v3.11A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.21 7.21 0 0 1 4.89 12c0-.79.14-1.54.38-2.28V6.61H1.34A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.34 5.39l3.93-3.11z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.34 6.61l3.93 3.11C6.22 6.86 8.87 4.75 12 4.75z"/></svg>' +
+      '<span>Continue with Google</span></button>';
 
-        <p style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:16px;line-height:1.5;">
-          Don't have an account? <a href="#" onclick="event.preventDefault();showSignup()" style="color:var(--accent);text-decoration:none;">Sign up</a>
-        </p>
-      </div>
-    </div>
-  `;
-
-  setTimeout(() => document.getElementById('forgotEmail').focus(), 100);
+    document.getElementById(containerId + 'Button').addEventListener('click', function () {
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    });
+  } catch (error) {
+    showError(error.message || 'Google sign-in is unavailable right now.');
+  }
 }
 
 // ====== FORM HANDLERS ======

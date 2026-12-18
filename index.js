@@ -21,98 +21,94 @@ try {
   process.exit(1);
 }
 
-const countries = [
-  { code: 'us', name: 'United States', flag: '🇺🇸', prefix: '+1', basePrice: 2.90 },
-  { code: 'gb', name: 'United Kingdom', flag: '🇬🇧', prefix: '+44', basePrice: 0.65 },
-  { code: 'de', name: 'Germany', flag: '🇩🇪', prefix: '+49', basePrice: 0.60 },
-  { code: 'fr', name: 'France', flag: '🇫🇷', prefix: '+33', basePrice: 0.55 },
-  { code: 'ca', name: 'Canada', flag: '🇨🇦', prefix: '+1', basePrice: 0.60 },
-  { code: 'au', name: 'Australia', flag: '🇦🇺', prefix: '+61', basePrice: 0.70 },
-  { code: 'it', name: 'Italy', flag: '🇮🇹', prefix: '+39', basePrice: 0.50 },
-  { code: 'es', name: 'Spain', flag: '🇪🇸', prefix: '+34', basePrice: 0.50 },
-  { code: 'sa', name: 'Saudi Arabia', flag: '🇸🇦', prefix: '+966', basePrice: 0.50 },
-  { code: 'ae', name: 'United Arab Emirates', flag: '🇦🇪', prefix: '+971', basePrice: 0.50 },
-  { code: 'il', name: 'Israel', flag: '🇮🇱', prefix: '+972', basePrice: 0.50 },
-  { code: 'ps', name: 'Palestine', flag: '🇵🇸', prefix: '+970', basePrice: 0.50 },
-  { code: 'tr', name: 'Turkey', flag: '🇹🇷', prefix: '+90', basePrice: 0.50 },
-  { code: 'qa', name: 'Qatar', flag: '🇶🇦', prefix: '+974', basePrice: 0.50 },
-  { code: 'jp', name: 'Japan', flag: '🇯🇵', prefix: '+81', basePrice: 0.50 },
-  { code: 'mg', name: 'Madagascar', flag: '🇲🇬', prefix: '+261', basePrice: 0.50 },
-  { code: 'at', name: 'Austria', flag: '🇦🇹', prefix: '+43', basePrice: 0.50 },
-  { code: 'ng', name: 'Nigeria', flag: '🇳🇬', prefix: '+234', basePrice: 0.50 },
-  { code: 'lt', name: 'Lithuania', flag: '🇱🇹', prefix: '+370', basePrice: 0.50 },
-  { code: 'eg', name: 'Egypt', flag: '🇪🇬', prefix: '+20', basePrice: 0.50 },
-  { code: 'ie', name: 'Ireland', flag: '🇮🇪', prefix: '+353', basePrice: 0.50 },
-  { code: 'ci', name: 'Ivory Coast', flag: '🇨🇮', prefix: '+225', basePrice: 0.50 },
-  { code: 'sg', name: 'Singapore', flag: '🇸🇬', prefix: '+65', basePrice: 0.50 },
-  { code: 'ee', name: 'Estonia', flag: '🇪🇪', prefix: '+372', basePrice: 0.50 },
-  { code: 'vn', name: 'Vietnam', flag: '🇻🇳', prefix: '+84', basePrice: 0.50 },
-  { code: 'ro', name: 'Romania', flag: '🇷🇴', prefix: '+40', basePrice: 0.50 },
-  { code: 'th', name: 'Thailand', flag: '🇹🇭', prefix: '+66', basePrice: 0.50 },
-  { code: 'in', name: 'India', flag: '🇮🇳', prefix: '+91', basePrice: 0.50 },
-  { code: 'ru', name: 'Russia', flag: '🇷🇺', prefix: '+7', basePrice: 0.50 },
-  { code: 'co', name: 'Colombia', flag: '🇨🇴', prefix: '+57', basePrice: 0.50 },
-  { code: 'rs', name: 'Serbia', flag: '🇷🇸', prefix: '+381', basePrice: 0.50 },
-  { code: 'ua', name: 'Ukraine', flag: '🇺🇦', prefix: '+380', basePrice: 0.50 },
-  { code: 'cy', name: 'Cyprus', flag: '🇨🇾', prefix: '+357', basePrice: 0.50 },
-  { code: 'lv', name: 'Latvia', flag: '🇱🇻', prefix: '+371', basePrice: 0.50 },
-  { code: 'my', name: 'Malaysia', flag: '🇲🇾', prefix: '+60', basePrice: 0.50 },
-  { code: 'bo', name: 'Bolivia', flag: '🇧🇴', prefix: '+591', basePrice: 0.50 },
-  { code: 'id', name: 'Indonesia', flag: '🇮🇩', prefix: '+62', basePrice: 0.50 },
-  { code: 'pa', name: 'Panama', flag: '🇵🇦', prefix: '+507', basePrice: 0.50 },
-  { code: 'ph', name: 'Philippines', flag: '🇵🇭', prefix: '+63', basePrice: 0.50 },
-  { code: 'dk', name: 'Denmark', flag: '🇩🇰', prefix: '+45', basePrice: 0.50 },
-  { code: 'ge', name: 'Georgia', flag: '🇬🇪', prefix: '+995', basePrice: 0.50 },
-  { code: 'cm', name: 'Cameroon', flag: '🇨🇲', prefix: '+237', basePrice: 0.50 },
-  { code: 'bj', name: 'Benin', flag: '🇧🇯', prefix: '+229', basePrice: 0.50 },
-  { code: 'nz', name: 'New Zealand', flag: '🇳🇿', prefix: '+64', basePrice: 0.50 },
-  { code: 'ni', name: 'Nicaragua', flag: '🇳🇮', prefix: '+505', basePrice: 0.50 },
-  { code: 'kh', name: 'Cambodia', flag: '🇰🇭', prefix: '+855', basePrice: 0.50 },
-  { code: 'mx', name: 'Mexico', flag: '🇲🇽', prefix: '+52', basePrice: 0.50 },
-  { code: 'kz', name: 'Kazakhstan', flag: '🇰🇿', prefix: '+7', basePrice: 0.50 },
-  { code: 'af', name: 'Afghanistan', flag: '🇦🇫', prefix: '+93', basePrice: 0.50 },
-  { code: 'al', name: 'Albania', flag: '🇦🇱', prefix: '+355', basePrice: 0.50 },
-  { code: 'dz', name: 'Algeria', flag: '🇩🇿', prefix: '+213', basePrice: 0.50 },
-  { code: 'ao', name: 'Angola', flag: '🇦🇴', prefix: '+244', basePrice: 0.50 },
-  { code: 'ar', name: 'Argentina', flag: '🇦🇷', prefix: '+54', basePrice: 0.50 },
-  { code: 'am', name: 'Armenia', flag: '🇦🇲', prefix: '+374', basePrice: 0.50 },
-  { code: 'la', name: 'Laos', flag: '🇱🇦', prefix: '+856', basePrice: 0.50 },
-  { code: 'bd', name: 'Bangladesh', flag: '🇧🇩', prefix: '+880', basePrice: 0.50 },
-  { code: 'za', name: 'South Africa', flag: '🇿🇦', prefix: '+27', basePrice: 0.50 },
-  { code: 'ma', name: 'Morocco', flag: '🇲🇦', prefix: '+212', basePrice: 0.50 },
-  { code: 'mm', name: 'Myanmar', flag: '🇲🇲', prefix: '+95', basePrice: 0.50 },
-  { code: 'tj', name: 'Tajikistan', flag: '🇹🇯', prefix: '+992', basePrice: 0.50 },
-  { code: 'az', name: 'Azerbaijan', flag: '🇦🇿', prefix: '+994', basePrice: 0.50 },
-  { code: 'bh', name: 'Bahrain', flag: '🇧🇭', prefix: '+973', basePrice: 0.50 },
-  { code: 'nl', name: 'Netherlands', flag: '🇳🇱', prefix: '+31', basePrice: 0.50 },
-  { code: 'by', name: 'Belarus', flag: '🇧🇾', prefix: '+375', basePrice: 0.50 },
-  { code: 'bw', name: 'Botswana', flag: '🇧🇼', prefix: '+267', basePrice: 0.50 },
-  { code: 'br', name: 'Brazil', flag: '🇧🇷', prefix: '+55', basePrice: 0.50 },
-  { code: 'bg', name: 'Bulgaria', flag: '🇧🇬', prefix: '+359', basePrice: 0.50 },
-  { code: 'ke', name: 'Kenya', flag: '🇰🇪', prefix: '+254', basePrice: 0.50 },
-  { code: 'tz', name: 'Tanzania', flag: '🇹🇿', prefix: '+255', basePrice: 0.50 },
-  { code: 'kg', name: 'Kyrgyzstan', flag: '🇰🇬', prefix: '+996', basePrice: 0.50 },
-  { code: 'pl', name: 'Poland', flag: '🇵🇱', prefix: '+48', basePrice: 0.50 }
-];
-
-function generatePhone(prefix) {
-  return prefix + ' ' + Math.floor(Math.random() * 900 + 100) + ' ' + Math.floor(Math.random() * 900 + 100) + ' ' + Math.floor(Math.random() * 9000 + 1000);
+let nodemailer = null;
+try { nodemailer = require('nodemailer'); } catch (e) {}
+function passwordResetSecret() { return process.env.PASSWORD_RESET_SECRET || process.env.DATABASE_URL || 'local-sonverify-password-reset-secret'; }
+function hashResetToken(token) { return crypto.createHmac('sha256', passwordResetSecret()).update(token).digest('hex'); }
+async function createResetTable() {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS password_reset_codes (
+    token_hash TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    attempts INTEGER DEFAULT 0,
+    used_at TEXT
+  )`).run();
 }
-
-const app = express();
-app.disable('etag'); // Prevent ETag/304 so caches can never serve stale admin/user HTML.
-app.use(cors());
-app.use(express.json());
-// Serve static assets and HTML from the public/ subdirectory, where the
-// project's css/, js/, assets/ and *.html files live. We expose only the
-// public folder (never the root, which holds index.js, db.js and the DB).
-app.use('/css', express.static(path.join(__dirname, 'public', 'css')));
-app.use('/js', express.static(path.join(__dirname, 'public', 'js')));
-app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
+async function createUsersTable() {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS users (
+    email TEXT PRIMARY KEY,
+    password TEXT,
+    balance REAL DEFAULT 0,
+    referral_code TEXT,
+    referred_by TEXT,
+    name TEXT,
+    created_at TEXT
+  )`).run();
+}
+// Ensure the users table exists at startup so signup/login never fail with
+// "no such table: users" when db.js didn't create it. IF NOT EXISTS makes this
+// a safe no-op if db.js already creates the table.
+(async function ensureUsersTable() {
+  try { await createUsersTable(); }
+  catch (e) { console.error('[DB] ensureUsersTable failed:', e.message); }
+})();
+async function sendPasswordResetEmail(email, code) {
+  if (!nodemailer) throw new Error('Email package not installed');
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) throw new Error('SMTP credentials are not configured');
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: String(process.env.SMTP_SECURE || 'false') === 'true',
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+  });
+  const appName = process.env.APP_NAME || 'Sonverify';
+  const appUrl = process.env.APP_URL || process.env.FRONTEND_URL || 'https://sonverify.com';
+  const smtpUser = process.env.SMTP_USER;
+  const fromAddress = smtpUser;
+  await transporter.sendMail({
+    from: appName + ' - Do Not Reply <' + fromAddress + '>',
+    replyTo: appName + ' - Do Not Reply <' + smtpUser + '>',
+    to: email,
+    subject: 'Reset your password',
+    text: 'Reset your ' + appName + ' password.\n\nYour verification code is: ' + code + '\n\nIt expires in 10 minutes. If you did not request this, you can ignore this email.\n\n' + appUrl,
+    html: '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+      '<body style="margin:0;padding:24px 12px;background:#f4f4f1;font-family:Arial,Helvetica,sans-serif">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
+      '<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #e2e0da;border-radius:14px;overflow:hidden">' +
+      '<tr><td style="background:linear-gradient(135deg,#0da882,#0a8a68);padding:22px 28px;color:#fff;font-size:18px;font-weight:800">' + appName + '</td></tr>' +
+      '<tr><td style="padding:28px"><h1 style="margin:0 0 8px;font-size:20px;color:#000">Reset your password</h1>' +
+      '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#222228">Use the code below to complete the reset. This code expires in 10 minutes.</p>' +
+      '<div style="text-align:center;margin:22px 0 26px"><div style="display:inline-block;font-family:Courier New,monospace;letter-spacing:10px;font-size:34px;font-weight:700;color:#0da882;background:rgba(13,168,130,.10);border:2px dashed #0da882;border-radius:12px;padding:16px 28px">' + code + '</div></div>' +
+      '<p style="margin:0 0 10px;font-size:14px;line-height:1.6">If you did not request this, you can safely ignore this email.</p>' +
+      '<p style="margin:0;font-size:12px;color:#50505a">Never share this code with anyone. ' + appName + ' support will never ask for it.</p></td></tr>' +
+      '<tr><td style="padding:18px 28px 26px;border-top:1px solid #e2e0da;font-size:12px;color:#50505a">This is an automated message. Please do not reply.<br>&copy; ' + new Date().getFullYear() + ' ' + appName + '</td></tr>' +
+      '</table></td></tr></table></body></html>'
+  });
+}
 
 // ====================================================================
 // ====== AUTH ======
 // ====================================================================
+
+const app = express();
+app.disable('etag');
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+app.use('/css', express.static(path.join(__dirname, 'public', 'css')));
+app.use('/js', express.static(path.join(__dirname, 'public', 'js')));
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
+
+const createPasswordResetLinkRouter = require('./password-reset-link');
+app.use('/api/password-reset-link', createPasswordResetLinkRouter(db));
+
+try {
+  var setupSocialAuth = require('./social-auth');
+  setupSocialAuth(app, db);
+} catch (e) {
+  console.warn('[AUTH] Social auth setup skipped:', e.message);
+}
 
 app.post('/api/auth/signup', async function(req, res) {
   var email = req.body.email;
@@ -165,9 +161,110 @@ app.post('/api/auth/login', async function(req, res) {
   res.json({ email: user.email, name: user.name });
 });
 
-app.post('/api/auth/forgot-password', function(req, res) {
-  if (!req.body.email) return res.status(400).json({ error: 'Email is required' });
-  res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });
+const resetRequestLimits = new Map();
+const resetConfirmLimits = new Map();
+
+function isResetRateLimited(map, key, max) {
+  const now = Date.now();
+  let entry = map.get(key);
+  if (!entry || now > entry.resetAt) { entry = { count: 0, resetAt: now + 60000 }; map.set(key, entry); }
+  entry.count++;
+  return entry.count > max;
+}
+
+app.post('/api/auth/forgot-password', async function(req, res) {
+  // Legacy compatibility route: do not send mail here. The public landing page
+  // and password-reset-link router are the only reset-link email senders.
+  res.json({ ok: true, message: 'If an account with that email exists, a password reset link has been sent.' });
+});
+
+app.post('/api/auth/reset-password', async function(req, res) {
+  const ip = String((req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')).split(',')[0].trim();
+  if (isResetRateLimited(resetConfirmLimits, ip + ':' + String(req.body.email || '').toLowerCase(), 5)) {
+    return res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Too many attempts. Try again in a minute.' });
+  }
+
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const token = String(req.body.token || '').trim();
+  const code = String(req.body.code || '').trim();
+  const newPassword = String(req.body.newPassword || req.body.password || '');
+
+  if (!email || !token || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ ok: false, code: 'BAD_INPUT', error: 'Email, token and 6-digit code are required.' });
+  }
+  if (newPassword.length < 8) {
+    return res.status(400).json({ ok: false, code: 'WEAK_PASSWORD', error: 'Password must be at least 8 characters.' });
+  }
+
+  try {
+    await createResetTable();
+    const record = await db.prepare('SELECT email,code_hash,expires_at,attempts,used_at FROM password_reset_codes WHERE token_hash=$1 AND email=$2').get(hashResetToken(token), email);
+    if (!record) return res.status(400).json({ ok: false, code: 'INVALID_CODE', error: 'Invalid verification code.' });
+    if (record.used_at) return res.status(400).json({ ok: false, code: 'USED', error: 'This code has already been used.' });
+    if (new Date(record.expires_at).getTime() <= Date.now()) return res.status(400).json({ ok: false, code: 'EXPIRED', error: 'This code has expired. Request a new one.' });
+    if (Number(record.attempts) >= 5) {
+      await db.prepare('UPDATE password_reset_codes SET used_at=$1 WHERE token_hash=$2 AND email=$3').run(new Date().toISOString(), hashResetToken(token), email);
+      return res.status(429).json({ ok: false, code: 'TOO_MANY_ATTEMPTS', error: 'Too many wrong attempts. Request a new code.' });
+    }
+
+    if (!bcrypt.compareSync(code, record.code_hash)) {
+      await db.prepare('UPDATE password_reset_codes SET attempts=attempts+1 WHERE token_hash=$1 AND email=$2').run(hashResetToken(token), email);
+      return res.status(400).json({ ok: false, code: 'INVALID_CODE', error: 'Invalid verification code.' });
+    }
+
+    await db.prepare('UPDATE users SET password=$1 WHERE email=$2').run(bcrypt.hashSync(newPassword, 12), email);
+    await db.prepare('UPDATE password_reset_codes SET used_at=$1,attempts=attempts+1 WHERE token_hash=$2 AND email=$3').run(new Date().toISOString(), hashResetToken(token), email);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[password-reset] confirm error:', err.message);
+    res.status(500).json({ ok: false, code: 'SERVER', error: 'Server error.' });
+  }
+});
+
+app.get('/api/auth/social-config', function(req, res) {
+  res.json({
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '102973177206-ie00t20u29qbnr3d0ks89b9t7l5bb08p.apps.googleusercontent.com',
+    telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || 'SonverifyLoginBot',
+    appleClientId: process.env.APPLE_CLIENT_ID || '',
+    appleRedirectUri: process.env.APPLE_REDIRECT_URI || (process.env.FRONTEND_URL || 'http://localhost:3000') + '/api/auth/apple/callback'
+  });
+});
+
+// Google sign-in. The frontend obtains a Google OAuth access token via Google
+// Identity Services and posts it here. The server verifies the token with
+// Google (so the email is trusted, not sent by the browser), then creates or
+// looks up the account and returns the session email — same shape as /login.
+// NOTE: the path is /api/auth/google-token (not /api/auth/google) because
+// social-auth.js already registers POST /api/auth/google for the ID-token
+// flow at startup (line ~90, before this route). A distinct path keeps Express
+// from handing the request to that earlier handler, which expects a
+// `credential` field and would otherwise reject our access token with
+// "Google credential is required".
+app.post('/api/auth/google-token', async function(req, res) {
+  var accessToken = req.body && req.body.access_token;
+  if (!accessToken) return res.status(400).json({ error: 'Missing Google credential.' });
+  try {
+    var r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    var info = await r.json();
+    if (!info || !info.email || info.email_verified === false) {
+      return res.status(400).json({ error: 'Could not verify your Google account.' });
+    }
+    var email = String(info.email);
+    var name = info.name || '';
+    var existing = await db.prepare('SELECT email FROM users WHERE email = $1').get(email);
+    if (!existing) {
+      var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+      await db.prepare('INSERT INTO users (email, password, balance, referral_code, name) VALUES ($1, $2, 0, $3, $4)').run(email, '', refCode, name || null);
+    } else if (name) {
+      await db.prepare('UPDATE users SET name = $1 WHERE email = $2 AND (name IS NULL OR name = \'\')').run(name, email);
+    }
+    res.json({ email: email, name: name || null });
+  } catch (err) {
+    console.error('[AUTH] google login error:', err.message);
+    res.status(500).json({ error: 'Google sign-in failed. Please try again.' });
+  }
 });
 
 // ====================================================================
@@ -453,7 +550,9 @@ app.post('/api/deposit/plisio', async function(req, res) {
         url_success: frontendUrl + '/app?deposit=success&ref=' + reference,
         url_callback: process.env.CRYPTOMUS_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback')
       };
-      Object.keys(cryptomusPayload).forEach(function(k) { if (cryptomusPayload[k] === undefined) delete cryptomusPayload[k]; });
+      Object.keys(cryptomusPayload).forEach(function(k) {
+        if (cryptomusPayload[k] === undefined) delete cryptomusPayload[k];
+      });
       var cryptomusBody = Buffer.from(JSON.stringify(cryptomusPayload)).toString('base64');
       var cryptomusSign = crypto.createHash('md5').update(cryptomusBody + process.env.CRYPTOMUS_API_KEY).digest('hex');
       var cryptomusResponse = await fetch('https://api.cryptomus.com/v1/payment', {
@@ -877,6 +976,78 @@ app.all('/api/v2/rent/sms', async function(req, res) {
   }
 });
 
+// ====== SMS-BUS SERVICE MAP PROXY ======
+app.get('/api/v2/services', async function(req, res) {
+  var fallbackServices = {
+    '1': { code: 'tg', name: 'Telegram' }, '2': { code: 'pp', name: 'PayPal' },
+    '3': { code: 'tk', name: 'TikTok' }, '5': { code: 'wa', name: 'WhatsApp' },
+    '6': { code: 'vb', name: 'Viber' }, '8': { code: 'google', name: 'Google/Youtube/Gmail' },
+    '11': { code: 'microsoft', name: 'Microsoft' }, '13': { code: 'ub', name: 'Uber' },
+    '19': { code: 'coinbase', name: 'Coinbase' }, '21': { code: 'ebay', name: 'eBay' },
+    '55': { code: 'match', name: 'Match' }, '60': { code: 'bumble', name: 'Bumble' },
+    '82': { code: 'tinder', name: 'Tinder' }, '83': { code: 'fb', name: 'Facebook' },
+    '84': { code: 'vk', name: 'VKontakte' }, '85': { code: 'tw', name: 'Twitter' },
+    '88': { code: 'amz', name: 'Amazon' }, '89': { code: 'ig', name: 'Instagram' },
+    '90': { code: 'nf', name: 'Netflix' }, '94': { code: 'discord', name: 'Discord' }
+  };
+
+  try {
+    var token = process.env.SMS_API_KEY || 'd4a7951968ed4e59a647a0ac1d1af637';
+    var providerUrl = 'https://sms-bus.com/api/control/list/services?token=' + encodeURIComponent(token);
+    var providerResponse = await fetch(providerUrl, { signal: AbortSignal.timeout(15000) });
+    var providerData = await providerResponse.json();
+    var data = providerData.data || providerData.services || providerData;
+    if (providerResponse.ok && data && typeof data === 'object') return res.json({ data: data });
+  } catch (err) {
+    console.warn('[SMS-BUS SERVICES] Provider unavailable, using fallback map:', err.message);
+  }
+
+  res.json({ data: fallbackServices });
+});
+
+// ====== NOTIFICATIONS ======
+app.get('/api/notifications/active', async function(req, res) {
+  try {
+    var alerts = await db.prepare('SELECT id,title,message,type,active,created_at FROM notifications WHERE active=$1 ORDER BY created_at DESC').all(1);
+    res.json({ alerts: alerts || [] });
+  } catch (err) {
+    console.error('[NOTIFICATIONS ACTIVE] Error:', err.message);
+    res.status(500).json({ alerts: [], error: 'Could not load notifications' });
+  }
+});
+
+app.get('/api/admin/notifications', async function(req, res) {
+  try {
+    var notifications = await db.prepare('SELECT id,title,message,type,active,created_at FROM notifications ORDER BY created_at DESC').all();
+    res.json({ notifications: notifications || [] });
+  } catch (err) {
+    res.status(500).json({ notifications: [], error: 'Could not load notifications' });
+  }
+});
+
+app.post('/api/admin/notifications', async function(req, res) {
+  try {
+    var title = String(req.body.title || '').trim();
+    var message = String(req.body.message || '').trim();
+    var type = String(req.body.type || 'info').trim();
+    if (!title || !message) return res.status(400).json({ error: 'Title and message are required' });
+    await db.prepare('INSERT INTO notifications (title,message,type,active,created_at) VALUES ($1,$2,$3,$4,$5)').run(title, message, type, 1, new Date().toISOString());
+    var notification = await db.prepare('SELECT id,title,message,type,active,created_at FROM notifications ORDER BY id DESC LIMIT 1').get();
+    res.json({ ok: true, notification: notification });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not create notification' });
+  }
+});
+
+app.post('/api/admin/notifications/:id/deactivate', async function(req, res) {
+  try {
+    await db.prepare('UPDATE notifications SET active=$1 WHERE id=$2').run(0, req.params.id);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not deactivate notification' });
+  }
+});
+
 // ====== SMS-BUS RETRY FETCH ======
 async function fetchSmsBusWithRetry(url) {
   var lastError = null;
@@ -965,1305 +1136,6 @@ app.get('/api/v2/prices', async function(req, res) {
     res.status(providerResponse.ok ? 200 : 502).json(providerData);
   } catch (err) {
     res.status(502).json({ error: 'SMS provider prices unavailable' });
-  }
-});
-
-// ====== LIVE NUMBER REQUEST (used by purchase modal) ======
-app.post('/api/numbers/request', async function(req, res) {
-  try {
-    var email = req.body.email;
-    var serviceName = String(req.body.serviceName || '').trim();
-    var serviceId = String(req.body.serviceId || '').trim();
-    var countryCode = String(req.body.countryCode || '').toLowerCase().trim();
-    var cost = parseFloat(req.body.cost) || 0;
-
-    if (!email || !serviceName || !countryCode) return res.status(400).json({ error:'Missing purchase details' });
-
-    var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    if (!user) return res.status(404).json({ error:'User not found' });
-    if (parseFloat(user.balance) < cost) return res.status(400).json({ error:'Insufficient balance' });
-
-    var provider = require('./sms-provider');
-    var countryId = provider.getCountryCode(countryCode);
-    var projectId = (serviceId.indexOf('custom-') === 0 || serviceId === 'any-other' || serviceId === 'any' || serviceId === 'all') ? '330' : provider.getServiceCode(serviceName, serviceId);
-    if (!countryId) return res.status(400).json({ error:'Country is not supported by the SMS provider' });
-    if (!projectId) return res.status(400).json({ error:'Service is not supported by the SMS provider' });
-
-    if (!projectId) return res.status(400).json({ error:'Service is not supported by the SMS provider' });
-    var result = await provider.getNumber(projectId, countryId);
-    if (!result.success) return res.status(400).json({ error:result.error || 'No number available' });
-
-    await db.prepare('UPDATE users SET balance = balance - $1 WHERE email = $2').run(cost, email);
-    var createdAt = new Date().toISOString();
-
-    await db.prepare(
-      'INSERT INTO numbers (email, provider_request_id, phone, service_name, service_id, cost, status, created_at, total_time, time_left) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)'
-    ).run(email, result.requestId, result.phone, serviceName, serviceId, cost, 'waiting', createdAt, 300, 300);
-
-    await db.prepare(
-      "INSERT INTO history (email, service_name, phone, code, status, cost) VALUES ($1, $2, $3, NULL, 'pending', $4)"
-    ).run(email, serviceName, result.phone, cost);
-
-    var updated = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    res.json({ success:true, id:result.requestId, phone:result.phone, balance:parseFloat(updated.balance), serviceName:serviceName, countryCode:countryCode });
-  } catch (err) {
-    console.error('[NUMBER REQUEST] Error:', err.message);
-    res.status(500).json({ error:err.message });
-  }
-});
-
-// ====================================================================
-// ====== NUMBERS SAVE (for SMS-Bus proxy purchases) ======
-// ====================================================================
-
-app.post('/api/numbers/save', async function(req, res) {
-  try {
-    var email = req.body.email;
-    var activationId = req.body.activationId;
-    var phone = req.body.phone;
-    var serviceName = req.body.serviceName;
-    var serviceId = req.body.serviceId;
-    var serviceIcon = req.body.serviceIcon || null;
-    var countryCode = req.body.countryCode || null;
-    var countryFlag = req.body.countryFlag || null;
-    var countryName = req.body.countryName || null;
-    var cost = parseFloat(req.body.cost) || 0;
-    var status = req.body.status || 'waiting';
-    var createdAt = req.body.createdAt;
-    var totalTime = req.body.totalTime || 300;
-
-    if (!email || !activationId || !phone) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    if (parseFloat(user.balance) < cost) return res.status(400).json({ error: 'Insufficient balance' });
-
-        // Deduct balance
-    await db.prepare('UPDATE users SET balance = balance - $1 WHERE email = $2').run(cost, email);
-
-    // Try full insert, fall back to basic if columns missing
-    try {
-      await db.prepare(
-        'INSERT INTO numbers (email, provider_request_id, phone, service_name, service_id, service_icon, country_code, country_flag, country_name, cost, status, created_at, total_time, time_left, code, sms_text) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NULL, NULL)'
-      ).run(email, activationId, phone, serviceName, serviceId, serviceIcon || null, countryCode || null, countryFlag || null, countryName || null, cost, status, createdAt, totalTime, totalTime);
-    } catch (colErr) {
-      console.log('[DB] Using basic insert:', colErr.message);
-      await db.prepare(
-        'INSERT INTO numbers (email, provider_request_id, phone, service_name, service_id, cost, status, created_at, total_time, time_left) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)'
-      ).run(email, activationId, phone, serviceName, serviceId, cost, status, createdAt, totalTime, totalTime);
-    }
-
-    // Add to history
-    await db.prepare(
-      "INSERT INTO history (email, service_name, phone, code, status, cost) VALUES ($1, $2, $3, NULL, 'pending', $4)"
-    ).run(email, serviceName, phone, cost);
-
-    var updatedUser = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    res.json({ success: true, balance: parseFloat(updatedUser.balance) });
-
-  } catch (err) {
-    console.error('Save number error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== HISTORY - WITH DEDUPLICATION ======
-// ====================================================================
-
-app.get('/api/history/:email', async function(req, res) {
-  try {
-    var email = req.params.email;
-
-    // ✅ FIX: Use a subquery to get only the LATEST entry per phone number
-    // This prevents duplicate entries for the same phone.
-    // NOTE: $1 appears twice (subquery + outer WHERE). The SQLite fallback
-    // expands each $1 to a separate ? placeholder, so we must pass email twice.
-    var rows = await db.prepare(`
-      SELECT h.* FROM history h
-      INNER JOIN (
-        SELECT phone, MAX(created_at) as max_date
-        FROM history
-        WHERE email = $1
-        GROUP BY phone
-      ) latest ON h.phone = latest.phone AND h.created_at = latest.max_date
-      WHERE h.email = $1
-      ORDER BY h.created_at DESC
-      LIMIT 100
-    `).all(email, email);
-
-    // ✅ Additional client-side safety: if code exists, force status to 'success'
-    var cleaned = rows.map(function(row) {
-      if (row.code && row.status !== 'success') {
-        row.status = 'success';
-      }
-      return row;
-    });
-
-    res.json(cleaned);
-  } catch (err) {
-    console.error('History error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== DEPOSITS HISTORY ======
-// ====================================================================
-
-app.get('/api/deposits/:email', async function(req, res) {
-  var rows = await db.prepare('SELECT * FROM deposits WHERE email = $1 ORDER BY created_at DESC').all(req.params.email);
-  res.json(rows);
-});
-
-// ====================================================================
-// ====== USER RENTALS HISTORY ======
-// ====================================================================
-app.post('/api/rentals/save', async function(req, res) {
-  try {
-    var email = req.body.email;
-    var rentId = String(req.body.rentId || req.body.smsFetchId || req.body.order_id || '').trim();
-    var phone = String(req.body.phone || '').trim();
-    var cost = parseFloat(req.body.cost) || 0;
-    if (!email || !rentId || !phone) return res.status(400).json({ error: 'Missing rental details' });
-
-    var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    if (parseFloat(user.balance) < cost) return res.status(400).json({ error: 'Insufficient balance' });
-
-    await db.prepare('UPDATE users SET balance = balance - $1 WHERE email = $2').run(cost, email);
-
-    var expiresAt = req.body.expiresAt || new Date(Date.now() + (parseInt(req.body.durationMonths,10)||1) * 30 * 24 * 3600000).toISOString();
-    var createdAt = req.body.createdAt || new Date().toISOString();
-
-    await db.prepare(
-      'INSERT INTO rentals (email, rent_id, phone, dialing_code, plan_name, duration_months, provider_cost, cost, status, expires_at, country_code, country_flag, country_name, created_at, sms_fetch_id, sms) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)'
-    ).run(email, rentId, phone, String(req.body.dialingCode || ''), req.body.planName || '1 Month', parseInt(req.body.durationMonths,10)||1, parseFloat(req.body.providerCost)||0, cost, 'active', expiresAt, req.body.countryCode || req.body.areaCode || '', req.body.countryFlag || '', req.body.countryName || '', createdAt, rentId, '[]');
-
-    var updated = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    res.json({ success: true, balance: updated ? parseFloat(updated.balance) : null, rentId: rentId });
-  } catch (err) {
-    console.error('[RENT SAVE] Error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get('/api/rentals/:email', async function(req, res) {
-  try {
-    var rows = await db.prepare(
-      'SELECT id, rent_id, sms_fetch_id, phone, dialing_code, plan_name, duration_months, provider_cost, cost, ' +
-      'country_code, country_flag, country_name, status, expires_at, created_at, sms ' +
-      'FROM rentals WHERE email = $1 ORDER BY created_at DESC'
-    ).all(req.params.email);
-    var mapped = (rows || []).map(function(r) {
-      var sms = [];
-      try { sms = r.sms ? (typeof r.sms === 'string' ? JSON.parse(r.sms) : r.sms) : []; } catch(e) { sms = []; }
-      return {
-        id: r.id,
-        rentId: r.rent_id,
-        smsFetchId: r.sms_fetch_id || r.rent_id,
-        phone: r.phone,
-        dialingCode: r.dialing_code,
-        planName: r.plan_name,
-        durationMonths: r.duration_months,
-        providerCost: parseFloat(r.provider_cost)||0,
-        cost: parseFloat(r.cost)||0,
-        countryCode: r.country_code,
-        countryFlag: r.country_flag,
-        countryName: r.country_name,
-        status: r.status,
-        expiresAt: r.expires_at,
-        createdAt: r.created_at,
-        sms: sms
-      };
-    });
-    res.json(mapped);
-  } catch (e) {
-    console.error('[RENTALS] user list error:', e.message);
-    res.json([]);
-  }
-});
-
-// ====================================================================
-// ====== USER CARDS HISTORY ======
-// ====================================================================
-app.get('/api/cards/:email', async function(req, res) {
-  try {
-    var rows = await db.prepare(
-      'SELECT id, card_name, card_number, expiry, balance, status, frozen, created_at ' +
-      'FROM cards WHERE email = $1 ORDER BY created_at DESC'
-    ).all(req.params.email);
-    res.json(rows || []);
-  } catch (e) {
-    console.error('[CARDS] user list error:', e.message);
-    res.json([]);
-  }
-});
-
-// ====================================================================
-// ====== DEPOSIT STATUS CHECK (frontend polling) ======
-// ====================================================================
-
-app.get('/api/deposit/status/:reference', async function(req, res) {
-  try {
-    var deposit = await db.prepare('SELECT * FROM deposits WHERE reference = $1').get(req.params.reference);
-    if (!deposit) return res.status(404).json({ error: 'Deposit not found' });
-    res.json({
-      status: deposit.status,
-      amount: parseFloat(deposit.amount),
-      method: deposit.method
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== REFERRAL SYSTEM ======
-// ====================================================================
-
-app.get('/api/referral/code/:email', async function(req, res) {
-  var user = await db.prepare('SELECT referral_code FROM users WHERE email = $1').get(req.params.email);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  var code = user.referral_code;
-  if (!code) {
-    code = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-    await db.prepare('UPDATE users SET referral_code = $1 WHERE email = $2').run(code, req.params.email);
-  }
-
-  var frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3002';
-  res.json({ code: code, link: frontendUrl + '/?ref=' + code });
-});
-
-app.post('/api/referral/track', async function(req, res) {
-  var referrerEmail = req.body.referrerEmail;
-  var referredEmail = req.body.referredEmail;
-  if (!referrerEmail || !referredEmail) return res.status(400).json({ error: 'Missing data' });
-  if (referrerEmail === referredEmail) return res.status(400).json({ error: 'Cannot refer yourself' });
-
-  var existingRef = await db.prepare('SELECT referred_by FROM users WHERE email = $1').get(referredEmail);
-  if (existingRef && existingRef.referred_by) {
-    return res.json({ message: 'Already tracked' });
-  }
-
-  await db.prepare('UPDATE users SET referred_by = $1 WHERE email = $2').run(referrerEmail, referredEmail);
-  res.json({ success: true });
-});
-
-app.get('/api/referral/stats/:email', async function(req, res) {
-  var email = req.params.email;
-
-  var countResult = await db.prepare('SELECT COUNT(*) as total FROM users WHERE referred_by = $1').get(email);
-  var totalReferrals = countResult ? countResult.total : 0;
-
-  var historyResult = await db.prepare(
-    "SELECT COALESCE(SUM(cost), 0) as total_spent FROM history WHERE email IN (SELECT email FROM users WHERE referred_by = $1) AND status = 'success'"
-  ).get(email);
-  var totalEarnings = historyResult ? (parseFloat(historyResult.total_spent) * 0.10) : 0;
-
-  var referredUsers = await db.prepare('SELECT email, created_at FROM users WHERE referred_by = $1 ORDER BY created_at DESC').all(email);
-
-  res.json({
-    totalReferrals: totalReferrals,
-    totalEarnings: totalEarnings.toFixed(2),
-    list: referredUsers
-  });
-});
-
-// ====================================================================
-// ====== WITHDRAWAL REQUEST ======
-// ====================================================================
-
-app.post('/api/withdraw', async function(req, res) {
-  try {
-    var email = req.body.email;
-    var method = req.body.method;
-    var address = req.body.address;
-    var amount = parseFloat(req.body.amount);
-
-    if (!email || !method || !address || !amount) {
-      return res.status(400).json({ error: 'All fields are required' });
-    }
-    if (amount < 1) {
-      return res.status(400).json({ error: 'Minimum withdrawal is $1.00' });
-    }
-
-    // Calculate available commissions
-    var historyResult = await db.prepare(
-      "SELECT COALESCE(SUM(cost), 0) as total_spent FROM history WHERE email IN (SELECT email FROM users WHERE referred_by = $1) AND status = 'success'"
-    ).get(email);
-    var totalCommissions = historyResult ? (parseFloat(historyResult.total_spent) * 0.10) : 0;
-
-    // Subtract already-withdrawn amounts
-    var withdrawnResult = await db.prepare("SELECT COALESCE(SUM(amount), 0) as total FROM withdrawals WHERE email = $1 AND status != 'rejected'").get(email);
-    var alreadyWithdrawn = withdrawnResult ? parseFloat(withdrawnResult.total) : 0;
-    var available = totalCommissions - alreadyWithdrawn;
-
-    if (amount > available) {
-      return res.status(400).json({ error: 'Insufficient commission balance. Available: $' + available.toFixed(2) });
-    }
-
-    await db.prepare("INSERT INTO withdrawals (email, method, address, amount, status) VALUES ($1, $2, $3, $4, 'pending')").run(email, method, address, amount);
-
-    res.json({ success: true, message: 'Withdrawal request submitted' });
-  } catch (err) {
-    console.error('Withdrawal error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN AUTH ======
-// ====================================================================
-
-var ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'SonVerify2025';
-console.log('Admin password is set.');
-
-app.post('/api/admin/login', function(req, res) {
-  if (req.body.password === ADMIN_PASSWORD) {
-    res.json({ success: true });
-  } else {
-    res.status(401).json({ error: 'Invalid admin password' });
-  }
-});
-
-function requireAdmin(req, res, next) {
-  var token = req.headers['authorization'];
-  if (!token || token !== 'Bearer admin-' + ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  next();
-}
-
-// Ensure notifications table exists in Postgres/fallback before alert queries.
-async function ensureNotificationsSchema() {
-  try {
-    await db.prepare("CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, title TEXT, message TEXT, type TEXT, active INTEGER DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)").run();
-  } catch (e) {}
-}
-
-// ===== URGENT ALERTS (admin + user) =====
-// All DB access uses the app's async SQLite-style shim: db.prepare(sql).all(...)/.get(...)/.run(...)
-// with $1,$2 placeholders (auto-converted to ? for the local fallback DB).
-// --- Public: any logged-in user fetches the latest active urgent alert(s) ---
-app.get('/api/notifications/active', async function(req, res) {
-  try {
-    await ensureNotificationsSchema();
-    var rows = await db.prepare(
-      "SELECT id, title, message, type, created_at FROM notifications " +
-      "WHERE active = 1 ORDER BY created_at DESC LIMIT 10"
-    ).all();
-    res.json({ alerts: rows || [] });
-  } catch (e) {
-    console.error('[NOTIFICATIONS] active error:', e.message);
-    res.json({ alerts: [] });
-  }
-});
-
-// --- Admin: list ALL alerts (active + inactive) ---
-app.get('/api/admin/alerts', requireAdmin, async function(req, res) {
-  try {
-    await ensureNotificationsSchema();
-    var rows = await db.prepare(
-      "SELECT id, title, message, type, active, created_at FROM notifications " +
-      "ORDER BY created_at DESC LIMIT 200"
-    ).all();
-    res.json({ alerts: rows || [] });
-  } catch (e) {
-    console.error('[ADMIN ALERTS] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load alerts' });
-  }
-});
-
-// --- Admin: create + broadcast a new urgent alert to all users ---
-app.post('/api/admin/alerts', requireAdmin, async function(req, res) {
-  try {
-    await ensureNotificationsSchema();
-    var title = (req.body && req.body.title ? String(req.body.title) : '').trim();
-    var message = (req.body && req.body.message ? String(req.body.message) : '').trim();
-    var type = (req.body && req.body.type ? String(req.body.type) : 'urgent').trim();
-    if (!title && !message) return res.status(400).json({ error: 'Title or message is required' });
-    if (!title) title = 'Urgent Alert';
-    var allowedTypes = ['urgent', 'info', 'warning', 'success'];
-    if (allowedTypes.indexOf(type) === -1) type = 'urgent';
-
-    await db.prepare(
-      "INSERT INTO notifications (title, message, type, active) VALUES ($1, $2, $3, 1)"
-    ).run(title, message, type);
-    // Retrieve the id of the row we just inserted (RETURNING isn't used for fallback safety).
-    var row = await db.prepare("SELECT MAX(id) AS id FROM notifications").get();
-    var newId = row ? row.id : null;
-    console.log('[ADMIN ALERTS] broadcast id=' + newId + ' title="' + title + '"');
-    res.json({ ok: true, id: newId, message: 'Alert broadcast to all users' });
-  } catch (e) {
-    console.error('[ADMIN ALERTS] create error:', e.message);
-    res.status(500).json({ error: 'Failed to broadcast alert' });
-  }
-});
-
-// --- Admin: deactivate (dismiss) an alert so users no longer see it ---
-app.post('/api/admin/alerts/:id/deactivate', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    await db.prepare("UPDATE notifications SET active = 0 WHERE id = $1").run(id);
-    console.log('[ADMIN ALERTS] deactivated id=' + id);
-    res.json({ ok: true, message: 'Alert dismissed for all users' });
-  } catch (e) {
-    console.error('[ADMIN ALERTS] deactivate error:', e.message);
-    res.status(500).json({ error: 'Failed to dismiss alert' });
-  }
-});
-
-// --- Admin: delete an alert permanently ---
-app.delete('/api/admin/alerts/:id', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    await db.prepare("DELETE FROM notifications WHERE id = $1").run(id);
-    console.log('[ADMIN ALERTS] deleted id=' + id);
-    res.json({ ok: true, message: 'Alert deleted' });
-  } catch (e) {
-    console.error('[ADMIN ALERTS] delete error:', e.message);
-    res.status(500).json({ error: 'Failed to delete alert' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: VIRTUAL CARDS (list + manual refill) =====
-// ====================================================================
-
-// Ensure the cards table has a data column for a refill audit note (idempotent).
-// Kept simple: balance lives directly on the cards row; we just add an optional
-// notes column for the admin refill reason if it is missing.
-async function ensureCardsSchema() {
-  if (!db || !db.prepare) return;
-  try {
-    await db.prepare('ALTER TABLE cards ADD COLUMN last_refill_amount REAL DEFAULT 0').run();
-  } catch (e) { /* column already exists */ }
-  try {
-    await db.prepare('ALTER TABLE cards ADD COLUMN last_refill_at TEXT').run();
-  } catch (e) { /* column already exists */ }
-  try {
-    await db.prepare('ALTER TABLE cards ADD COLUMN last_refill_note TEXT').run();
-  } catch (e) { /* column already exists */ }
-}
-
-// --- Admin: list all virtual cards (paginated, optional email/status filter) ---
-app.get('/api/admin/cards', requireAdmin, async function(req, res) {
-  try {
-    await ensureCardsSchema();
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = [];
-    var params = [];
-    if (req.query.email) { params.push('%' + String(req.query.email) + '%'); where.push('email LIKE $' + params.length); }
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM cards ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-
-    var rows = await db.prepare(
-      'SELECT id, email, card_name, card_number, expiry, balance, status, frozen, created_at, ' +
-      'last_refill_amount, last_refill_at, last_refill_note FROM cards ' +
-      whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset
-    ).all(...params);
-
-    // Join user balances for context.
-    var byEmail = {};
-    for (var i = 0; i < rows.length; i++) byEmail[rows[i].email] = null;
-    var emails = Object.keys(byEmail);
-    if (emails.length) {
-      for (var j = 0; j < emails.length; j++) {
-        try {
-          var u = await db.prepare('SELECT balance FROM users WHERE email = $1').get(emails[j]);
-          if (u) byEmail[emails[j]] = parseFloat(u.balance);
-        } catch (e) {}
-      }
-    }
-    var enriched = rows.map(function(r) {
-      r.balance = parseFloat(r.balance) || 0;
-      r.frozen = r.frozen ? 1 : 0;
-      r.user_balance = (byEmail[r.email] !== null) ? byEmail[r.email] : null;
-      r.last_refill_amount = r.last_refill_amount != null ? parseFloat(r.last_refill_amount) : null;
-      return r;
-    });
-
-    res.json({ cards: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN CARDS] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load cards' });
-  }
-});
-
-// --- Admin: get a single card's full detail (includes cvv for admin support) ---
-app.get('/api/admin/cards/:id', requireAdmin, async function(req, res) {
-  try {
-    await ensureCardsSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var row = await db.prepare(
-      'SELECT id, email, card_name, card_number, expiry, cvv, balance, status, frozen, created_at, ' +
-      'last_refill_amount, last_refill_at, last_refill_note FROM cards WHERE id = $1'
-    ).get(id);
-    if (!row) return res.status(404).json({ error: 'Card not found' });
-    row.balance = parseFloat(row.balance) || 0;
-    row.frozen = row.frozen ? 1 : 0;
-    res.json({ card: row });
-  } catch (e) {
-    console.error('[ADMIN CARDS] detail error:', e.message);
-    res.status(500).json({ error: 'Failed to load card' });
-  }
-});
-
-// --- Admin: manually refill (top up) a virtual card's balance ---
-// Body: { amount: number, note: string }
-app.post('/api/admin/cards/:id/refill', requireAdmin, async function(req, res) {
-  try {
-    await ensureCardsSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var amount = parseFloat(req.body && req.body.amount);
-    if (!isFinite(amount) || amount === 0) {
-      return res.status(400).json({ error: 'Amount must be a non-zero number (use negative to deduct)' });
-    }
-    var note = req.body && req.body.note ? String(req.body.note).trim().slice(0, 200) : '';
-    var card = await db.prepare('SELECT id, email, balance, status, frozen FROM cards WHERE id = $1').get(id);
-    if (!card) return res.status(404).json({ error: 'Card not found' });
-
-    var newBalance = (parseFloat(card.balance) || 0) + amount;
-    if (newBalance < 0) {
-      return res.status(400).json({ error: 'Resulting balance cannot be negative (current $' + (parseFloat(card.balance) || 0).toFixed(2) + ')' });
-    }
-
-    await db.prepare(
-      'UPDATE cards SET balance = $1, last_refill_amount = $2, last_refill_at = $3, last_refill_note = $4 WHERE id = $5'
-    ).run(newBalance, amount, new Date().toISOString(), note, id);
-
-    console.log('[ADMIN CARDS] refill id=' + id + ' amount=' + amount + ' newBalance=' + newBalance);
-    res.json({ ok: true, cardId: id, amount: amount, newBalance: newBalance, message: 'Card balance updated' });
-  } catch (e) {
-    console.error('[ADMIN CARDS] refill error:', e.message);
-    res.status(500).json({ error: 'Failed to refill card' });
-  }
-});
-
-// --- Admin: freeze / unfreeze a virtual card ---
-app.post('/api/admin/cards/:id/freeze', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var frozen = req.body && req.body.frozen ? 1 : 0;
-    await db.prepare('UPDATE cards SET frozen = $1 WHERE id = $2').run(frozen, id);
-    res.json({ ok: true, frozen: frozen });
-  } catch (e) {
-    console.error('[ADMIN CARDS] freeze error:', e.message);
-    res.status(500).json({ error: 'Failed to update card' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: eSIM ACCOUNTS (list + manual data top-up) =====
-// ====================================================================
-
-// Ensure esim_accounts has a numeric data_balance_gb column (idempotent).
-async function ensureEsimSchema() {
-  if (!db || !db.prepare) return;
-  try {
-    await db.prepare('ALTER TABLE esim_accounts ADD COLUMN data_balance_gb REAL DEFAULT 0').run();
-  } catch (e) { /* column already exists */ }
-  try {
-    await db.prepare('ALTER TABLE esim_accounts ADD COLUMN last_topup_gb REAL').run();
-  } catch (e) { /* column already exists */ }
-  try {
-    await db.prepare('ALTER TABLE esim_accounts ADD COLUMN last_topup_at TEXT').run();
-  } catch (e) { /* column already exists */ }
-}
-
-// --- Admin: list all eSIM accounts (paginated, optional email/status filter) ---
-app.get('/api/admin/esim', requireAdmin, async function(req, res) {
-  try {
-    await ensureEsimSchema();
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = [];
-    var params = [];
-    if (req.query.email) { params.push('%' + String(req.query.email) + '%'); where.push('email LIKE $' + params.length); }
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM esim_accounts ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-
-    var rows = await db.prepare(
-      'SELECT id, email, provider, phone, status, details, created_at, data_balance_gb, last_topup_gb, last_topup_at ' +
-      'FROM esim_accounts ' + whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset
-    ).all(...params);
-
-    var enriched = rows.map(function(r) {
-      r.data_balance_gb = parseFloat(r.data_balance_gb) || 0;
-      r.last_topup_gb = r.last_topup_gb != null ? parseFloat(r.last_topup_gb) : null;
-      return r;
-    });
-
-    res.json({ esim: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN ESIM] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load eSIM accounts' });
-  }
-});
-
-// --- Admin: get a single eSIM account detail ---
-app.get('/api/admin/esim/:id', requireAdmin, async function(req, res) {
-  try {
-    await ensureEsimSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var row = await db.prepare(
-      'SELECT id, email, provider, phone, status, details, created_at, data_balance_gb, last_topup_gb, last_topup_at ' +
-      'FROM esim_accounts WHERE id = $1'
-    ).get(id);
-    if (!row) return res.status(404).json({ error: 'eSIM not found' });
-    row.data_balance_gb = parseFloat(row.data_balance_gb) || 0;
-    row.last_topup_gb = row.last_topup_gb != null ? parseFloat(row.last_topup_gb) : null;
-    res.json({ esim: row });
-  } catch (e) {
-    console.error('[ADMIN ESIM] detail error:', e.message);
-    res.status(500).json({ error: 'Failed to load eSIM' });
-  }
-});
-
-// --- Admin: manually top up eSIM data balance (in GB) ---
-// Body: { gb: number, note: string }
-app.post('/api/admin/esim/:id/refill', requireAdmin, async function(req, res) {
-  try {
-    await ensureEsimSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var gb = parseFloat(req.body && req.body.gb);
-    if (!isFinite(gb) || gb === 0) {
-      return res.status(400).json({ error: 'Data amount must be a non-zero number in GB (use negative to deduct)' });
-    }
-    var sim = await db.prepare('SELECT id, email, data_balance_gb, status FROM esim_accounts WHERE id = $1').get(id);
-    if (!sim) return res.status(404).json({ error: 'eSIM not found' });
-
-    var newBalance = (parseFloat(sim.data_balance_gb) || 0) + gb;
-    if (newBalance < 0) {
-      return res.status(400).json({ error: 'Resulting data balance cannot be negative (current ' + (parseFloat(sim.data_balance_gb) || 0).toFixed(2) + ' GB)' });
-    }
-
-    await db.prepare(
-      'UPDATE esim_accounts SET data_balance_gb = $1, last_topup_gb = $2, last_topup_at = $3 WHERE id = $4'
-    ).run(newBalance, gb, new Date().toISOString(), id);
-
-    console.log('[ADMIN ESIM] topup id=' + id + ' gb=' + gb + ' newBalance=' + newBalance + 'GB');
-    res.json({ ok: true, esimId: id, addedGb: gb, newDataBalanceGb: newBalance, message: 'eSIM data balance updated' });
-  } catch (e) {
-    console.error('[ADMIN ESIM] topup error:', e.message);
-    res.status(500).json({ error: 'Failed to top up eSIM balance' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: DASHBOARD STATS ======
-// ====================================================================
-
-app.get('/api/admin/stats', requireAdmin, async function(req, res) {
-  try {
-    // Counts that may reference tables/columns that don't exist yet are guarded
-    // individually so one missing table doesn't break the whole dashboard.
-    var stats = {
-      totalUsers: 0, totalBalance: 0, activeNumbers: 0,
-      totalDeposits: 0, todayDeposits: 0, pendingWithdrawals: 0,
-      activeRentals: 0, totalCommissions: 0, totalReferrals: 0,
-      totalCards: 0, totalCardBalance: 0,
-      totalEsim: 0, totalEsimDataGb: 0,
-      totalGiftCards: 0, totalGiftValue: 0,
-      totalImessage: 0
-    };
-    try { var r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(balance),0) AS bal FROM users').get(); stats.totalUsers = parseInt(r.c,10)||0; stats.totalBalance = parseFloat(r.bal)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM numbers WHERE status IN ('waiting','received')").get(); stats.activeNumbers = parseInt(r.c,10)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COALESCE(SUM(amount),0) AS total, COALESCE(SUM(CASE WHEN date(created_at)=date('now') THEN amount ELSE 0 END),0) AS today FROM deposits WHERE status='completed'").get(); stats.totalDeposits = parseFloat(r.total)||0; stats.todayDeposits = parseFloat(r.today)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM withdrawals WHERE status='pending'").get(); stats.pendingWithdrawals = parseInt(r.c,10)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM rentals WHERE status='active'").get(); stats.activeRentals = parseInt(r.c,10)||0; } catch(e){}
-    try { var r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(amount),0) AS total FROM number_refunds').get(); stats.activeRentals = stats.activeRentals; stats.totalCommissions = parseFloat(r.total)||0; stats.totalReferrals = parseInt(r.c,10)||0; } catch(e){}
-    try { await ensureCardsSchema(); var r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(balance),0) AS bal FROM cards').get(); stats.totalCards = parseInt(r.c,10)||0; stats.totalCardBalance = parseFloat(r.bal)||0; } catch(e){}
-    try { await ensureEsimSchema(); var r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(data_balance_gb),0) AS bal FROM esim_accounts WHERE status=\'active\'').get(); stats.totalEsim = parseInt(r.c,10)||0; stats.totalEsimDataGb = parseFloat(r.bal)||0; } catch(e){}
-    try { await ensureGiftSchema(); var r = await db.prepare('SELECT COUNT(*) AS c, COALESCE(SUM(amount),0) AS total FROM gift_cards').get(); stats.totalGiftCards = parseInt(r.c,10)||0; stats.totalGiftValue = parseFloat(r.total)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM imessage_accounts WHERE status='active'").get(); stats.totalImessage = parseInt(r.c,10)||0; } catch(e){}
-    res.json(stats);
-  } catch (e) {
-    console.error('[ADMIN STATS] error:', e.message);
-    res.status(500).json({ error: 'Failed to load stats' });
-  }
-});
-
-// --- Admin: list withdrawals (optionally filtered by status) ---
-app.get('/api/admin/withdrawals', requireAdmin, async function(req, res) {
-  try {
-    var status = req.query.status || '';
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = parseInt(req.query.limit, 10) || 50;
-    var offset = (page - 1) * limit;
-    var where = ''; var params = [];
-    if (status) { params.push(status); where = 'WHERE status = $' + params.length; }
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM withdrawals ' + where).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare('SELECT id, email, method, address, amount, status, created_at FROM withdrawals ' + where + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset).all(...params);
-    res.json({ withdrawals: rows || [], total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN WITHDRAWALS] error:', e.message);
-    res.status(500).json({ error: 'Failed to load withdrawals' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: GIFT CARDS (list + manual issue/refill) =====
-// ====================================================================
-
-// Idempotent schema for gift_cards (does not exist in db.js fallback yet).
-async function ensureGiftSchema() {
-  if (!db || !db.prepare) return;
-  try { await db.prepare('ALTER TABLE gift_cards ADD COLUMN last_refill_amount REAL').run(); } catch(e){}
-  try { await db.prepare('ALTER TABLE gift_cards ADD COLUMN last_refill_at TEXT').run(); } catch(e){}
-  try { await db.prepare('ALTER TABLE gift_cards ADD COLUMN last_refill_note TEXT').run(); } catch(e){}
-}
-
-app.get('/api/admin/giftcards', requireAdmin, async function(req, res) {
-  try {
-    await ensureGiftSchema();
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = []; var params = [];
-    if (req.query.email) { params.push('%' + String(req.query.email) + '%'); where.push('email LIKE $' + params.length); }
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM gift_cards ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare(
-      'SELECT id, email, recipient_email, card_type, country, amount, balance, status, code, created_at, last_refill_amount, last_refill_at, last_refill_note ' +
-      'FROM gift_cards ' + whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset
-    ).all(...params);
-    var enriched = (rows || []).map(function(r) {
-      r.amount = parseFloat(r.amount) || 0;
-      r.balance = parseFloat(r.balance) || 0;
-      r.last_refill_amount = r.last_refill_amount != null ? parseFloat(r.last_refill_amount) : null;
-      return r;
-    });
-    res.json({ giftCards: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN GIFTCARDS] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load gift cards' });
-  }
-});
-
-app.get('/api/admin/giftcards/:id', requireAdmin, async function(req, res) {
-  try {
-    await ensureGiftSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var row = await db.prepare(
-      'SELECT id, email, recipient_email, card_type, country, amount, balance, status, code, created_at, last_refill_amount, last_refill_at, last_refill_note FROM gift_cards WHERE id = $1'
-    ).get(id);
-    if (!row) return res.status(404).json({ error: 'Gift card not found' });
-    row.amount = parseFloat(row.amount) || 0;
-    row.balance = parseFloat(row.balance) || 0;
-    res.json({ giftCard: row });
-  } catch (e) {
-    console.error('[ADMIN GIFTCARDS] detail error:', e.message);
-    res.status(500).json({ error: 'Failed to load gift card' });
-  }
-});
-
-// Body: { amount, note } — manually top up (or deduct) a gift card balance.
-app.post('/api/admin/giftcards/:id/refill', requireAdmin, async function(req, res) {
-  try {
-    await ensureGiftSchema();
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var amount = parseFloat(req.body && req.body.amount);
-    if (!isFinite(amount) || amount === 0) return res.status(400).json({ error: 'Amount must be a non-zero number (use negative to deduct)' });
-    var note = req.body && req.body.note ? String(req.body.note).trim().slice(0, 200) : '';
-    var gc = await db.prepare('SELECT id, balance FROM gift_cards WHERE id = $1').get(id);
-    if (!gc) return res.status(404).json({ error: 'Gift card not found' });
-    var newBalance = (parseFloat(gc.balance) || 0) + amount;
-    if (newBalance < 0) return res.status(400).json({ error: 'Resulting balance cannot be negative' });
-    await db.prepare('UPDATE gift_cards SET balance = $1, last_refill_amount = $2, last_refill_at = $3, last_refill_note = $4 WHERE id = $5')
-      .run(newBalance, amount, new Date().toISOString(), note, id);
-    console.log('[ADMIN GIFTCARDS] refill id=' + id + ' amount=' + amount + ' newBalance=' + newBalance);
-    res.json({ ok: true, giftCardId: id, amount: amount, newBalance: newBalance, message: 'Gift card balance updated' });
-  } catch (e) {
-    console.error('[ADMIN GIFTCARDS] refill error:', e.message);
-    res.status(500).json({ error: 'Failed to refill gift card' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: iMESSAGE NUMBERS (list + detail + status) =====
-// ====================================================================
-
-app.get('/api/admin/imessage', requireAdmin, async function(req, res) {
-  try {
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = []; var params = [];
-    if (req.query.email) { params.push('%' + String(req.query.email) + '%'); where.push('email LIKE $' + params.length); }
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM imessage_accounts ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare(
-      'SELECT id, email, provider, email_address, status, details, created_at FROM imessage_accounts ' +
-      whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset
-    ).all(...params);
-    res.json({ imessage: rows || [], total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN IMESSAGE] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load iMessage accounts' });
-  }
-});
-
-app.get('/api/admin/imessage/:id', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var row = await db.prepare('SELECT id, email, provider, email_address, password, status, details, created_at FROM imessage_accounts WHERE id = $1').get(id);
-    if (!row) return res.status(404).json({ error: 'iMessage account not found' });
-    res.json({ imessage: row });
-  } catch (e) {
-    console.error('[ADMIN IMESSAGE] detail error:', e.message);
-    res.status(500).json({ error: 'Failed to load iMessage' });
-  }
-});
-
-// Body: { status } — set active/removed (admin re-enable or disable).
-app.post('/api/admin/imessage/:id/status', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var status = String(req.body && req.body.status || '').trim();
-    if (status !== 'active' && status !== 'removed') return res.status(400).json({ error: 'status must be active or removed' });
-    await db.prepare('UPDATE imessage_accounts SET status = $1 WHERE id = $2').run(status, id);
-    res.json({ ok: true, status: status });
-  } catch (e) {
-    console.error('[ADMIN IMESSAGE] status error:', e.message);
-    res.status(500).json({ error: 'Failed to update iMessage' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: USERS (list + detail + balance adjust) =====
-// ====================================================================
-
-app.get('/api/admin/users', requireAdmin, async function(req, res) {
-  try {
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = []; var params = [];
-    var search = req.query.search || '';
-    if (search) {
-      params.push('%' + search + '%'); where.push('email LIKE $' + params.length);
-      params.push('%' + search + '%'); where.push('referral_code LIKE $' + params.length);
-    }
-    var whereClause = where.length ? ('WHERE ' + where.join(' OR ')) : '';
-
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM users ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare(
-      'SELECT email, name, balance, referral_code, referred_by, created_at FROM users ' +
-      whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset
-    ).all(...params);
-
-    // Enrich each user with total_spent and referral_count (not stored columns).
-    var enriched = [];
-    for (var i = 0; i < rows.length; i++) {
-      var u = rows[i];
-      u.balance = parseFloat(u.balance) || 0;
-      try { var s = await db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM deposits WHERE email=$1 AND status='completed'").get(u.email); u.total_spent = parseFloat(s.s) || 0; } catch(e){ u.total_spent = 0; }
-      try { var rc = await db.prepare('SELECT COUNT(*) AS c FROM users WHERE referred_by=$1').get(u.email); u.referral_count = parseInt(rc.c,10)||0; } catch(e){ u.referral_count = 0; }
-      enriched.push(u);
-    }
-    res.json({ users: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN USERS] list error:', e.message);
-    res.status(500).json({ error: 'Failed to load users' });
-  }
-});
-
-app.get('/api/admin/user/:email', requireAdmin, async function(req, res) {
-  try {
-    var email = req.params.email;
-    var u = await db.prepare('SELECT email, name, balance, referral_code, referred_by, created_at FROM users WHERE email = $1').get(email);
-    if (!u) return res.status(404).json({ error: 'User not found' });
-    u.balance = parseFloat(u.balance) || 0;
-    var stats = { totalDeposits: 0, totalWithdrawals: 0, totalSpent: 0, referralCount: 0, activeNumbers: 0, activeRentals: 0 };
-    try { var r = await db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM deposits WHERE email=$1 AND status='completed'").get(email); stats.totalDeposits = parseFloat(r.s)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM withdrawals WHERE email=$1 AND status='approved'").get(email); stats.totalWithdrawals = parseFloat(r.s)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COALESCE(SUM(cost),0) AS s FROM numbers WHERE email=$1").get(email); stats.totalSpent = parseFloat(r.s)||0; } catch(e){}
-    try { var r = await db.prepare('SELECT COUNT(*) AS c FROM users WHERE referred_by=$1').get(email); stats.referralCount = parseInt(r.c,10)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM numbers WHERE email=$1 AND status IN ('waiting','received')").get(email); stats.activeNumbers = parseInt(r.c,10)||0; } catch(e){}
-    try { var r = await db.prepare("SELECT COUNT(*) AS c FROM rentals WHERE email=$1 AND status='active'").get(email); stats.activeRentals = parseInt(r.c,10)||0; } catch(e){}
-    var recent = [];
-    try { recent = await db.prepare('SELECT id, email, amount, method, status, created_at FROM deposits WHERE email=$1 ORDER BY created_at DESC LIMIT 5').all(email); } catch(e){}
-    res.json({ user: u, stats: stats, recentDeposits: recent || [] });
-  } catch (e) {
-    console.error('[ADMIN USER] detail error:', e.message);
-    res.status(500).json({ error: 'Failed to load user' });
-  }
-});
-
-// Body: { amount, reason } — credit/debit a user's balance (negative to debit).
-app.post('/api/admin/user/:email/balance', requireAdmin, async function(req, res) {
-  try {
-    var email = req.params.email;
-    var amount = parseFloat(req.body && req.body.amount);
-    if (!isFinite(amount) || amount === 0) return res.status(400).json({ error: 'Amount must be a non-zero number (use negative to debit)' });
-    var reason = req.body && req.body.reason ? String(req.body.reason).trim().slice(0, 200) : '';
-    var u = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
-    if (!u) return res.status(404).json({ error: 'User not found' });
-    var newBalance = (parseFloat(u.balance) || 0) + amount;
-    if (newBalance < 0) return res.status(400).json({ error: 'Resulting balance cannot be negative' });
-    await db.prepare('UPDATE users SET balance = $1 WHERE email = $2').run(newBalance, email);
-    console.log('[ADMIN USER] balance adjust ' + email + ' ' + amount + ' -> ' + newBalance + ' (' + reason + ')');
-    res.json({ ok: true, email: email, amount: amount, newBalance: newBalance, message: 'Balance updated' });
-  } catch (e) {
-    console.error('[ADMIN USER] balance error:', e.message);
-    res.status(500).json({ error: 'Failed to update balance' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: DEPOSITS (list) =====
-// ====================================================================
-
-app.get('/api/admin/deposits', requireAdmin, async function(req, res) {
-  try {
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = []; var params = [];
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM deposits ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare('SELECT id, email, amount, method, status, reference, pay_currency, created_at FROM deposits ' + whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset).all(...params);
-    var enriched = (rows || []).map(function(r){ r.amount = parseFloat(r.amount)||0; return r; });
-    res.json({ deposits: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN DEPOSITS] error:', e.message);
-    res.status(500).json({ error: 'Failed to load deposits' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: NUMBERS / SMS ACTIVATIONS (list) =====
-// ====================================================================
-
-app.get('/api/admin/numbers', requireAdmin, async function(req, res) {
-  try {
-    var page = parseInt(req.query.page, 10) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-    var where = []; var params = [];
-    if (req.query.status) { params.push(String(req.query.status)); where.push('status = $' + params.length); }
-    var whereClause = where.length ? ('WHERE ' + where.join(' AND ')) : '';
-    var countRow = await db.prepare('SELECT COUNT(*) AS total FROM numbers ' + whereClause).get(...params);
-    var total = countRow ? parseInt(countRow.total, 10) : 0;
-    var rows = await db.prepare('SELECT id, email, service_name, service_id, phone, status, code, sms_text, cost, country_name, country_flag, created_at FROM numbers ' + whereClause + ' ORDER BY created_at DESC LIMIT ' + limit + ' OFFSET ' + offset).all(...params);
-    var enriched = (rows || []).map(function(r){ r.cost = parseFloat(r.cost)||0; return r; });
-    res.json({ numbers: enriched, total: total, pages: Math.max(1, Math.ceil(total / limit)), page: page });
-  } catch (e) {
-    console.error('[ADMIN NUMBERS] error:', e.message);
-    res.status(500).json({ error: 'Failed to load numbers' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: REFERRALS (top referrers leaderboard) =====
-// ====================================================================
-
-app.get('/api/admin/referrals', requireAdmin, async function(req, res) {
-  try {
-    // Users who have at least one referred user, ranked by referral count.
-    var rows = await db.prepare(
-      "SELECT u.email, u.referral_code, u.created_at, " +
-      "(SELECT COUNT(*) FROM users r WHERE r.referred_by = u.email) AS referral_count, " +
-      "(SELECT COALESCE(SUM(r2.cost),0) FROM numbers r2 JOIN users ru ON r2.email = ru.email WHERE ru.referred_by = u.email) AS total_spent_by_referrals, " +
-      "(SELECT COALESCE(SUM(amount),0) FROM number_refunds) AS commission_earned " +
-      "FROM users u " +
-      "WHERE (SELECT COUNT(*) FROM users r WHERE r.referred_by = u.email) > 0 " +
-      "ORDER BY referral_count DESC LIMIT 100"
-    ).all();
-    var referrers = (rows || []).map(function(r){
-      r.referral_count = parseInt(r.referral_count,10)||0;
-      r.total_spent_by_referrals = parseFloat(r.total_spent_by_referrals)||0;
-      r.commission_earned = parseFloat(r.commission_earned)||0;
-      return r;
-    });
-    res.json({ referrers: referrers });
-  } catch (e) {
-    console.error('[ADMIN REFERRALS] error:', e.message);
-    res.status(500).json({ error: 'Failed to load referrals' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: WITHDRAWAL APPROVE/REJECT =====
-// ====================================================================
-
-// Body: { action: 'approve' | 'reject' }
-app.post('/api/admin/withdrawal/:id', requireAdmin, async function(req, res) {
-  try {
-    var id = parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ error: 'Invalid id' });
-    var action = String(req.body && req.body.action || '').trim();
-    if (action !== 'approve' && action !== 'reject') return res.status(400).json({ error: 'action must be approve or reject' });
-
-    var w = await db.prepare('SELECT id, email, amount, status FROM withdrawals WHERE id = $1').get(id);
-    if (!w) return res.status(404).json({ error: 'Withdrawal not found' });
-    if (w.status !== 'pending') return res.status(400).json({ error: 'Withdrawal is not pending (current: ' + w.status + ')' });
-
-    var newStatus = action === 'approve' ? 'approved' : 'rejected';
-    await db.prepare('UPDATE withdrawals SET status = $1 WHERE id = $2').run(newStatus, id);
-
-    // If rejected, refund the user's balance.
-    if (action === 'reject') {
-      try { await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(parseFloat(w.amount) || 0, w.email); } catch(e){}
-    }
-    console.log('[ADMIN WITHDRAWAL] ' + id + ' ' + newStatus);
-    res.json({ ok: true, id: id, status: newStatus, message: 'Withdrawal ' + newStatus });
-  } catch (e) {
-    console.error('[ADMIN WITHDRAWAL] action error:', e.message);
-    res.status(500).json({ error: 'Failed to update withdrawal' });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: ALL RENTALS (ADD HERE) ======
-// ====================================================================
-
-app.get('/api/admin/rentals', requireAdmin, async function(req, res) {
-  console.log('[ADMIN RENTALS] Route hit!');
-  try {
-    var status = req.query.status || '';
-    var page = parseInt(req.query.page) || 1;
-    var limit = 20;
-    var offset = (page - 1) * limit;
-
-    var whereClause = '';
-    var params = [];
-
-    if (status) {
-      whereClause = "WHERE r.status = $1";
-      params = [status];
-    }
-
-    var countQuery = 'SELECT COUNT(*) as total FROM rentals r ' + whereClause;
-    var countResult = await db.prepare(countQuery).get(...params);
-
-    var dataQuery = 'SELECT r.*, u.balance as user_balance FROM rentals r LEFT JOIN users u ON r.email = u.email ' +
-                     whereClause + ' ORDER BY r.created_at DESC LIMIT ' + limit + ' OFFSET ' + offset;
-    var rows = await db.prepare(dataQuery).all(...params);
-
-    var enriched = rows.map(function(r) {
-      var smsList = [];
-      if (r.sms) {
-        try {
-          smsList = typeof r.sms === 'string' ? JSON.parse(r.sms) : r.sms;
-        } catch(e) {
-          smsList = [];
-        }
-      }
-      return {
-        id: r.id,
-        rentId: r.rent_id,
-        email: r.email,
-        phone: r.phone,
-        dialingCode: r.dialing_code,
-        countryCode: r.country_code,
-        countryFlag: r.country_flag,
-        countryName: r.country_name,
-        planId: r.plan_id,
-        planName: r.plan_name,
-        durationMonths: r.duration_months,
-        providerCost: parseFloat(r.provider_cost) || 0,
-        cost: parseFloat(r.cost) || 0,
-        status: r.status,
-        createdAt: r.created_at,
-        expiresAt: r.expires_at,
-        smsFetchId: r.sms_fetch_id,
-        sms: smsList,
-        smsCount: smsList.length
-      };
-    });
-
-    console.log('[ADMIN RENTALS] Returning', enriched.length, 'rentals');
-    res.json({
-      rentals: enriched,
-      total: parseInt(countResult.total),
-      pages: Math.ceil(parseInt(countResult.total) / limit)
-    });
-  } catch (err) {
-    console.error('[ADMIN RENTALS] Error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-
-// ====================================================================
-// ====== ADMIN: SINGLE RENTAL DETAIL ======
-// ====================================================================
-
-app.get('/api/admin/rental/:id', requireAdmin, async function(req, res) {
-  try {
-    // ✅ FIX: Query by database ID only (integer), not rent_id
-    var rental = await db.prepare("SELECT * FROM rentals WHERE id = $1").get(req.params.id);
-    if (!rental) return res.status(404).json({ error: 'Rental not found' });
-
-    var smsList = [];
-    if (rental.sms) {
-      try { smsList = typeof rental.sms === 'string' ? JSON.parse(rental.sms) : rental.sms; } catch(e) {}
-    }
-
-    res.json({
-      rental: {
-        id: rental.id,               // Database ID
-        rentId: rental.rent_id,       // Provider ID
-        phone: rental.phone,
-        email: rental.email,
-        countryCode: rental.country_code,
-        countryFlag: rental.country_flag,
-        countryName: rental.country_name,
-        planName: rental.plan_name,
-        durationMonths: rental.duration_months,
-        cost: parseFloat(rental.cost) || 0,
-        status: rental.status,
-        createdAt: rental.created_at,
-        expiresAt: rental.expires_at,
-        smsFetchId: rental.sms_fetch_id,
-        sms: smsList
-      }
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== ADMIN: CANCEL RENTAL ======
-// ====================================================================
-
-app.post('/api/admin/rental/:id/cancel', requireAdmin, async function(req, res) {
-  try {
-    // ✅ FIX: Query by database ID only
-    var rental = await db.prepare("SELECT * FROM rentals WHERE id = $1 AND status = 'active'").get(req.params.id);
-    if (!rental) return res.status(404).json({ error: 'Rental not found or not active' });
-
-    var cost = parseFloat(rental.cost) || 0;
-    await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(cost, rental.email);
-    await db.prepare("UPDATE rentals SET status = 'cancelled' WHERE id = $1").run(req.params.id);
-    
-    var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(rental.email);
-    res.json({ success: true, message: 'Rental cancelled', refundAmount: cost, newBalance: user ? parseFloat(user.balance) : null });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ====================================================================
-// ====== TABLE SETUP ======
-// ====================================================================
-
-async function setupTables() {
-  await new Promise(function(resolve) { setTimeout(resolve, 500); });
-  if (!db || !db.prepare) return;
-  
-  try {
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS rentals (
-        id SERIAL PRIMARY KEY,
-        email VARCHAR(255) NOT NULL,
-        rent_id VARCHAR(255) NOT NULL UNIQUE,
-        sms_fetch_id VARCHAR(255),
-        phone VARCHAR(50) NOT NULL,
-        dialing_code VARCHAR(10),
-        plan_id VARCHAR(50),
-        plan_name VARCHAR(100),
-        duration_months INTEGER DEFAULT 1,
-        provider_cost DECIMAL(10,2) DEFAULT 0,
-        cost DECIMAL(10,2) NOT NULL,
-        country_code VARCHAR(10),
-        country_flag VARCHAR(10),
-        country_name VARCHAR(100),
-        status VARCHAR(50) DEFAULT 'active',
-        expires_at TIMESTAMP,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        sms JSONB DEFAULT '[]'
-      )
-    `).run();
-    console.log('✅ Rentals table ready');
-  } catch (err) {
-    console.error('Rentals table error:', err.message);
-  }
-}
-
-// ====================================================================
-// ====== LOAD PROVIDER MAPS ======
-// ====================================================================
-
-var providerServiceListCache = null;
-var providerCountryListCache = null;
-
-async function loadProviderMaps() {
-  await new Promise(function(resolve) { setTimeout(resolve, 1000); });
-  if (!db || !db.prepare) return;
-  try {
-    var provider = require('./sms-provider');
-    var token = process.env.SMS_API_KEY || 'd4a7951968ed4e59a647a0ac1d1af637';
-    var cRes = await fetch('https://sms-bus.com/api/control/list/countries?token=' + token);
-    var cData = await cRes.json();
-    var countryMap = {};
-    if (cData.code === 200 && cData.data) Object.values(cData.data).forEach(function(c) { countryMap[c.code.toLowerCase()] = String(c.id); });
-    var pRes = await fetch('https://sms-bus.com/api/control/list/projects?token=' + token);
-    var pData = await pRes.json();
-    var serviceMap = {};
-    if (pData.code === 200 && pData.data) Object.values(pData.data).forEach(function(p) { serviceMap[p.code.toLowerCase()] = String(p.id); });
-    providerServiceListCache = pData.data || null;
-    providerCountryListCache = cData.data || null;
-    provider.setMaps(serviceMap, countryMap);
-    console.log('✅ Provider maps loaded');
-  } catch (err) { console.error('Provider maps error:', err.message); }
-}
-
-// ====== SMS PROVIDER SERVICE/CURRENCY DATA ======
-app.get('/api/v2/services', async function(req, res) {
-  try {
-    if (!providerServiceListCache) {
-      var token = process.env.SMS_API_KEY || 'd4a7951968ed4e59a647a0ac1d1af637';
-      var response = await fetch('https://sms-bus.com/api/control/list/projects?token=' + token);
-      var data = await response.json();
-      if (data && data.code === 200 && data.data) providerServiceListCache = data.data;
-    }
-    if (!providerServiceListCache) return res.status(502).json({ error: 'Provider service list unavailable' });
-
-    var mapped = {};
-    Object.values(providerServiceListCache).forEach(function(service) {
-      if (service && service.id && service.code) mapped[String(service.id)] = { code: service.code, name: service.name || service.code };
-    });
-    res.json({ status: 'success', data: mapped });
-  } catch (err) {
-    res.status(502).json({ error: 'Provider service list unavailable' });
   }
 });
 
@@ -2536,8 +1408,7 @@ app.post('/api/cards/update', async function(req, res) {
   }
 });
 
-// ---- Shared virtual card viewer (renderSharedCardPage) ----
-// Looks up a card by share token. We store the token as card_number's last 4 +
+// ---- Shared virtual card viewer (renderSharedCard
 // a random suffix isn't implemented here, so this returns the card whose
 // id matches the token (numeric) — keeps the public share link functional.
 app.get('/api/cards/shared/:token', async function(req, res) {
@@ -2594,12 +1465,15 @@ app.post('/api/rentals/renew', async function(req, res) {
     var rentalId = String(req.body.rentalId || '').trim();
     var months = parseInt(req.body.months, 10) || 1;
     var cost = parseFloat(req.body.cost) || 0;
-    var newExpiresAt = req.body.newExpiresAt || new Date(Date.now() + months * 30 * 24 * 3600000).toISOString();
-    if (!email || !rentalId) return res.status(400).json({ error: 'Missing email or rentalId' });
+    var newExpiresAt = req.body.newExpiresAt;
+
+    if (!email || !rentalId || !newExpiresAt) return res.status(400).json({ error: 'Missing renewal details' });
 
     var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
+
     if (!user) return res.status(404).json({ error: 'User not found' });
     if (parseFloat(user.balance) < cost) return res.status(400).json({ error: 'Insufficient balance' });
+
     if (cost > 0) {
       await db.prepare('UPDATE users SET balance = balance - $1 WHERE email = $2').run(cost, email);
     }
@@ -2638,6 +1512,10 @@ app.use(function(req, res, next) {
   if (p === '/logo.png' || p === '/og-image.jpg') {
     return res.redirect(302, 'https://z-cdn-media.chatglm.cn/files/c6907221-9098-4823-8558-f140970bcd67.png?auth_key=1880337931-b890c31e93554a3ebe2d0c5ec83f19e2-0-fc3296bc6729fac7e12d28578661ac1b');
   }
+  if (p === '/' && req.query.page === 'newpassword' && req.query.token) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    return res.sendFile(path.join(__dirname, 'public', 'reset-password.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate', 'Pragma': 'no-cache', 'Expires': '0' } });
+  }
   // Public landing (marketing page) at / — landing.html (lives in public/).
   // We send it explicitly so the static middleware can't shadow it with an old
   // index.html, and so we control the cache headers.
@@ -2654,6 +1532,10 @@ app.use(function(req, res, next) {
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
     return res.sendFile(path.join(__dirname, 'public', 'app.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate', 'Pragma': 'no-cache', 'Expires': '0' } });
+  }
+  if (p === '/reset-password') {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    return res.sendFile(path.join(__dirname, 'public', 'reset-password.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate', 'Pragma': 'no-cache', 'Expires': '0' } });
   }
   if (p.includes('.')) {
     return res.status(404).send('File not found');
@@ -2702,6 +1584,3 @@ server.on('clientError', function(err, socket) {
 // Keep the process awake: a no-op interval ensures the event loop never drains
 // even if every async startup task (DB test, provider maps) finishes or fails.
 var _keepAlive = setInterval(function () {}, 1 << 30);
-
-setupTables();
-loadProviderMaps();

@@ -150,7 +150,54 @@ async function getNumber() {
     `;
 
     updateBalanceDisplay(data.balance);
-    await loadNumbers();
+
+    // Replace stale cached data as soon as the server confirms the purchase.
+    // Do not allow a recently-cached old list to win over the newly assigned number.
+    var activationId = data.id || data.requestId || data.request_id || null;
+    var newActiveNumber = {
+      id: activationId,
+      provider_request_id: activationId,
+      phone: data.phone,
+      service_name: data.serviceName || serviceName,
+      service_id: data.serviceId || serviceId,
+      country_code: data.countryCode || selectedCountry.code,
+      status: 'waiting',
+      code: null,
+      created_at: new Date().toISOString(),
+      total_time: 300,
+      time_left: 300
+    };
+
+    window.activeNumbers = (window.activeNumbers || []).filter(function(n) {
+      var isNewActivation = String(n.id || n.provider_request_id || '') === String(activationId || '');
+      if (isNewActivation) return false;
+
+      var isPreviouslyReceived = n.status === 'received' || n.status === 'success' || !!n.code;
+      if (isPreviouslyReceived) {
+        var oldId = n.id || n.provider_request_id;
+        var oldPhone = (n.phone || '').replace(/[^0-9]/g, '');
+        [oldId, oldPhone].forEach(function(key) {
+          if (key !== undefined && key !== null && String(key) !== '') {
+            if (typeof window.addPersistedExpiredId === 'function') window.addPersistedExpiredId(String(key));
+            if (typeof window.clearGracePeriod === 'function') window.clearGracePeriod(String(key));
+          }
+        });
+        if (oldId) fetch('/api/numbers/' + encodeURIComponent(oldId) + '/expire', { method: 'POST' }).catch(function() {});
+        return false;
+      }
+      return true;
+    });
+    window.activeNumbers.unshift(newActiveNumber);
+
+    if (window._numbersCache) {
+      window._numbersCache.data = window.activeNumbers.slice();
+      window._numbersCache.timestamp = Date.now();
+    }
+    if (typeof window.invalidateNumbersCache === 'function') {
+      window.invalidateNumbersCache();
+    }
+
+    await loadNumbers(true);
 
     // Stay on numbers page — number appears in Number panel, code will arrive in Code panel
     if (typeof goToPage === 'function') {

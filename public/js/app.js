@@ -1,4 +1,3 @@
-
 // =======================================================================
 // ===== SUPPRESS NON-CRITICAL ERRORS THAT BLOCK PAYMENTS =====
 // =======================================================================
@@ -472,7 +471,7 @@ window.loadUrgentAlert = function() {
 };
 
 // Per-user dismiss: hides the banner locally for this session (admin can still
-// deactivate it globally from the panel). Remembered so re-polling won't resurface it.
+// deactivate globally from the panel). Remembered so re-polling won't resurface it.
 window.dismissUrgentAlert = function(id) {
   var banner = document.getElementById('urgentAlertBanner');
   if (banner) { banner.style.display = 'none'; banner.innerHTML = ''; }
@@ -653,6 +652,12 @@ function renderMainContent() {
   var page = window.currentPage; var functionName = 'render' + page.charAt(0).toUpperCase() + page.slice(1) + 'Page';
   if (typeof window[functionName] === 'function') { try { window[functionName](main); } catch(error) { main.innerHTML = '<div style="padding:20px;background:#ffebee;border:2px solid red;border-radius:12px;color:#c62828;">CRASH: '+error.message+'</div>'; } }
   else { main.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>'+t('Page')+' "'+page+'" '+t('is missing')+'</p></div>'; }
+  // Each page starts/renders active: keep every nav surface (desktop pills,
+  // mobile sidebar menu, bottom nav) in sync with the current page on EVERY
+  // render — not only inside goToPage(). renderMainContent() is also called
+  // from cancelNumber / refreshNumber / setFilter / background data loads, and
+  // without this the highlighted button can go stale after those actions.
+  try { if (typeof setActiveNav === 'function') setActiveNav(page); } catch (e) { /* nav elements may be absent pre-login */ }
   if (page === 'deposit') { var el = document.getElementById('depositCurrentBalance'); if (el) el.textContent = '$' + _balanceCache.value.toFixed(2); }
   setTimeout(function() { applyTranslations(); }, 100);
 }
@@ -1093,133 +1098,8 @@ var translations = {
     'Name':'姓名','Email':'邮箱',
     'Message sent successfully':'消息发送成功',
     'Error sending message':'消息发送失败',
-    'Type your message...':'输入您的消息...',
-    'Enter your name':'输入您的姓名',
-    'Enter subject':'输入主题',
-    'Enter your email':'输入您的邮箱',
-    'FAQ':'常见问题','Frequently Asked Questions':'常见问题解答',
-    'How it works':'使用方法','Support':'技术支持',
-    'User Guide':'用户指南',
-    'Virtual Number Service – User Guide':'虚拟号码服务 – 用户指南',
-    'How to Use Our Service':'如何使用我们的服务',
-    'Service Updates':'服务更新',
-    'Join our Telegram channel for the latest service updates and notifications':'加入我们的Telegram频道获取最新服务更新和通知',
-    'Telegram channel':'Telegram频道',
-    'Purchase Not Showing?':'购买未显示？',
-    'Tap Restore Purchases to retrieve your purchase':'点击恢复购买以获取您的购买',
-    'Restore Purchases':'恢复购买',
-    'If the issue persists, contact our support team with a screenshot of your receipt or payment confirmation':'如果问题仍然存在，请联系我们的支持团队并提供收据或付款确认截图',
-    'contact our support team with a screenshot of your receipt or payment confirmation':'请联系支持团队并提供收据或付款确认截图',
-    'receipt or payment confirmation':'收据或付款确认',
-    'Step 1':'第一步','Step 2':'第二步','Step 3':'第三步','Step 4':'第四步',
-    'Select the service you need (e.g., WhatsApp, Telegram)':'选择您需要的服务（如WhatsApp、Telegram）',
-    'Choose the country or region for your number':'选择号码的国家或地区',
-    'Get a virtual number and paste it during registration':'获取虚拟号码并在注册时粘贴',
-    'The verification SMS will appear in our app':'验证短信将显示在我们的应用中',
-    'Select a service':'选择服务',
-    'Choose a country':'选择国家',
-    'Get your number':'获取号码',
-    'Service Types':'服务类型',
-    'Activations':'短期激活',
-    'Short-term numbers valid for approximately 20 minutes':'短期号码，有效期约20分钟',
-    'approximately 20 minutes':'约20分钟',
-    'SMS Not Received?':'没收到短信？',
-    'Wait at least 3 minutes before canceling':'取消前请至少等待3分钟',
-    'at least 3 minutes':'至少3分钟',
-    'Cancel to receive a refund and try a different number':'取消以获得退款并尝试其他号码',
-    'receive a refund and try a different number':'获得退款并尝试其他号码',
-    'Some services may have delays':'某些服务可能会有延迟',
-    'Account Bans':'账户封禁',
-    'Using virtual numbers may result in account restrictions on some platforms':'使用虚拟号码可能导致某些平台上的账户限制',
-    'may result in account restrictions on some platforms':'可能导致某些平台上的账户限制',
-    'We are not responsible for third-party account actions':'我们对第三方账户操作不承担责任',
-    'not responsible for third-party account actions':'对第三方账户操作不承担责任',
-    'Privacy & Security':'隐私与安全',
-    'We do not store your SMS messages':'我们不会存储您的短信',
-    'do not store your SMS messages':'不会存储您的短信',
-    'All numbers are temporary and anonymous':'所有号码都是临时且匿名的',
-    'temporary and anonymous':'临时且匿名的',
-    'Your personal data is protected':'您的个人数据受到保护',
-    'personal data is protected':'个人数据受到保护',
-    'Need Help?':'需要帮助？',
-    'Our support team is available 24/7':'我们的支持团队全天候24/7在线',
-    'available 24/7':'全天候在线',
-    'Troubleshooting':'故障排除',
-    'If you didn\'t receive a code':'如果没有收到验证码',
-    'Try requesting a new number':'尝试请求新号码',
-    'Check if the service is available':'检查服务是否可用',
-    'Contact support':'联系客服',
-    'No Cancellations Within 45s':'45秒内不可取消',
-    'Please wait at least 45 seconds before canceling to allow the system to process your request properly':'取消前请至少等待45秒，以便系统正确处理您的请求',
-    'wait at least 45 seconds before canceling':'取消前请至少等待45秒',
-    'allow the system to process your request properly':'以便系统正确处理您的请求',
-    'If you don\'t receive an SMS within 3 minutes, you can cancel and get a refund, then try a different number':'如果3分钟内未收到短信，您可以取消并获得退款，然后尝试其他号码',
-    'within 3 minutes':'3分钟内',
-    'cancel and get a refund':'取消并获得退款',
-    'try a different number':'尝试其他号码',
-    'Automatic Refunds':'自动退款',
-    'If a number doesn\'t receive an SMS before it expires, you\'ll be automatically refunded':'如果号码在到期前未收到短信，您将自动获得退款',
-    'doesn\'t receive an SMS before it expires':'在到期前未收到短信',
-    'you\'ll be automatically refunded':'您将自动获得退款',
-    'Why use temporary phone numbers':'为什么使用临时手机号码',
-    'Create multiple accounts on platforms without using your real phone number':'在平台上创建多个账户，无需使用真实手机号码',
-    'Create multiple accounts':'创建多个账户',
-    'without using your real phone number':'无需使用真实手机号码',
-    'Protect your privacy when signing up for new services':'注册新服务时保护您的隐私',
-    'Protect your privacy':'保护您的隐私',
-    'when signing up for new services':'注册新服务时',
-    'Bypass regional restrictions and access content from anywhere':'绕过地区限制，从任何地方访问内容',
-    'Bypass regional restrictions':'绕过地区限制',
-    'access content from anywhere':'从任何地方访问内容',
-    'Avoid spam and unwanted marketing messages on your personal number':'避免个人号码收到垃圾邮件和不需要的营销信息',
-    'Avoid spam':'避免垃圾邮件',
-    'unwanted marketing messages':'不需要的营销信息',
-    'on your personal number':'在您的个人号码上',
-    'No SMS received?':'没收到短信？',
-    'Cancel and try another number':'取消并尝试其他号码',
-    'Wait for the timer to expire':'等待计时器到期',
-    'The code will appear here automatically':'验证码将自动显示在这里',
-    'Profile':'个人资料','Referral':'推荐',
-    'Save':'保存','Submit':'提交','Update':'更新',
-    'Password':'密码','Change Password':'修改密码',
-    'Confirm Password':'确认密码',
-    'Login':'登录','Sign Up':'注册','Register':'注册',
-    'Forgot Password?':'忘记密码？',
-    'Don\'t have an account?':'没有账户？',
-    'Already have an account?':'已有账户？',
-    'Sign in':'登录','Create account':'创建账户',
-    'Logging in...':'正在登录...','Creating account...':'正在创建账户...',
-    'Login successful':'登录成功','Registration successful':'注册成功',
-    'Invalid email or password':'邮箱或密码错误',
-    'Passwords do not match':'两次密码不一致',
-    'Account already exists':'账户已存在',
-    'Reset Password':'重置密码',
-    'Welcome back':'欢迎回来','Create your account':'创建您的账户',
-    'Enter your email':'输入您的邮箱','Enter your password':'输入您的密码',
-    'Remember me':'记住我',
-    'Error':'错误','Success':'成功','Info':'信息',
-    'Logging out...':'正在退出...',
-    'Account deletion not implemented yet':'账户删除功能尚未实现',
-    'Are you sure you want to delete your account? This action cannot be undone.':'确定要删除账户吗？此操作无法撤销。',
-    'Are you sure you want to cancel this number?':'确定要取消此号码吗？',
-    'Language changed to':'语言已更改为',
-    'Page':'页面','is missing':'缺失',
-    'or':'或','USD':'美元','per':'每',
-    'available':'可用','online':'在线',
-    'Back':'返回','Next':'下一步','Continue':'继续',
-    'Show more':'显示更多','Show less':'显示更少',
-    'View all':'查看全部','See all':'查看全部',
-    'Copied!':'已复制！','Link copied':'链接已复制',
-    'Nothing here yet':'这里还没有内容',
-    'Rent Number': '租用号码',
-    'Virtual Cards': '虚拟卡',
-    '租用号码': '租用号码',
-    '虚拟卡': '虚拟卡',
-    'Аренда номера': '租用号码',
-    'Виртуальные карты': '虚拟卡',
-    'You have no items':'您没有项目',
-    'Start by getting a number':'从获取一个号码开始',
-    'Get started':'开始使用'
+    'Wallet':'钱包','Transactions':'交易',
+    'Dark Mode':'深色模式','Light Mode':'浅色模式'
   },
   ru: {
     'Home':'Главная','History':'История','Pricing':'Цены','Help':'Помощь',
@@ -1318,134 +1198,9 @@ var translations = {
     'Subject':'Тема','Your message':'Ваше сообщение',
     'Name':'Имя','Email':'Email',
     'Message sent successfully':'Сообщение отправлено',
-    'Error sending message':'Ошибка отправки',
-    'Type your message...':'Введите ваше сообщение...',
-    'Enter your name':'Введите ваше имя',
-    'Enter subject':'Введите тему',
-    'Enter your email':'Введите ваш email',
-    'FAQ':'Частые вопросы','Frequently Asked Questions':'Часто задаваемые вопросы',
-    'How it works':'Как это работает','Support':'Поддержка',
-    'User Guide':'Руководство',
-    'Virtual Number Service – User Guide':'Виртуальные номера – Руководство',
-    'How to Use Our Service':'Как использовать наш сервис',
-    'Service Updates':'Обновления сервиса',
-    'Join our Telegram channel for the latest service updates and notifications':'Присоединяйтесь к нашему Telegram каналу для последних обновлений',
-    'Telegram channel':'Telegram канал',
-    'Purchase Not Showing?':'Покупка не отображается?',
-    'Tap Restore Purchases to retrieve your purchase':'Нажмите «Восстановить покупки» для получения покупки',
-    'Restore Purchases':'Восстановить покупки',
-    'If the issue persists, contact our support team with a screenshot of your receipt or payment confirmation':'Если проблема сохраняется, свяжитесь с поддержкой со скриншотом чека или подтверждения оплаты',
-    'contact our support team with a screenshot of your receipt or payment confirmation':'свяжитесь с поддержкой со скриншотом чека',
-    'receipt or payment confirmation':'чека или подтверждения оплаты',
-    'Step 1':'Шаг 1','Step 2':'Шаг 2','Step 3':'Шаг 3','Step 4':'Шаг 4',
-    'Select the service you need (e.g., WhatsApp, Telegram)':'Выберите нужный сервис (напр., WhatsApp, Telegram)',
-    'Choose the country or region for your number':'Выберите страну или регион для номера',
-    'Get a virtual number and paste it during registration':'Получите виртуальный номер и вставьте при регистрации',
-    'The verification SMS will appear in our app':'SMS с кодом появится в нашем приложении',
-    'Select a service':'Выберите сервис',
-    'Choose a country':'Выберите страну',
-    'Get your number':'Получите номер',
-    'Service Types':'Типы сервисов',
-    'Activations':'Активации',
-    'Short-term numbers valid for approximately 20 minutes':'Краткосрочные номера, действительны около 20 минут',
-    'approximately 20 minutes':'около 20 минут',
-    'SMS Not Received?':'Нет SMS?',
-    'Wait at least 3 minutes before canceling':'Подождите минимум 3 минуты перед отменой',
-    'at least 3 minutes':'минимум 3 минуты',
-    'Cancel to receive a refund and try a different number':'Отмените для возврата средств и попробуйте другой номер',
-    'receive a refund and try a different number':'получите возврат и попробуйте другой номер',
-    'Some services may have delays':'Некоторые сервисы могут иметь задержки',
-    'Account Bans':'Блокировки аккаунтов',
-    'Using virtual numbers may result in account restrictions on some platforms':'Использование виртуальных номеров может привести к ограничениям на некоторых платформах',
-    'may result in account restrictions on some platforms':'может привести к ограничениям аккаунта',
-    'We are not responsible for third-party account actions':'Мы не несём ответственности за действия сторонних аккаунтов',
-    'not responsible for third-party account actions':'не несём ответственности за сторонние аккаунты',
-    'Privacy & Security':'Конфиденциальность',
-    'We do not store your SMS messages':'Мы не храним ваши SMS',
-    'do not store your SMS messages':'не храним ваши SMS',
-    'All numbers are temporary and anonymous':'Все номера временные и анонимные',
-    'temporary and anonymous':'временные и анонимные',
-    'Your personal data is protected':'Ваши личные данные защищены',
-    'personal data is protected':'личные данные защищены',
-    'Need Help?':'Нужна помощь?',
-    'Our support team is available 24/7':'Наша поддержка доступна 24/7',
-    'available 24/7':'доступна 24/7',
-    'Troubleshooting':'Решение проблем',
-    'If you didn\'t receive a code':'Если код не пришел',
-    'Try requesting a new number':'Попробуйте запросить новый номер',
-    'Check if the service is available':'Проверьте доступность сервиса',
-    'Contact support':'Обратитесь в поддержку',
-    'No Cancellations Within 45s':'Нет отмен в течение 45 сек',
-    'Please wait at least 45 seconds before canceling to allow the system to process your request properly':'Подождите минимум 45 секунд перед отменой, чтобы система могла обработать запрос',
-    'wait at least 45 seconds before canceling':'подождите минимум 45 секунд перед отменой',
-    'allow the system to process your request properly':'чтобы система обработала ваш запрос',
-    'If you don\'t receive an SMS within 3 minutes, you can cancel and get a refund, then try a different number':'Если SMS не приходит 3 минуты, отмените для возврата и попробуйте другой номер',
-    'within 3 minutes':'в течение 3 минут',
-    'cancel and get a refund':'отмените и получите возврат',
-    'try a different number':'попробуйте другой номер',
-    'Automatic Refunds':'Автоматические возвраты',
-    'If a number doesn\'t receive an SMS before it expires, you\'ll be automatically refunded':'Если номер не получает SMS до истечения, возврат будет автоматическим',
-    'doesn\'t receive an SMS before it expires':'не получает SMS до истечения срока',
-    'you\'ll be automatically refunded':'возврат будет автоматическим',
-    'Why use temporary phone numbers':'Зачем использовать временные номера',
-    'Create multiple accounts on platforms without using your real phone number':'Создавайте несколько аккаунтов без реального номера',
-    'Create multiple accounts':'Создавайте несколько аккаунтов',
-    'without using your real phone number':'без использования реального номера',
-    'Protect your privacy when signing up for new services':'Защитите конфиденциальность при регистрации',
-    'Protect your privacy':'Защитите конфиденциальность',
-    'when signing up for new services':'при регистрации в новых сервисах',
-    'Bypass regional restrictions and access content from anywhere':'Обходите региональные ограничения и доступайте к контенту отовсюду',
-    'Bypass regional restrictions':'Обходите региональные ограничения',
-    'access content from anywhere':'доступ к контенту отовсюду',
-    'Avoid spam and unwanted marketing messages on your personal number':'Избегайте спама на личном номере',
-    'Avoid spam':'Избегайте спама',
-    'unwanted marketing messages':'нежелательные маркетинговые сообщения',
-    'on your personal number':'на вашем личном номере',
-    'No SMS received?':'Нет SMS?',
-    'Cancel and try another number':'Отмените и попробуйте другой номер',
-    'Wait for the timer to expire':'Подождите окончания таймера',
-    'The code will appear here automatically':'Код появится здесь автоматически',
-    'Profile':'Профиль','Referral':'Реферал',
-    'Save':'Сохранить','Submit':'Отправить','Update':'Обновить',
-    'Password':'Пароль','Change Password':'Сменить пароль',
-    'Confirm Password':'Подтвердите пароль',
-    'Login':'Вход','Sign Up':'Регистрация','Register':'Регистрация',
-    'Forgot Password?':'Забыли пароль?',
-    'Don\'t have an account?':'Нет аккаунта?',
-    'Already have an account?':'Уже есть аккаунт?',
-    'Sign in':'Войти','Create account':'Создать аккаунт',
-    'Logging in...':'Вход...','Creating account...':'Создание...',
-    'Login successful':'Вход выполнен','Registration successful':'Регистрация успешна',
-    'Invalid email or password':'Неверный email или пароль',
-    'Passwords do not match':'Пароли не совпадают',
-    'Account already exists':'Аккаунт уже существует',
-    'Reset Password':'Сбросить пароль',
-    'Welcome back':'С возвращением','Create your account':'Создайте аккаунт',
-    'Enter your email':'Введите email','Enter your password':'Введите пароль',
-    'Remember me':'Запомнить меня',
-    'Error':'Ошибка','Success':'Успех','Info':'Информация',
-    'Logging out...':'Выход...',
-    'Account deletion not implemented yet':'Удаление не реализовано',
-    'Are you sure you want to delete your account? This action cannot be undone.':'Вы уверены? Это нельзя отменить.',
-    'Are you sure you want to cancel this number?':'Отменить этот номер?',
-    'Language changed to':'Язык изменен на',
-    'Page':'Страница','is missing':'отсутствует',
-    'or':'или','USD':'USD','per':'за',
-    'available':'доступно','online':'онлайн',
-    'Back':'Назад','Next':'Далее','Continue':'Продолжить',
-    'Show more':'Показать больше','Show less':'Показать меньше',
-    'View all':'Смотреть все','See all':'Смотреть все',
-    'Copied!':'Скопировано!','Link copied':'Ссылка скопирована',
-    'Nothing here yet':'Здесь пока пусто',
-    'You have no items':'У вас нет элементов',
-    'Rent Number': 'Аренда номера',
-    'Virtual Cards': 'Виртуальные карты',
-    '租用号码': 'Аренда номера',
-    '虚拟卡': 'Виртуальные карты',
-    'Аренда номера': 'Аренда номера',
-    'Виртуальные карты': 'Виртуальные карты',  
-    'Start by getting a number':'Начните с получения номера',
-    'Get started':'Начать'
+    'Error sending message':'Не удалось отправить сообщение',
+    'Wallet':'Кошелек','Transactions':'Транзакции',
+    'Dark Mode':'Темный режим','Light Mode':'Светлый режим'
   }
 };
 
@@ -1478,34 +1233,39 @@ function changeLanguage(lang) {
 function applyTranslations() {
   var tr = translations[currentLang];
   if (!tr) return;
-  document.querySelectorAll('[data-i18n]').forEach(function(el) { 
-    var k = el.getAttribute('data-i18n'); 
-    if (tr[k] !== undefined) el.textContent = tr[k]; 
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : (currentLang === 'ru' ? 'ru' : 'en');
+  document.querySelectorAll('[data-i18n]').forEach(function(el) {
+    var k = el.getAttribute('data-i18n');
+    el.textContent = tr[k] !== undefined ? tr[k] : (translations.en[k] !== undefined ? translations.en[k] : k);
   });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) { 
-    var k = el.getAttribute('data-i18n-placeholder'); 
-    if (tr[k] !== undefined) el.placeholder = tr[k]; 
+  [['data-i18n-placeholder','placeholder'],['data-i18n-title','title'],['data-i18n-aria-label','aria-label'],['data-i18n-alt','alt']].forEach(function(pair) {
+    document.querySelectorAll('[' + pair[0] + ']').forEach(function(el) {
+      var k = el.getAttribute(pair[0]);
+      el.setAttribute(pair[1], tr[k] !== undefined ? tr[k] : k);
+    });
   });
-  document.querySelectorAll('[data-i18n-title]').forEach(function(el) { 
-    var k = el.getAttribute('data-i18n-title'); 
-    if (tr[k] !== undefined) el.title = tr[k]; 
+  document.querySelectorAll('select option:not([data-i18n])').forEach(function(opt) {
+    var txt = canonicalText(opt.textContent.trim());
+    if (txt && tr[txt] !== undefined) opt.textContent = tr[txt];
   });
-  document.querySelectorAll('select option:not([data-i18n])').forEach(function(opt) { 
-    var txt = opt.textContent.trim(); 
-    if (txt && tr[txt] !== undefined) opt.textContent = tr[txt]; 
+  ['aria-label','title','placeholder','alt'].forEach(function(attr) {
+    document.querySelectorAll('[' + attr + ']').forEach(function(el) {
+      if (el.hasAttribute('data-notranslate')) return;
+      var raw = el.getAttribute(attr);
+      var translated = translateText(raw, tr);
+      if (translated !== raw) el.setAttribute(attr, translated);
+    });
   });
-  ultraScanTextNodes(tr);
+  ultraScanTextNodes(tr, currentLang);
 }
 
-function ultraScanTextNodes(tr) {
+function ultraScanTextNodes(tr, activeLang) {
   var root = document.documentElement;
-  var sortedKeys = Object.keys(tr).filter(function(k) { return k.length >= 2; });
-  sortedKeys.sort(function(a, b) { return b.length - a.length; });
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: function(node) {
       var parent = node.parentNode;
       if (!parent) return NodeFilter.FILTER_REJECT;
-      if (parent.closest && parent.closest('[data-notranslate]')) return NodeFilter.FILTER_REJECT;
+      if (parent.closest && parent.closest('[data-notranslate], script, style, noscript')) return NodeFilter.FILTER_REJECT;
       var tag = parent.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return NodeFilter.FILTER_REJECT;
       if (parent.hasAttribute && parent.hasAttribute('data-i18n')) return NodeFilter.FILTER_REJECT;
@@ -1513,43 +1273,14 @@ function ultraScanTextNodes(tr) {
       return NodeFilter.FILTER_ACCEPT;
     }
   });
-  var nodes = []; 
-  var n; 
-  while (n = walker.nextNode()) nodes.push(n);
-  function hasCJK(str) { return /[\u4e00-\u9fff\u3400-\u4dbf\u3000-\u303f\uff00-\uffef]/.test(str); }
-  var cjkKeys = [];
-  var nonCjkKeys = [];
-  for (var k = 0; k < sortedKeys.length; k++) {
-    if (hasCJK(sortedKeys[k])) { cjkKeys.push(sortedKeys[k]); }
-    else { nonCjkKeys.push(sortedKeys[k]); }
-  }
-  for (var i = 0; i < nodes.length; i++) {
-    var textNode = nodes[i]; 
-    var original = textNode.textContent; 
-    var result = original;
-    var trimmed = original.trim();
-    if (tr[trimmed] !== undefined) {
-      var prefix = original.substring(0, original.indexOf(trimmed));
-      var suffix = original.substring(original.indexOf(trimmed) + trimmed.length);
-      textNode.textContent = prefix + tr[trimmed] + suffix;
-      continue;
-    }
-    var isCJK = hasCJK(trimmed);
-    if (isCJK) {
-      for (var j = 0; j < cjkKeys.length; j++) {
-        var key = cjkKeys[j]; var val = tr[key];
-        if (result.indexOf(key) !== -1) { result = result.split(key).join(val); }
-      }
-    } else {
-      for (var j = 0; j < nonCjkKeys.length; j++) {
-        var key = nonCjkKeys[j]; var val = tr[key];
-        var escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var regex = new RegExp('\\b' + escaped + '\\b', 'gi');
-        if (regex.test(result)) { result = result.replace(regex, val); }
-      }
-    }
+  var nodes = [];
+  var node;
+  while (node = walker.nextNode()) nodes.push(node);
+  nodes.forEach(function(textNode) {
+    var original = textNode.textContent;
+    var result = translateText(original, tr);
     if (result !== original) textNode.textContent = result;
-  }
+  });
 }
 
 async function bootSequence() {
@@ -1626,4 +1357,64 @@ function updateThemeButton() {
       mobileLabel.textContent = 'Dark Mode';
     }
   }
+}
+
+// Extra Chinese shared-page translations.
+Object.assign(translations.zh, {
+  'Help Center':'帮助中心','General Questions':'常见问题','Virtual Numbers':'虚拟号码','Rent Numbers':'租用号码','eSIM Services':'eSIM 服务','Virtual Cards':'虚拟卡','About Us':'关于我们','Terms of Service':'服务条款','Refund Policy':'退款政策','Privacy Policy':'隐私政策','Contact Us':'联系我们','Search for a question...':'搜索问题...','All categories':'全部分类','All Categories':'全部分类','Back':'返回','Last updated: December 2026':'最后更新：2026年12月','Close':'关闭','Send Message':'发送消息','Your name':'您的姓名','Your email':'您的邮箱','Subject':'主题','Message':'留言','What is this about?':'这是关于什么？','Write your message here...':'在这里填写您的消息...','Send message':'发送消息','Google':'谷歌','Apple':'苹果','Telegram':'电报','OR':'或','Welcome back':'欢迎回来','Create account':'创建账户','Remember me':'记住我','Forgot password?':'忘记密码？','Log in':'登录','Log In':'登录','Sign Up':'注册','Sign in to your account':'登录您的账户','Create a password':'创建密码','Confirm Password':'确认密码','Name':'姓名','Email':'邮箱','Password':'密码','you@example.com':'you@example.com','Send reset link':'发送重置链接','Reset your password':'重置密码','Send us a message and we\'ll get back to you.':'发送消息给我们，我们会尽快回复您。','Message sent successfully':'消息发送成功','Error sending message':'消息发送失败'
+});
+// Extra Russian shared-page translations.
+Object.assign(translations.ru, {
+  'Help Center':'Центр помощи','General Questions':'Общие вопросы','Virtual Numbers':'Виртуальные номера','Rent Numbers':'Аренда номеров','eSIM Services':'Сервисы eSIM','Virtual Cards':'Виртуальные карты','About Us':'О нас','Terms of Service':'Условия обслуживания','Refund Policy':'Политика возврата','Privacy Policy':'Политика конфиденциальности','Contact Us':'Связаться с нами','Search for a question...':'Поиск по вопросам...','All categories':'Все категории','All Categories':'Все категории','Back':'Назад','Last updated: December 2026':'Последнее обновление: декабрь 2026','Close':'Закрыть','Send Message':'Отправить сообщение','Your name':'Ваше имя','Your email':'Ваш e-mail','Subject':'Тема','Message':'Сообщение','What is this about?':'Тема обращения','Write your message here...':'Напишите сообщение здесь...','Send message':'Отправить сообщение','Google':'Google','Apple':'Apple','Telegram':'Telegram','OR':'ИЛИ','Welcome back':'С возвращением','Create account':'Создать аккаунт','Remember me':'Запомнить меня','Forgot password?':'Забыли пароль?','Log in':'Войти','Log In':'Войти','Sign Up':'Регистрация','Sign in to your account':'Войдите в аккаунт','Create a password':'Создайте пароль','Confirm Password':'Подтверждение пароля','Name':'Имя','Email':'Электронная почта','Password':'Пароль','you@example.com':'you@example.com','Send reset link':'Отправить ссылку','Reset your password':'Сбросьте пароль','Send us a message and we\'ll get back to you.':'Отправьте нам сообщение — мы скоро ответим.','Message sent successfully':'Сообщение отправлено','Error sending message':'Не удалось отправить сообщение'
+});
+
+// Canonicalization and reversible translation helpers
+function getReverseTranslationMap() {
+  var reverse = {};
+  Object.keys(translations).forEach(function(lang) {
+    var dict = translations[lang];
+    Object.keys(dict).forEach(function(key) {
+      if (typeof dict[key] === 'string' && dict[key]) reverse[dict[key]] = key;
+    });
+  });
+  Object.keys(translations.en).forEach(function(key) { reverse[key] = key; });
+  return reverse;
+}
+
+function canonicalText(text) {
+  if (typeof text !== 'string' || !text) return text;
+  var reverse = getReverseTranslationMap();
+  var values = Object.keys(reverse).sort(function(a, b) { return b.length - a.length; });
+  var result = text;
+  values.forEach(function(value) {
+    if (!value || value === reverse[value]) return;
+    if (result.indexOf(value) !== -1) result = result.split(value).join(reverse[value]);
+  });
+  return result;
+}
+
+function translateText(text, tr) {
+  if (typeof text !== 'string' || !text.trim()) return text;
+  var canonical = canonicalText(text);
+  var exact = tr[canonical.trim()];
+  if (exact !== undefined) {
+    var start = text.indexOf(canonical.trim());
+    if (start >= 0) {
+      return text.substring(0, start) + exact + text.substring(start + canonical.trim().length);
+    }
+  }
+  var keys = Object.keys(tr).sort(function(a, b) { return b.length - a.length; });
+  var result = canonical;
+  keys.forEach(function(key) {
+    var value = tr[key];
+    if (typeof value !== 'string' || !value || result.indexOf(key) === -1) return;
+    if (key.length > 4 || /[\u0400-\u04ff\u4e00-\u9fff]/.test(key)) {
+      result = result.split(key).join(value);
+    } else {
+      var escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var regex = new RegExp('\\b' + escaped + '\\b', 'gi');
+      if (regex.test(result)) result = result.replace(regex, value);
+    }
+  });
+  return result;
 }

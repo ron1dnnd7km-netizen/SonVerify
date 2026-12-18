@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
   <div id="authPages"></div>
@@ -130,8 +130,10 @@
           <ul class="mobile-menu-list">
             <li class="menu-section-title" data-i18n="Menu">Menu</li>
             <li><button type="button" class="menu-nav-btn active" data-page="numbers" onclick="handleNav('numbers')"><i class="fas fa-home"></i> <span data-i18n="Home">Home</span></button></li>
+            <li><button type="button" class="menu-nav-btn" data-page="getnumber" onclick="handleNav('getnumber')"><i class="fas fa-shopping-cart"></i> <span data-i18n="Buy Number">Buy Number</span></button></li>
             <li><button class="menu-nav-btn" data-page="rent" onclick="handleNav('rent')"><i class="fas fa-calendar-alt"></i> Rent Number</button></li>
             <li><button type="button" class="menu-nav-btn" data-page="cards" onclick="handleNav('cards')"><i class="far fa-credit-card"></i> <span data-i18n="Virtual Card">Virtual Card</span></button></li>
+            <li><button type="button" class="menu-nav-btn" data-page="cards" onclick="handleNav('cards')"><i class="fas fa-gift"></i> <span data-i18n="Gift Cards">Gift Cards</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="esim" onclick="handleNav('esim')"><i class="fas fa-sim-card"></i> <span data-i18n="eSIM Numbers">eSIM Numbers</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="imessage" onclick="handleNav('imessage')"><i class="fab fa-apple"></i> <span data-i18n="iMessage Numbers">iMessage Numbers</span></button></li>
             <li><button type="button" class="menu-nav-btn" data-page="deposit" onclick="handleNav('deposit')"><i class="fas fa-wallet"></i> <span data-i18n="Add Funds">Add Funds</span></button></li>
@@ -164,6 +166,12 @@
             <li><button type="button" onclick="handleLogout()" class="logout-btn"><i class="fas fa-right-from-bracket"></i> <span data-i18n="Logout">Logout</span></button></li>
             <li><button type="button" onclick="handleDeleteAccount()" class="delete-btn"><i class="fas fa-trash-can"></i> <span data-i18n="Delete Account">Delete Account</span></button></li>
           </ul>
+        </div>
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" class="search-input" id="serviceSearch" placeholder="Search services..." aria-label="Search services">
+          </div>
         </div>
         <div class="sidebar-section">
           <div class="sidebar-title" data-i18n="Recommended">Recommended</div>
@@ -242,7 +250,7 @@
   <script src="js/modal.js?v=10"></script>
   <script src="js/page-extra.js?v=11"></script>
   <script src="js/pages.js?v=23"></script>
-  <script src="js/auth.js?v=11"></script>
+  <script src="js/auth.js?v=16"></script>
   <script src="js/app.js?v=12"></script>
 </body>
 </html>

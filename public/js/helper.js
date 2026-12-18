@@ -1,103 +1,46 @@
+// =======================================================================
+// helper.js — small shared utilities for the Sonverify front-end.
+// =======================================================================
+//
+// CORRECTION APPLIED:
+// This file previously contained a DUPLICATE `async function processDeposit()`
+// declared twice back-to-back. That was a bug:
+//   1. Two declarations of the same function — the second silently overwrote
+//      the first (a debug stub), which is confusing and a classic copy-paste
+//      error.
+//   2. The body was functionally WRONG for this codebase:
+//        - it branched on `selectedPaymentMethod === 'kora'`, but the deposit
+//          UI (see js/pages.js, selectPaymentMethod) sets the Bank/Card option
+//          to `'stripe'`, so that branch would never run;
+//        - it expected the server to return `public_key`, `reference`, `amount`,
+//          `currency`, `email`, `redirect_url` and built a Kora URL client-side,
+//          but the server endpoint `POST /api/deposit/kora` (see index.js)
+//          actually returns `{ payment_link, reference }` where `payment_link`
+//          is KoraPay's ready-made `checkout_url`.
+//
+// The canonical, correct `processDeposit` already lives in js/pages.js — it
+// branches on `'stripe'` -> `/api/deposit/kora` -> redirects to `payment_link`,
+// and on `'usdt'` / `'crypto'` -> `/api/deposit/plisio` -> `invoice_url`.
+//
+// Therefore `processDeposit` has been REMOVED from this file. Do NOT re-add it
+// here unless you also delete it from js/pages.js, otherwise you will reintroduce
+// a duplicate declaration (the last-loaded script wins, silently masking bugs).
+//
+// This file is intentionally kept lightweight. Add only truly shared, stateless
+// helpers here — never a function that is already defined in pages.js / app.js.
+// =======================================================================
 
-async function processDeposit() {
-  console.log('DEBUG selectedPaymentMethod:', selectedPaymentMethod);  // Should show 'kora' when Bank/Card is selected
-  // ...
-}async function processDeposit() {
-  if (selectedPaymentMethod === 'kora') {
-    // kora logic works now
-  }
+// Example of a safe, shared helper (kept generic on purpose):
+function clampAmount(value, min, max) {
+  var n = parseFloat(value);
+  if (isNaN(n)) return min;
+  if (n < min) return min;
+  if (max != null && n > max) return max;
+  return n;
+}
 
-  if (selectedPaymentMethod === 'usdt' && selectedDepositAmount < 5) {
-    showToast('Minimum for USDT TRC-20 is $5.00', 'error');
-    return;
-  }
-  if (selectedPaymentMethod === 'crypto' && selectedCryptoCurrency === 'USDT_TRX' && selectedDepositAmount < 5) {
-    showToast('Minimum for USDT TRC-20 is $5.00', 'error');
-    return;
-  }
-
-  var btn = document.getElementById('depositPayBtn');
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating payment...';
-  btn.disabled = true;
-
-  try {
-    // ===== KORA: Open hosted checkout in browser =====
-    if (selectedPaymentMethod === 'kora') {
-      var koraRes = await fetch('/api/deposit/kora', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: getUserEmail(),
-          amount: selectedDepositAmount,
-          currency: selectedBankCurrency
-        })
-      });
-      var koraData = await koraRes.json();
-
-      if (koraData.error) {
-        showToast(koraData.error, 'error');
-        updatePayButton();
-        btn.disabled = false;
-        return;
-      }
-
-      // Build Kora hosted checkout URL
-      var koraUrl = 'https://korapay.com/payment/' + koraData.public_key +
-        '?reference=' + koraData.reference +
-        '&amount=' + koraData.amount +
-        '&currency=' + koraData.currency +
-        '&email=' + encodeURIComponent(koraData.email) +
-        '&redirect_url=' + encodeURIComponent(koraData.redirect_url);
-
-      // Redirect user directly to Kora (browser handles Cloudflare)
-      window.location.href = koraUrl;
-      return;
-    }
-
-    // ===== PLISIO: Server-side invoice creation =====
-    var endpoint, payload, redirectField;
-
-    if (selectedPaymentMethod === 'usdt') {
-      endpoint = '/api/deposit/plisio';
-      payload = {
-        email: getUserEmail(),
-        amount: selectedDepositAmount,
-        pay_currency: 'USDT_TRX'
-      };
-      redirectField = 'invoice_url';
-    } else {
-      endpoint = '/api/deposit/plisio';
-      payload = {
-        email: getUserEmail(),
-        amount: selectedDepositAmount,
-        pay_currency: selectedCryptoCurrency
-      };
-      redirectField = 'invoice_url';
-    }
-
-    showDepositLoadingOverlay();
-
-    var res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    var data = await res.json();
-
-    if (data.error) {
-      hideDepositLoadingOverlay();
-      showToast(data.error, 'error');
-    } else if (data[redirectField]) {
-      window.location.href = data[redirectField];
-    } else {
-      hideDepositLoadingOverlay();
-      showToast('Unexpected response from payment provider', 'error');
-    }
-  } catch (err) {
-    hideDepositLoadingOverlay();
-    showToast('Error: ' + err.message, 'error');
-  }
-
-  updatePayButton();
-  btn.disabled = false;
+// Expose for any page that wants a consistent minimum-deposit guard message.
+function getDepositMinMessage(method) {
+  if (method === 'usdt') return 'Minimum for USDT TRC-20 is $5.00';
+  return 'Minimum deposit is $2.00';
 }
