@@ -329,20 +329,12 @@ app.get('/api/auth/social-config', function(req, res) {
     googleClientId: process.env.GOOGLE_CLIENT_ID || '102973177206-ie00t20u29qbnr3d0ks89b9t7l5bb08p.apps.googleusercontent.com',
     telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || 'SonverifyLoginBot',
     appleClientId: process.env.APPLE_CLIENT_ID || '',
-    appleRedirectUri: process.env.APPLE_REDIRECT_URI || (process.env.FRONTEND_URL || 'http://localhost:3000') + '/api/auth/apple/callback'
+    appleRedirectUri: process.env.APPLE_REDIRECT_URI || (process.env.FRONTEND_URL || 'https://sonverify.com').replace(/\/$/, '') + '/api/auth/apple/callback'
   });
 });
 
-// Google sign-in. The frontend obtains a Google OAuth access token via Google
-// Identity Services and posts it here. The server verifies the token with
-// Google (so the email is trusted, not sent by the browser), then creates or
-// looks up the account and returns the session email — same shape as /login.
-// NOTE: the path is /api/auth/google-token (not /api/auth/google) because
-// social-auth.js already registers POST /api/auth/google for the ID-token
-// flow at startup (line ~90, before this route). A distinct path keeps Express
-// from handing the request to that earlier handler, which expects a
-// `credential` field and would otherwise reject our access token with
-// "Google credential is required".
+// Keep accepting the legacy access_token payload for existing clients. The
+// landing page and app use social-auth.js at /api/auth/google instead.
 app.post('/api/auth/google-token', async function(req, res) {
   var accessToken = req.body && req.body.access_token;
   if (!accessToken) return res.status(400).json({ error: 'Missing Google credential.' });

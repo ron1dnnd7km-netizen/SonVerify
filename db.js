@@ -100,6 +100,9 @@ function buildSslConfig(connectionString) {
 
 const connectionString = process.env.DATABASE_URL;
 const ssl = buildSslConfig(connectionString);
+const isProductionRuntime = process.env.NODE_ENV === 'production' ||
+  Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
+const allowSqliteFallback = !isProductionRuntime && !connectionString;
 
 // Log the host (without credentials) so you can confirm you're pointing at the right DB.
 try {
@@ -173,8 +176,16 @@ async function query(text, params) {
       return await withRetry(() => pool.query(text, pgParams), 'query');
     } catch (pgErr) {
       postgresUnavailable = true;
+      if (!allowSqliteFallback) {
+        console.error('[db] PostgreSQL unavailable; local SQLite fallback is disabled:', pgErr.message);
+        throw new Error('Database temporarily unavailable');
+      }
       console.warn('[db] PostgreSQL unavailable — switching to local SQLite fallback:', pgErr.message);
     }
+  }
+
+  if (!allowSqliteFallback) {
+    throw new Error('Database temporarily unavailable');
   }
 
   try {
@@ -251,7 +262,11 @@ testConnection()
   })
   .catch(function (err) {
     postgresUnavailable = true;
-    openFallbackDb();
     console.error('[DB] ❌ Cannot connect to database:', err.message);
+    if (allowSqliteFallback) {
+      openFallbackDb();
+    } else {
+      console.error('[DB] Local SQLite fallback is disabled; requests will report the database outage instead of showing stale local data.');
+    }
     console.error('[DB] Check: (1) DATABASE_URL in .env is current, (2) the Railway Postgres service is running and not paused/sleeping, (3) your network can reach the DB host shown above.');
   });

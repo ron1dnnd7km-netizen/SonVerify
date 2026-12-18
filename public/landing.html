@@ -4743,12 +4743,8 @@ html[data-theme="dark"] #googleLoginBtn span {
     });
   }
 
-  /* GOOGLE SIGN-IN — #googleLoginBtn is decorative until wired up. We load
-     Google Identity Services, read the client id from /api/auth/social-config,
-     and use the OAuth token flow so the custom-styled button opens Google's
-     popup. The access token is sent to /api/auth/google-token, which verifies it
-     with Google and creates / looks up the account. (The -token path avoids
-     social-auth.js, which already owns /api/auth/google for the ID-token flow.) */
+  /* GOOGLE SIGN-IN — use the shared Google auth endpoint for both sign-in and
+     sign-up so account linking and session handling stay consistent. */
   (function initGoogleAuth() {
     const googleBtn = document.getElementById('googleLoginBtn');
     if (!googleBtn) return;
@@ -4771,18 +4767,21 @@ html[data-theme="dark"] #googleLoginBtn span {
           client_id: clientId,
           scope: 'openid email profile',
           callback: async (resp) => {
-            if (!resp || !resp.access_token) { setAuthError(activeForm(), 'Google sign-in was cancelled.'); return; }
+            if (!resp || resp.error || !resp.access_token) {
+              setAuthError(activeForm(), (resp && resp.error_description) || 'Google sign-in was cancelled.');
+              return;
+            }
             const af = activeForm();
             setAuthBusy(af, true, 'Finishing Google sign-in…');
             try {
-              const res = await fetch('/api/auth/google-token', {
+              const res = await fetch('/api/auth/google', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ access_token: resp.access_token })
+                body: JSON.stringify({ accessToken: resp.access_token })
               });
               const data = await res.json();
               setAuthBusy(af, false);
-              if (data.error) { setAuthError(af, data.error); return; }
+              if (!res.ok || data.error) { setAuthError(af, data.error || 'Google sign-in failed. Please try again.'); return; }
               const btn = af.querySelector('.auth-submit');
               if (btn) { btn.innerHTML = '✓ Signed in'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }
               persistAndRedirect(data.email, true);

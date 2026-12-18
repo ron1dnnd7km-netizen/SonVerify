@@ -2,13 +2,19 @@ const crypto = require('crypto');
 
 module.exports = function setupSocialAuth(app, db, createUserSession) {
   if (typeof db.ensureSocialAuthColumns === 'function') db.ensureSocialAuthColumns();
+  var isProductionRuntime = process.env.NODE_ENV === 'production' ||
+    Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
+  var defaultFrontendUrl = isProductionRuntime
+    ? 'https://sonverify.com'
+    : 'http://localhost:' + (process.env.PORT || 3000);
+  var frontendUrl = (process.env.FRONTEND_URL || defaultFrontendUrl).replace(/\/$/, '');
 
   app.get('/api/auth/social-config', function(req, res) {
     res.json({
       googleClientId: process.env.GOOGLE_CLIENT_ID || '102973177206-ie00t20u29qbnr3d0ks89b9t7l5bb08p.apps.googleusercontent.com',
       telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || 'SonverifyLoginBot',
       appleClientId: process.env.APPLE_CLIENT_ID || '',
-      appleRedirectUri: process.env.APPLE_REDIRECT_URI || (process.env.FRONTEND_URL || 'http://localhost:3000') + '/api/auth/apple/callback'
+      appleRedirectUri: process.env.APPLE_REDIRECT_URI || frontendUrl + '/api/auth/apple/callback'
     });
   });
 
@@ -73,11 +79,9 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
         await db.prepare('UPDATE users SET google_subject=$1,auth_provider=$2 WHERE email=$3').run(payload.sub, 'google', existing.email);
       }
 
-      var frontend = (process.env.FRONTEND_URL || 'https://sonverify.com').replace(/\/$/, '');
-      if (process.env.NODE_ENV !== 'production') frontend = 'http://localhost:' + (process.env.PORT || 3000);
       var authenticatedEmail = existing ? existing.email : email;
       if (createUserSession) createUserSession(authenticatedEmail, res);
-      res.redirect(frontend + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
+      res.redirect(frontendUrl + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
     } catch (err) {
       console.error('[AUTH] Google redirect callback error:', err.message);
       res.status(500).send('Google sign-in failed');
@@ -109,7 +113,7 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
       } else {
         await db.prepare('UPDATE users SET name=$1,telegram_id=$2,auth_provider=$3 WHERE email=$4').run(name, telegramId, 'telegram', existing.email);
       }
-      var frontend = (process.env.FRONTEND_URL || 'https://sonverify.com').replace(/\/$/, '');
+      var frontend = frontendUrl;
       var authenticatedEmail = existing ? existing.email : email;
       if (createUserSession) createUserSession(authenticatedEmail, res);
       res.redirect(frontend + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
