@@ -482,6 +482,14 @@ window.getRentCountryOptions = function() {
   return options;
 };
 
+function localizedCountryName(country) {
+  var code = String(country && country.code || '').toUpperCase();
+  var fallback = (country && country.name) || '';
+  if (!/^[A-Z]{2}$/.test(code) || typeof Intl === 'undefined' || typeof Intl.DisplayNames !== 'function') return fallback;
+  var locale = typeof currentLang === 'string' ? currentLang : document.documentElement.lang || 'en';
+  return new Intl.DisplayNames([locale], { type: 'region' }).of(code) || fallback;
+}
+
 // =======================================================================
 // ===== RESPONSIVE STYLES =====
 // =======================================================================
@@ -597,6 +605,7 @@ window.loadRentPageData = async function(main) {
     rentCountryOptions = window.getRentCountryOptions();
   }
   
+  if (!main.isConnected || window.currentPage !== 'rent') return;
   renderRentPageContent(main, rentCountryOptions);
 };
 
@@ -618,21 +627,22 @@ function renderRentPageContent(main, rentCountryOptions) {
       var status = rental.status || 'active';
       var isActive = status === 'active';
       var statusText = ({ active: 'Active', expired: 'Expired', cancelled: 'Cancelled', pending: 'Pending' })[status] || 'Unknown';
+      var localizedStatus = t(statusText);
       var statusColor = isActive ? '#0d9b7a' : '#d93025';
       
       var orderInfoHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin-top:10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;flex-wrap:wrap;gap:6px;">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<span style="font-size:11px;font-weight:700;color:' + statusColor + ';background:rgba(' + (isActive ? '13,155,122' : '217,48,37') + ',.1);padding:2px 8px;border-radius:6px;">' + statusText.toUpperCase() + '</span>' +
+          '<span style="font-size:11px;font-weight:700;color:' + statusColor + ';background:rgba(' + (isActive ? '13,155,122' : '217,48,37') + ',.1);padding:2px 8px;border-radius:6px;">' + localizedStatus.toUpperCase() + '</span>' +
           '<span style="font-size:11px;color:var(--text-muted);">' + rentalEscapeHtml(planName) + '</span>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:13px;font-weight:700;color:var(--accent);">$' + cost.toFixed(2) + '</span>' +
-          (isActive && hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">•</span><span style="font-size:11px;color:var(--text-muted);">' + td + ' left</span>' : (hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">Ends: ' + ed.toLocaleDateString() + '</span>' : '<span style="font-size:11px;color:var(--text-muted);">Expiry unavailable</span>')) +
+          (isActive && hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">•</span><span style="font-size:11px;color:var(--text-muted);">' + td + ' ' + t('left') + '</span>' : (hasExpiry ? '<span style="font-size:11px;color:var(--text-muted);">' + t('Ends:') + ' ' + ed.toLocaleDateString() + '</span>' : '<span style="font-size:11px;color:var(--text-muted);">' + t('Expiry unavailable') + '</span>')) +
         '</div>' +
       '</div>';
       
       var sl = smsCount > 0
-        ? '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:6px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;"><i class="fas fa-envelope" style="color:var(--accent);font-size:12px;"></i><span style="font-size:11px;color:var(--text-secondary);font-weight:500;">' + smsCount + ' message' + (smsCount > 1 ? 's' : '') + '</span><i class="fas fa-chevron-right" style="font-size:10px;color:var(--accent);margin-left:auto;"></i></div>'
+        ? '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:6px;background:var(--bg-primary);border:1px solid var(--border);border-radius:8px;"><i class="fas fa-envelope" style="color:var(--accent);font-size:12px;"></i><span style="font-size:11px;color:var(--text-secondary);font-weight:500;">' + smsCount + ' ' + t(smsCount === 1 ? 'message' : 'messages') + '</span><i class="fas fa-chevron-right" style="font-size:10px;color:var(--accent);margin-left:auto;"></i></div>'
         : '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:6px;color:var(--text-muted);font-size:11px;"><i class="far fa-comment-dots" style="opacity:.4;"></i> No messages yet</div>';
       
       return '<div class="rental-item" onclick="showRentalDetails(' + rentalInlineArg(rental.id) + ')">' +
@@ -641,7 +651,7 @@ function renderRentPageContent(main, rentCountryOptions) {
           '<div style="flex:1;min-width:0;">' +
             '<div style="font-family:\'Courier New\',monospace;font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:1px;">' + rentalEscapeHtml(pd) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">' +
-              '<div style="font-size:11px;color:var(--text-muted);">Rented: ' + createdAt.toLocaleDateString() + '</div>' +
+              '<div style="font-size:11px;color:var(--text-muted);">' + t('Rented:') + ' ' + createdAt.toLocaleDateString() + '</div>' +
               (smsCount > 0 ? '<div style="width:4px;height:4px;border-radius:50%;background:var(--accent);"></div><div style="font-size:11px;color:var(--accent);font-weight:600;">' + smsCount + ' SMS</div>' : '') +
             '</div>' +
           '</div>' +
@@ -652,7 +662,7 @@ function renderRentPageContent(main, rentCountryOptions) {
   }
 
   var countryOptionsHTML = rentCountryOptions.map(function(c) {
-    return '<option value="' + c.code + '">' + c.flag + ' ' + c.name + (c.total > 0 ? ' (' + c.total + ' available)' : '') + '</option>';
+    return '<option value="' + c.code + '">' + c.flag + ' ' + localizedCountryName(c) + (c.total > 0 ? ' (' + c.total + ' ' + t('available') + ')' : '') + '</option>';
   }).join('');
   
   if (rentCountryOptions.length === 0) countryOptionsHTML = '<option value="">Loading...</option>';
@@ -1196,7 +1206,7 @@ function renderGiftCardsTab(container) {
     contentHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;">' +
       giftCardCountries.map(function(c) {
         var s = selectedGiftCountry === c.code;
-        return '<div onclick="selectGiftCountry(\'' + c.code + '\')" style="padding:12px 8px;background:' + (s ? 'var(--accent-dim)' : 'var(--bg-primary)') + ';border:2px solid ' + (s ? 'var(--accent)' : 'var(--border)') + ';border-radius:12px;text-align:center;cursor:pointer;"><div style="font-size:28px;margin-bottom:4px;">' + c.flag + '</div><div style="font-size:11px;font-weight:600;color:' + (s ? 'var(--accent)' : 'var(--text-secondary)') + ';">' + c.name + '</div></div>';
+        return '<div onclick="selectGiftCountry(\'' + c.code + '\')" style="padding:12px 8px;background:' + (s ? 'var(--accent-dim)' : 'var(--bg-primary)') + ';border:2px solid ' + (s ? 'var(--accent)' : 'var(--border)') + ';border-radius:12px;text-align:center;cursor:pointer;"><div style="font-size:28px;margin-bottom:4px;">' + c.flag + '</div><div style="font-size:11px;font-weight:600;color:' + (s ? 'var(--accent)' : 'var(--text-secondary)') + ';">' + localizedCountryName(c) + '</div></div>';
       }).join('') + '</div>';
   } else if (giftCardStep === 2) {
     var cards = giftCardTypes[selectedGiftCountry] || [];
