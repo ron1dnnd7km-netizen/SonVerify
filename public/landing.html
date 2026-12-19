@@ -4707,11 +4707,28 @@ html[data-theme="dark"] #googleLoginBtn span {
   });
 
   const landingTextOrigins = new WeakMap();
+  const landingAttributeOrigins = new WeakMap();
+  const landingOriginalTitle = document.title;
+  const landingDescription = document.querySelector('meta[name="description"]');
+  const landingOriginalDescription = landingDescription ? landingDescription.content : '';
 
   function landingTranslateText(text, dict) {
+    if (!dict) return text;
     const trimmed = text.trim();
     const exact = dict[trimmed];
     return exact === undefined ? text : text.replace(trimmed, exact);
+  }
+
+  function landingTranslateAttribute(element, attr, dict) {
+    const current = element.getAttribute(attr);
+    if (!current) return;
+    const slots = landingAttributeOrigins.get(element) || {};
+    const previous = slots[attr];
+    const original = previous && previous.translated === current ? previous.original : current;
+    const translated = landingTranslateText(original, dict);
+    slots[attr] = { original, translated };
+    landingAttributeOrigins.set(element, slots);
+    if (translated !== current) element.setAttribute(attr, translated);
   }
 
   // Translate complete text nodes so short dictionary entries cannot alter
@@ -4719,8 +4736,7 @@ html[data-theme="dark"] #googleLoginBtn span {
   function landingTranslate() {
     const lang = landingCurrentLang();
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
-    const dict = LANDING_T[lang];
-    if (!dict) return;
+    const dict = LANDING_T[lang] || {};
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const p = node.parentNode;
@@ -4745,25 +4761,23 @@ html[data-theme="dark"] #googleLoginBtn span {
     document.querySelectorAll('[placeholder], [title], [aria-label], [alt]').forEach((el) => {
       if (el.closest('[data-notranslate]')) return;
       ['placeholder', 'title', 'aria-label', 'alt'].forEach((attr) => {
-        const value = el.getAttribute(attr);
-        if (!value) return;
-        const translated = landingTranslateText(value, dict);
-        if (translated !== value) el.setAttribute(attr, translated);
+        landingTranslateAttribute(el, attr, dict);
       });
     });
-    document.title = landingTranslateText(document.title, dict);
-    const description = document.querySelector('meta[name="description"]');
-    if (description) description.content = landingTranslateText(description.content, dict);
+    document.title = landingTranslateText(landingOriginalTitle, dict);
+    if (landingDescription) landingDescription.content = landingTranslateText(landingOriginalDescription, dict);
   }
 
   function landingSetLang(lang) {
     if (!LANDING_LANGS[lang]) lang = 'en';
     if (lang === landingCurrentLang()) { landingCloseLangMenus(); return; }
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
     localStorage.setItem('language', lang);
-    // Reload so translation runs from a clean (English) DOM. Switching away
-    // from English mutates text nodes, so re-translation from a non-English
-    // state is unreliable — a fresh page load is the robust path.
-    window.location.reload();
+    landingUpdateLangUI(lang);
+    landingTranslate();
+    landingCloseLangMenus();
+    requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
   }
 
   function landingUpdateLangUI(lang) {
@@ -4811,10 +4825,16 @@ html[data-theme="dark"] #googleLoginBtn span {
 
   // Initial UI + translation on load
   landingUpdateLangUI(landingCurrentLang());
-  if (landingCurrentLang() !== 'en') {
-    landingTranslate();
-    new MutationObserver(landingTranslate).observe(document.body, { childList: true, characterData: true, subtree: true });
-  }
+  if (landingCurrentLang() !== 'en') landingTranslate();
+  new MutationObserver(() => {
+    if (landingCurrentLang() !== 'en') landingTranslate();
+  }).observe(document.body, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
+  });
 
 
   /* ---------- Active nav link via scroll spy ---------- */

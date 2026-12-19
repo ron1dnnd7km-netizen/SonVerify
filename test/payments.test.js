@@ -60,6 +60,9 @@ test('Kora deposits are authenticated, status is owner-scoped, and signed credit
     NODE_ENV: 'test',
     PORT: String(port),
     KORAPAY_SECRET_KEY: 'test-korapay-secret',
+    NOWPAYMENTS_API_KEY: 'test-nowpayments-key',
+    CRYPTOMUS_API_KEY: 'test-cryptomus-key',
+    PLISIO_SECRET_KEY: 'test-plisio-key',
     FRONTEND_URL: 'https://sonverify.test',
     BACKEND_URL: 'https://api.sonverify.test',
     KORA_CAPTURE_FILE: capturePath
@@ -153,7 +156,7 @@ test('Kora deposits are authenticated, status is owner-scoped, and signed credit
   const completedStatus = await fetch(statusUrl, { headers: { Cookie: cookie } });
   assert.deepEqual(await completedStatus.json(), { status: 'completed', amount: 10 });
 
-  const database = new Database(path.join(tempDir, 'sonverify-fallback.sqlite'), { readonly: true });
+  const database = new Database(path.join(tempDir, 'sonverify-fallback.sqlite'));
   const balanceAfterFirstCallback = database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance;
   assert.equal(balanceAfterFirstCallback, 10);
   const replay = await sendWebhook(webhookBody, signature);
@@ -195,5 +198,113 @@ test('Kora deposits are authenticated, status is owner-scoped, and signed credit
     status: 'pending',
     amount: 20
   });
+
+  const unauthenticatedPlisio = await fetch(url + '/api/deposit/plisio', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, amount: 5 })
+  });
+  assert.equal(unauthenticatedPlisio.status, 401);
+
+  const cryptoReference = 'DEP-NOW-' + crypto.randomUUID();
+  database.prepare(
+    "INSERT INTO deposits (email,amount,method,status,reference,pay_currency) VALUES (?,?,?,?,?,?)"
+  ).run(email, 5, 'crypto', 'pending', cryptoReference, 'TRX');
+  const unverifiedCryptoCallback = await fetch(url + '/api/deposit/crypto-callback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id: cryptoReference, payment_status: 'finished', price_amount: 5 })
+  });
+  assert.equal(unverifiedCryptoCallback.status, 401);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback);
+
+  const cryptoToken = crypto.createHmac('sha256', env.NOWPAYMENTS_API_KEY).update(cryptoReference).digest('hex');
+  const sendCryptoCallback = () => fetch(url + '/api/deposit/crypto-callback?sv_token=' + cryptoToken, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      order_id: cryptoReference,
+      payment_status: 'finished',
+      price_amount: 5,
+      actually_paid: 500000
+    })
+  });
+  const cryptoCallbacks = await Promise.all([sendCryptoCallback(), sendCryptoCallback()]);
+  assert.deepEqual(cryptoCallbacks.map((response) => response.status), [200, 200]);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 5);
+
+  const plisioReference = 'DEP-PLISIO-' + crypto.randomUUID();
+  database.prepare(
+    "INSERT INTO deposits (email,amount,method,status,reference,pay_currency) VALUES (?,?,?,?,?,?)"
+  ).run(email, 7, 'crypto', 'pending', plisioReference, 'TRX');
+  const unverifiedPlisioCallback = await fetch(url + '/api/deposit/plisio-callback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_number: plisioReference, status: 'completed', source_amount: 7000 })
+  });
+  assert.equal(unverifiedPlisioCallback.status, 401);
+
+  const plisioToken = crypto.createHmac('sha256', env.PLISIO_SECRET_KEY).update(plisioReference).digest('hex');
+  const sendPlisioCallback = () => fetch(url + '/api/deposit/plisio-callback?sv_token=' + plisioToken, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_number: plisioReference, status: 'completed', source_amount: 7000 })
+  });
+  const plisioCallbacks = await Promise.all([sendPlisioCallback(), sendPlisioCallback()]);
+  assert.deepEqual(plisioCallbacks.map((response) => response.status), [200, 200]);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 12);
+
+  const numbersUrl = url + '/api/numbers/' + encodeURIComponent(email);
+  assert.equal((await fetch(numbersUrl)).status, 401);
+  assert.equal((await fetch(numbersUrl, { headers: { Cookie: otherCookie } })).status, 403);
+  const expiredNumber = database.prepare(
+    'INSERT INTO numbers (email,service_name,service_id,phone,status,time_left,total_time,cost,code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(email, 'Test', 'test', '+15555550100', 'waiting', 0, 60, 4, null, '2000-01-01 00:00:00');
+  const loadNumbers = () => fetch(numbersUrl, { headers: { Cookie: cookie } });
+  const loads = await Promise.all([loadNumbers(), loadNumbers()]);
+  assert.deepEqual(loads.map((response) => response.status), [200, 200]);
+  assert.equal(database.prepare('SELECT status FROM numbers WHERE id = ?').get(expiredNumber.lastInsertRowid).status, 'expired');
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 16);
+
+  const manuallyExpiredNumber = database.prepare(
+    'INSERT INTO numbers (email,service_name,service_id,phone,status,time_left,total_time,cost,code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(email, 'Test', 'test', '+15555550101', 'waiting', 300, 300, 6, null, new Date().toISOString());
+  const expireNumber = () => fetch(url + '/api/numbers/' + manuallyExpiredNumber.lastInsertRowid + '/expire', {
+    method: 'POST',
+    headers: { Cookie: cookie }
+  });
+  const unauthenticatedExpire = await fetch(url + '/api/numbers/' + manuallyExpiredNumber.lastInsertRowid + '/expire', { method: 'POST' });
+  assert.equal(unauthenticatedExpire.status, 401);
+  const earlyExpire = await expireNumber();
+  assert.equal(earlyExpire.status, 409);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 16);
+  database.prepare('UPDATE numbers SET created_at = ? WHERE id = ?')
+    .run('2000-01-01 00:00:00', manuallyExpiredNumber.lastInsertRowid);
+  const expireResponses = await Promise.all([expireNumber(), expireNumber()]);
+  assert.deepEqual(expireResponses.map((response) => response.status), [200, 200]);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 22);
+
+  const deletedNumber = database.prepare(
+    'INSERT INTO numbers (email,service_name,service_id,phone,status,time_left,total_time,cost,code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(email, 'Test', 'test', '+15555550102', 'waiting', 300, 300, 2, null, new Date().toISOString());
+  const deleteNumber = () => fetch(url + '/api/numbers/' + deletedNumber.lastInsertRowid, {
+    method: 'DELETE',
+    headers: { Cookie: cookie }
+  });
+  assert.equal((await fetch(url + '/api/numbers/' + deletedNumber.lastInsertRowid, { method: 'DELETE' })).status, 401);
+  const deleteResponses = await Promise.all([deleteNumber(), deleteNumber()]);
+  assert.equal(deleteResponses.filter((response) => response.status === 200).length, 1);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 24);
+
+  const cancelledNumber = database.prepare(
+    'INSERT INTO numbers (email,service_name,service_id,phone,status,time_left,total_time,cost,code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(email, 'Test', 'test', '+15555550103', 'waiting', 300, 300, 3, null, new Date().toISOString());
+  const cancelNumber = () => fetch(url + '/api/numbers/' + cancelledNumber.lastInsertRowid + '/cancel', {
+    method: 'POST',
+    headers: { Cookie: cookie }
+  });
+  const cancelResponses = await Promise.all([cancelNumber(), cancelNumber()]);
+  assert.deepEqual(cancelResponses.map((response) => response.status), [200, 200]);
+  assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 27);
   database.close();
 });

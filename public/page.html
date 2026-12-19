@@ -4325,17 +4325,40 @@ html[data-theme="dark"] .faq-item {
     'Find answers to common questions about Sonverify.':'Найдите ответы на часто задаваемые вопросы о Sonverify.','Search for a question...':'Поиск по вопросам...','Search for a question…':'Поиск по вопросам…','All categories':'Все категории','All Categories':'Все категории','General questions':'Общие вопросы','Virtual numbers':'Виртуальные номера','Rent numbers':'Аренда номеров','eSIM services':'Сервисы eSIM','Virtual cards':'Виртуальные карты','Refund Policy':'Политика возврата','Terms of Service':'Условия обслуживания','Privacy Policy':'Политика конфиденциальности','About Us':'О нас','Contact us':'Связаться с нами','Last updated: December 2026':'Последнее обновление: декабрь 2026','Send us a message and we\'ll get back to you. Your message is sent to our support team.':'Отправьте нам сообщение — мы скоро ответим. Ваше сообщение отправится в службу поддержки.','Your name':'Ваше имя','Your email':'Ваш e-mail','What is this about?':'Тема обращения','Write your message here...':'Напишите сообщение здесь...','Send message':'Отправить сообщение','Send message →':'Отправить сообщение →','Name':'Имя','Email':'Электронная почта','Subject':'Тема','Message':'Сообщение','Google':'Google','Apple':'Apple','Telegram':'Telegram','OR':'ИЛИ','Welcome back':'С возвращением','Create Account':'Создать аккаунт','Create account':'Создать аккаунт','Password':'Пароль','Remember me':'Запомнить меня','Forgot Password?':'Забыли пароль?','Forgot password?':'Забыли пароль?','Log In':'Войти','Log in':'Войти','Sign Up':'Регистрация','Sign up':'Регистрация','Sign in':'Войти','Your name':'Ваше имя','you@example.com':'you@example.com','Enter your password':'Введите пароль','Create a password':'Создайте пароль'
   });
 
+  const landingTextOrigins = new WeakMap();
+  const landingAttributeOrigins = new WeakMap();
+  const landingOriginalTitle = document.title;
+  const landingDescription = document.querySelector('meta[name="description"]');
+  const landingOriginalDescription = landingDescription ? landingDescription.content : '';
+
+  function landingTranslateText(text, dict) {
+    if (!dict) return text;
+    const trimmed = text.trim();
+    const exact = dict[trimmed];
+    return exact === undefined ? text : text.replace(trimmed, exact);
+  }
+
+  function landingTranslateAttribute(element, attr, dict) {
+    const current = element.getAttribute(attr);
+    if (!current) return;
+    const slots = landingAttributeOrigins.get(element) || {};
+    const previous = slots[attr];
+    const original = previous && previous.translated === current ? previous.original : current;
+    const translated = landingTranslateText(original, dict);
+    slots[attr] = { original, translated };
+    landingAttributeOrigins.set(element, slots);
+    if (translated !== current) element.setAttribute(attr, translated);
+  }
+
   // Walk every text node and swap any string present in the dictionary.
   function landingTranslate() {
     const lang = landingCurrentLang();
-    const dict = LANDING_T[lang];
-    if (!dict) return;
-    const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    const dict = LANDING_T[lang] || {};
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const p = node.parentNode;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        if (p.closest && p.closest('[data-notranslate], script, style, noscript')) return NodeFilter.FILTER_REJECT;
+        if (!p || p.closest && p.closest('[data-notranslate], script, style, noscript, input, textarea, [contenteditable="true"]')) return NodeFilter.FILTER_REJECT;
         const t = node.textContent;
         if (!t || !t.trim()) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
@@ -4345,19 +4368,19 @@ html[data-theme="dark"] .faq-item {
     let n;
     while ((n = walker.nextNode())) nodes.push(n);
     nodes.forEach((node) => {
-      let text = node.textContent;
-      keys.forEach((k) => {
-        if (text.indexOf(k) !== -1) {
-          // Avoid replacing inside words by requiring word-ish boundaries for short keys.
-          if (k.length <= 4 && !/^[^\w]+$/.test(k)) {
-            text = text.replace(new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), dict[k]);
-          } else {
-            text = text.split(k).join(dict[k]);
-          }
-        }
-      });
-      if (text !== node.textContent) node.textContent = text;
+      const current = node.textContent;
+      const previous = landingTextOrigins.get(node);
+      const original = previous && previous.translated === current ? previous.original : current;
+      const translated = landingTranslateText(original, dict);
+      landingTextOrigins.set(node, { original, translated });
+      if (translated !== current) node.textContent = translated;
     });
+    document.querySelectorAll('[placeholder], [title], [aria-label], [alt]').forEach((el) => {
+      if (el.closest('[data-notranslate]')) return;
+      ['placeholder', 'title', 'aria-label', 'alt'].forEach((attr) => landingTranslateAttribute(el, attr, dict));
+    });
+    document.title = landingTranslateText(landingOriginalTitle, dict);
+    if (landingDescription) landingDescription.content = landingTranslateText(landingOriginalDescription, dict);
   }
 
   // Re-translate dynamically rendered content (auth modal labels, FAQ, etc.).
@@ -4367,11 +4390,13 @@ html[data-theme="dark"] .faq-item {
   function landingSetLang(lang) {
     if (!LANDING_LANGS[lang]) lang = 'en';
     if (lang === landingCurrentLang()) { landingCloseLangMenus(); return; }
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
     localStorage.setItem('language', lang);
-    // Reload so translation runs from a clean (English) DOM. Switching away
-    // from English mutates text nodes, so re-translation from a non-English
-    // state is unreliable — a fresh page load is the robust path.
-    window.location.reload();
+    landingUpdateLangUI(lang);
+    landingTranslate();
+    landingCloseLangMenus();
+    requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
   }
 
   function landingUpdateLangUI(lang) {
@@ -4419,7 +4444,16 @@ html[data-theme="dark"] .faq-item {
 
   // Initial UI + translation on load
   landingUpdateLangUI(landingCurrentLang());
-  if (landingCurrentLang() !== 'en') { landingTranslate(); landingTranslateLater(); }
+  if (landingCurrentLang() !== 'en') landingTranslate();
+  new MutationObserver(() => {
+    if (landingCurrentLang() !== 'en') landingTranslate();
+  }).observe(document.body, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
+  });
 
 
   /* ---------- Active nav link via scroll spy ---------- */

@@ -10,6 +10,7 @@ const path = require('path');
 var fallbackDb;
 var fallbackReady = false;
 var postgresUnavailable = false;
+var sqliteTransactionQueue = Promise.resolve();
 
 function isPostgresConnectionError(err) {
   var message = String(err && err.message || err);
@@ -324,25 +325,33 @@ async function withTransaction(callback) {
   }
 
   if (allowSqliteFallback) {
-    const local = openFallbackDb();
-    local.exec('BEGIN IMMEDIATE');
+    let releaseTransaction;
+    const previousTransaction = sqliteTransactionQueue;
+    sqliteTransactionQueue = new Promise((resolve) => { releaseTransaction = resolve; });
+    await previousTransaction;
     try {
-      const result = await callback({
-        prepare: function(sql) {
-          return prepareWithQuery(sql, function(text, params) {
-            return fallbackQuery(text, params || []);
-          });
-        }
-      });
-      local.exec('COMMIT');
-      return result;
-    } catch (err) {
+      const local = openFallbackDb();
+      local.exec('BEGIN IMMEDIATE');
       try {
-        local.exec('ROLLBACK');
-      } catch (rollbackErr) {
-        console.error('[db] SQLite transaction rollback failed:', rollbackErr.message);
+        const result = await callback({
+          prepare: function(sql) {
+            return prepareWithQuery(sql, function(text, params) {
+              return fallbackQuery(text, params || []);
+            });
+          }
+        });
+        local.exec('COMMIT');
+        return result;
+      } catch (err) {
+        try {
+          local.exec('ROLLBACK');
+        } catch (rollbackErr) {
+          console.error('[db] SQLite transaction rollback failed:', rollbackErr.message);
+        }
+        throw err;
       }
-      throw err;
+    } finally {
+      releaseTransaction();
     }
   }
 

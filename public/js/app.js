@@ -114,10 +114,22 @@ function setupTranslationObserver() {
     if (_isTranslating) return;
     var shouldTranslate = false;
     for (var i = 0; i < mutations.length; i++) {
+      if (mutations[i].type === 'characterData' && /[A-Za-z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff]/.test(mutations[i].target.nodeValue || '')) {
+        shouldTranslate = true;
+        break;
+      }
+      if (mutations[i].type === 'attributes') {
+        shouldTranslate = true;
+        break;
+      }
       if (mutations[i].type === 'childList' && mutations[i].addedNodes.length > 0) { 
         for (var j = 0; j < mutations[i].addedNodes.length; j++) {
           var node = mutations[i].addedNodes[j];
           if (node.nodeType === 1 && node.tagName !== 'SCRIPT' && node.tagName !== 'STYLE') {
+            shouldTranslate = true;
+            break;
+          }
+          if (node.nodeType === 3 && /[A-Za-z\u00c0-\u024f\u0400-\u04ff\u4e00-\u9fff]/.test(node.nodeValue || '')) {
             shouldTranslate = true;
             break;
           }
@@ -134,8 +146,14 @@ function setupTranslationObserver() {
       }, 50);
     }
   });
-  for (var i = 0; i < targets.length; i++) { 
-    observer.observe(targets[i], { childList: true, subtree: true, characterData: true }); 
+  for (var i = 0; i < targets.length; i++) {
+    observer.observe(targets[i], {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
+    });
   }
 }
 
@@ -252,10 +270,8 @@ window.addEventListener('hashchange', function() { var page = getPageFromHash();
 function preLoadPageData(page) {
   if (page === 'history') return loadUnifiedHistory();
   else if (page === 'numbers') {
-    // ✅ DON'T reload numbers - this would override received numbers.
-    // Just render with current data, then fetch history + deposits in the
-    // background so the Home "Recent Activity" panel can populate.
-    if (typeof renderMainContent === 'function') renderMainContent();
+    // The page is rendered by navigation before this preload runs. Do not
+    // reload numbers; fetch history and deposits in the background.
     Promise.allSettled([
       (typeof loadUnifiedHistory === 'function') ? loadUnifiedHistory() : Promise.resolve(),
       (typeof loadDepositHistory === 'function') ? loadDepositHistory() : Promise.resolve()
@@ -1223,15 +1239,16 @@ function changeLanguage(lang) {
   var mlb = document.getElementById('mobileLangBtn'); if (mlb) mlb.classList.remove('open');
   currentLang = lang;
   localStorage.setItem('language', lang);
-  applyTranslations();
-  if (typeof renderSidebar === 'function') {
-    var s = document.getElementById('serviceSearch');
-    renderSidebar(s ? s.value : '');
+  var pageScrollX = window.scrollX;
+  var pageScrollY = window.scrollY;
+  _isTranslating = true;
+  try {
+    applyTranslations();
+  } finally {
+    _isTranslating = false;
   }
-  renderMainContent();
-  setTimeout(function() { applyTranslations(); }, 100);
-  setTimeout(function() { applyTranslations(); }, 300);
   closeMobileSidebar();
+  requestAnimationFrame(function() { window.scrollTo(pageScrollX, pageScrollY); });
 }
 
 function applyTranslations() {
@@ -1242,12 +1259,14 @@ function applyTranslations() {
   if (appDescriptionMeta) appDescriptionMeta.content = translateText(appOriginalDescription, tr);
   document.querySelectorAll('[data-i18n]').forEach(function(el) {
     var k = el.getAttribute('data-i18n');
-    el.textContent = tr[k] !== undefined ? tr[k] : (translations.en[k] !== undefined ? translations.en[k] : k);
+    var translated = tr[k] !== undefined ? tr[k] : (translations.en[k] !== undefined ? translations.en[k] : k);
+    if (el.textContent !== translated) el.textContent = translated;
   });
   [['data-i18n-placeholder','placeholder'],['data-i18n-title','title'],['data-i18n-aria-label','aria-label'],['data-i18n-alt','alt']].forEach(function(pair) {
     document.querySelectorAll('[' + pair[0] + ']').forEach(function(el) {
       var k = el.getAttribute(pair[0]);
-      el.setAttribute(pair[1], tr[k] !== undefined ? tr[k] : k);
+      var translated = tr[k] !== undefined ? tr[k] : k;
+      if (el.getAttribute(pair[1]) !== translated) el.setAttribute(pair[1], translated);
     });
   });
   document.querySelectorAll('select option:not([data-i18n])').forEach(function(opt) {
@@ -1302,13 +1321,11 @@ async function bootSequence() {
     var orig = showApp;
     showApp = async function() {
       await orig();
-      await loadBalance(true);
-      await loadNumbers(true);
       window.currentPage = getPageFromHash() || 'numbers';
       // Make sure the nav button for the active page is highlighted on first load.
       setActiveNav(window.currentPage);
-      preLoadPageData(window.currentPage);
       renderMainContent();
+      preLoadPageData(window.currentPage);
       // Fetch + show any active urgent admin alert right after login.
       if (typeof loadUrgentAlert === 'function') loadUrgentAlert();
     };
@@ -1645,7 +1662,78 @@ Object.assign(translations.ru, {
   'Loading rental page...':'Загружаем страницу аренды...','Unknown':'Неизвестно','Get Virtual Number':'Получить виртуальный номер'
 });
 
+Object.assign(translations.zh, {
+  'Top Up By USDT-TRC20':'通过 USDT-TRC20 充值',
+  'Top Up By Bank Transfer / Card':'通过银行转账 / 银行卡充值',
+  'Top Up By Cryptocurrency':'通过加密货币充值',
+  'Your Active eSIMs ({count})':'已启用的 eSIM（{count}）',
+  'Your iMessage Accounts ({count})':'您的 iMessage 账户（{count}）',
+  'Select withdrawal method':'请选择提现方式',
+  'Enter wallet address':'请输入钱包地址',
+  'Enter valid amount':'请输入有效金额',
+  'Processing...':'处理中...',
+  'Withdrawal request submitted!':'提现申请已提交！',
+  'Network error. Please try again.':'网络错误，请重试。',
+  'Referral link not ready yet':'推荐链接尚未准备好',
+  'Failed to copy':'复制失败',
+  'Error generating code. Contact support.':'生成代码失败，请联系支持。',
+  'Network error.':'网络错误。',
+  'Please wait...':'请稍候...',
+  'Checking...':'正在检查...',
+  'Renting...':'正在租用...',
+  'eSIM removed':'eSIM 已移除',
+  'Error removing eSIM':'移除 eSIM 时出错',
+  'iMessage account removed':'iMessage 账户已移除',
+  'Error removing iMessage account':'移除 iMessage 账户时出错',
+  'Remove this eSIM?':'移除此 eSIM？',
+  'Remove this iMessage account?':'移除此 iMessage 账户？',
+  'Status:':'状态：',
+  'active':'活跃',
+  'expired':'已过期',
+  'cancelled':'已取消',
+  'pending':'处理中',
+  'received':'已接收',
+  'failed':'失败',
+  'waiting':'等待中'
+});
+Object.assign(translations.ru, {
+  'Top Up By USDT-TRC20':'Пополнить через USDT-TRC20',
+  'Top Up By Bank Transfer / Card':'Пополнение банковским переводом / картой',
+  'Top Up By Cryptocurrency':'Пополнение криптовалютой',
+  'Your Active eSIMs ({count})':'Активные eSIM ({count})',
+  'Your iMessage Accounts ({count})':'Ваши аккаунты iMessage ({count})',
+  'Select withdrawal method':'Выберите способ вывода',
+  'Enter wallet address':'Введите адрес кошелька',
+  'Enter valid amount':'Введите корректную сумму',
+  'Processing...':'Обработка...',
+  'Withdrawal request submitted!':'Запрос на вывод отправлен!',
+  'Network error. Please try again.':'Ошибка сети. Повторите попытку.',
+  'Referral link not ready yet':'Реферальная ссылка ещё не готова',
+  'Failed to copy':'Не удалось скопировать',
+  'Error generating code. Contact support.':'Не удалось создать код. Обратитесь в поддержку.',
+  'Network error.':'Ошибка сети.',
+  'Please wait...':'Пожалуйста, подождите...',
+  'Checking...':'Проверка...',
+  'Renting...':'Аренда...',
+  'eSIM removed':'eSIM удалена',
+  'Error removing eSIM':'Не удалось удалить eSIM',
+  'iMessage account removed':'Аккаунт iMessage удалён',
+  'Error removing iMessage account':'Не удалось удалить аккаунт iMessage',
+  'Remove this eSIM?':'Удалить эту eSIM?',
+  'Remove this iMessage account?':'Удалить этот аккаунт iMessage?',
+  'Status:':'Статус:',
+  'active':'Активен',
+  'expired':'Истек',
+  'cancelled':'Отменен',
+  'pending':'Ожидает',
+  'received':'Получен',
+  'failed':'Ошибка',
+  'waiting':'Ожидание'
+});
+
 var translationOrigins = new WeakMap();
+var translationReverseIndexes = {};
+var translationTemplateIndexes = {};
 
 function translateElementValue(element, slot, value, tr, update) {
   var slots = translationOrigins.get(element) || {};
@@ -1657,12 +1745,63 @@ function translateElementValue(element, slot, value, tr, update) {
   if (translated !== value) update(translated);
 }
 
+function getTranslationSource(text) {
+  var languages = ['zh', 'ru'];
+  for (var i = 0; i < languages.length; i++) {
+    var lang = languages[i];
+    if (!translationReverseIndexes[lang]) {
+      var index = {};
+      Object.keys(translations[lang]).forEach(function(key) {
+        var translated = translations[lang][key];
+        if (translated && translated !== key && index[translated] === undefined) index[translated] = key;
+      });
+      translationReverseIndexes[lang] = index;
+    }
+    if (translationReverseIndexes[lang][text] !== undefined) return translationReverseIndexes[lang][text];
+  }
+  return null;
+}
+
 function translateText(text, tr) {
   if (typeof text !== 'string' || !text.trim()) return text;
   var trimmed = text.trim();
-  var exact = tr[trimmed];
+  var key = trimmed;
+  var exact = tr[key];
+  if (exact === undefined) {
+    key = getTranslationSource(trimmed);
+    if (key !== null) exact = tr[key] !== undefined ? tr[key] : key;
+  }
+  if (exact === undefined) {
+    if (!translationTemplateIndexes[currentLang]) {
+      translationTemplateIndexes[currentLang] = Object.keys(tr).filter(function(candidate) { return candidate.indexOf('{count}') !== -1; });
+    }
+    var templateKeys = translationTemplateIndexes[currentLang];
+    for (var i = 0; i < templateKeys.length; i++) {
+      var candidate = templateKeys[i];
+      var escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{count\\}', '(\\d+)');
+      var match = trimmed.match(new RegExp('^' + escaped + '$'));
+      if (match) {
+        exact = tr[candidate].replace('{count}', match[1]);
+        break;
+      }
+    }
+  }
   if (exact !== undefined) {
     return text.substring(0, text.indexOf(trimmed)) + exact + text.substring(text.indexOf(trimmed) + trimmed.length);
+  }
+
+  var colonIndex = trimmed.indexOf(':');
+  if (colonIndex !== -1) {
+    var label = trimmed.substring(0, colonIndex + 1);
+    if (tr[label] !== undefined) {
+      var value = trimmed.substring(colonIndex + 1).trim();
+      var translatedValue = tr[value];
+      if (translatedValue === undefined) {
+        var sourceValue = getTranslationSource(value);
+        if (sourceValue !== null) translatedValue = tr[sourceValue];
+      }
+      return text.substring(0, text.indexOf(trimmed)) + tr[label] + (value ? ' ' + (translatedValue || value) : '') + text.substring(text.indexOf(trimmed) + trimmed.length);
+    }
   }
   return text;
 }

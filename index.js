@@ -590,6 +590,28 @@ app.post('/api/user/refcode', async function(req, res) {
 // ====== PLISIO HELPER ======
 // ====================================================================
 
+function signCallbackReference(reference, secret) {
+  return crypto.createHmac('sha256', secret).update(reference).digest('hex');
+}
+
+function signedCallbackUrl(callbackUrl, reference, secret) {
+  var baseUrl = process.env.BACKEND_URL || process.env.FRONTEND_URL || 'https://sonverify.com';
+  var url = new URL(callbackUrl, baseUrl);
+  url.searchParams.set('sv_token', signCallbackReference(reference, secret));
+  return url.toString();
+}
+
+function hasValidCallbackToken(req, reference, secrets) {
+  var provided = String(req.query.sv_token || '');
+  if (!/^[a-f0-9]{64}$/i.test(provided)) return false;
+  var providedBytes = Buffer.from(provided, 'hex');
+  return secrets.filter(Boolean).some(function(secret) {
+    var expectedBytes = Buffer.from(signCallbackReference(reference, secret), 'hex');
+    return providedBytes.length === expectedBytes.length &&
+      crypto.timingSafeEqual(providedBytes, expectedBytes);
+  });
+}
+
 async function createPlisioInvoice(amount, currency, reference, email) {
   var apiKey = process.env.PLISIO_SECRET_KEY;
   if (!apiKey) throw new Error('Plisio API key not configured in .env');
@@ -603,7 +625,7 @@ async function createPlisioInvoice(amount, currency, reference, email) {
     order_name: 'Sonverify deposit - ' + email,
     currency: (currency || 'TRX').toUpperCase(),
     email: email,
-    callback_url: backendUrl + '/api/deposit/plisio-callback?json=true',
+    callback_url: signedCallbackUrl(backendUrl + '/api/deposit/plisio-callback?json=true', reference, apiKey),
     success_invoice_url: process.env.FRONTEND_URL + '/app?deposit=success&ref=' + reference,
     fail_invoice_url: process.env.FRONTEND_URL + '/app?deposit=failed&ref=' + reference,
     api_key: apiKey
@@ -777,11 +799,15 @@ app.post('/api/webhook/korapay', handleKorapayWebhook);
 // ====================================================================
 
 app.post('/api/deposit/plisio', async function(req, res) {
-  var email = req.body.email;
-  var amount = parseFloat(req.body.amount);
+  var email = getUserSessionEmail(req);
+  var amount = Number(req.body.amount);
   var payCurrency = String(req.body.pay_currency || 'TRX').toUpperCase();
 
-  if (!email || !amount) return res.status(400).json({ error: 'All fields required' });
+  if (!email) return res.status(401).json({ error: 'Please sign in to deposit' });
+  if (req.body.email && String(req.body.email).trim().toLowerCase() !== email.toLowerCase()) {
+    return res.status(403).json({ error: 'Deposit account does not match signed-in user' });
+  }
+  if (!Number.isFinite(amount)) return res.status(400).json({ error: 'Enter a valid deposit amount' });
   if (amount < 2) return res.status(400).json({ error: 'Minimum deposit is $2.00' });
   if (amount > 1000) return res.status(400).json({ error: 'Maximum deposit is $1,000.00' });
 
@@ -807,7 +833,11 @@ app.post('/api/deposit/plisio', async function(req, res) {
           pay_currency: nowPayCurrency,
           order_id: reference,
           order_description: 'Sonverify wallet top-up',
-          ipn_callback_url: process.env.NOWPAYMENTS_IPN_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback'),
+          ipn_callback_url: signedCallbackUrl(
+            process.env.NOWPAYMENTS_IPN_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback'),
+            reference,
+            process.env.NOWPAYMENTS_API_KEY
+          ),
           success_url: frontendUrl + '/app?deposit=success&ref=' + reference,
           cancel_url: frontendUrl + '/app?deposit=failed&ref=' + reference
         }),
@@ -829,7 +859,11 @@ app.post('/api/deposit/plisio', async function(req, res) {
         order_id: reference,
         url_return: frontendUrl + '/app?deposit=success&ref=' + reference,
         url_success: frontendUrl + '/app?deposit=success&ref=' + reference,
-        url_callback: process.env.CRYPTOMUS_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback')
+        url_callback: signedCallbackUrl(
+          process.env.CRYPTOMUS_CALLBACK_URL || ((process.env.BACKEND_URL || frontendUrl) + '/api/deposit/crypto-callback'),
+          reference,
+          process.env.CRYPTOMUS_API_KEY
+        )
       };
       Object.keys(cryptomusPayload).forEach(function(k) {
         if (cryptomusPayload[k] === undefined) delete cryptomusPayload[k];
@@ -867,19 +901,37 @@ app.post('/api/deposit/crypto-callback', async function(req, res) {
   try {
     var status = String(req.body.payment_status || req.body.status || '').toLowerCase();
     var reference = req.body.order_id || req.body.orderId || req.body.order_number || (req.body.result && req.body.result.order_id);
-    var paid = ['finished', 'confirmed', 'completed', 'paid', 'success', 'successful'].includes(status);
+    if (!reference) return res.status(400).json({ error: 'Payment reference is required' });
+    if (!hasValidCallbackToken(req, String(reference), [
+      process.env.NOWPAYMENTS_API_KEY,
+      process.env.CRYPTOMUS_API_KEY
+    ])) {
+      return res.status(401).json({ error: 'Invalid payment callback' });
+    }
 
-    if (paid && reference) {
-      var deposit = await db.prepare("SELECT * FROM deposits WHERE reference = $1 AND status = 'pending'").get(reference);
-      if (deposit) {
-        var creditAmount = parseFloat(req.body.actually_paid || req.body.price_amount || req.body.amount) || parseFloat(deposit.amount);
-        await db.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1").run(reference);
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(creditAmount, deposit.email);
-        console.log('[CRYPTO] Credited:', deposit.email, '$' + creditAmount.toFixed(2), 'ref:', reference);
-      }
+    var paid = ['finished', 'paid', 'completed', 'success', 'successful'].includes(status);
+
+    if (paid) {
+      var result = await db.withTransaction(async function(tx) {
+        var deposit = await tx.prepare("SELECT email, amount FROM deposits WHERE reference = $1 AND method = 'crypto' AND status = 'pending'")
+          .get(reference);
+        if (!deposit) return null;
+
+        var updated = await tx.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1 AND method = 'crypto' AND status = 'pending'")
+          .run(reference);
+        if (!updated.rowCount) return null;
+
+        var amount = Number(deposit.amount);
+        var credited = await tx.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
+          .run(amount, deposit.email);
+        if (credited.rowCount !== 1) throw new Error('Deposit owner account was not found');
+        return { email: deposit.email, amount: amount };
+      });
+      if (result) console.log('[CRYPTO] Credited:', result.email, '$' + result.amount.toFixed(2), 'ref:', reference);
     }
   } catch (err) {
     console.error('[CRYPTO] Callback error:', err.message);
+    return res.status(500).json({ error: 'Could not process payment callback' });
   }
   res.status(200).json({ status: 'ok' });
 });
@@ -887,24 +939,38 @@ app.post('/api/deposit/crypto-callback', async function(req, res) {
 app.post('/api/deposit/plisio-callback', async function(req, res) {
   try {
     var status = req.body.status;
-    var orderId = req.body.order_number;
+    var orderId = String(req.body.order_number || '').trim();
     console.log('Plisio callback: status=' + status + ' order=' + orderId);
+    if (!orderId) return res.status(400).json({ error: 'Payment reference is required' });
+    if (!hasValidCallbackToken(req, orderId, [process.env.PLISIO_SECRET_KEY])) {
+      return res.status(401).json({ error: 'Invalid payment callback' });
+    }
 
     if (status === 'completed') {
-      var deposit = await db.prepare("SELECT * FROM deposits WHERE reference = $1 AND status = 'pending'").get(orderId);
-      if (deposit) {
-        var creditAmount = parseFloat(req.body.source_amount) || deposit.amount;
-        await db.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1").run(orderId);
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(creditAmount, deposit.email);
-        console.log('Credited via Plisio:', orderId, '$' + creditAmount, '->', deposit.email);
-      }
+      var result = await db.withTransaction(async function(tx) {
+        var deposit = await tx.prepare("SELECT email, amount FROM deposits WHERE reference = $1 AND method = 'crypto' AND status = 'pending'")
+          .get(orderId);
+        if (!deposit) return null;
+
+        var updated = await tx.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1 AND method = 'crypto' AND status = 'pending'")
+          .run(orderId);
+        if (!updated.rowCount) return null;
+
+        var amount = Number(deposit.amount);
+        var credited = await tx.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
+          .run(amount, deposit.email);
+        if (credited.rowCount !== 1) throw new Error('Deposit owner account was not found');
+        return { email: deposit.email, amount: amount };
+      });
+      if (result) console.log('Credited via Plisio:', orderId, '$' + result.amount, '->', result.email);
     } else if (status === 'expired' || status === 'cancelled') {
-      await db.prepare("UPDATE deposits SET status = 'failed' WHERE reference = $1 AND status = 'pending'").run(orderId);
+      await db.prepare("UPDATE deposits SET status = 'failed' WHERE reference = $1 AND method = 'crypto' AND status = 'pending'")
+        .run(orderId);
     }
     res.json({ status: 'ok' });
   } catch (err) {
     console.error('Plisio callback error:', err.message);
-    res.status(200).json({ status: 'ok' });
+    res.status(500).json({ error: 'Could not process payment callback' });
   }
 });
 
@@ -912,43 +978,119 @@ app.post('/api/deposit/plisio-callback', async function(req, res) {
 // ====== NUMBERS - AUTO-EXPIRE AND REFUND ON LOAD ======
 // ====================================================================
 
+function hasNumberExpired(number) {
+  var createdAt = new Date(number.created_at).getTime();
+  var totalTime = Number(number.total_time);
+  return Number.isFinite(createdAt) && Number.isFinite(totalTime) &&
+    createdAt + totalTime * 1000 <= Date.now();
+}
+
+async function findOwnedNumber(tx, inputId, email) {
+  var num = null;
+  if (/^\d+$/.test(inputId) && inputId.length < 10) {
+    num = await tx.prepare('SELECT * FROM numbers WHERE id = $1 AND email = $2')
+      .get(parseInt(inputId, 10), email);
+  }
+  if (!num) {
+    num = await tx.prepare('SELECT * FROM numbers WHERE provider_request_id = $1 AND email = $2')
+      .get(inputId, email);
+  }
+  if (!num) {
+    var cleanPhone = inputId.replace(/[\+\s\-]/g, '');
+    num = await tx.prepare(
+      "SELECT * FROM numbers WHERE email = $1 AND REPLACE(REPLACE(phone, '+', ''), ' ', '') LIKE '%' || $2 || '%' AND status = 'waiting'"
+    ).get(email, cleanPhone);
+  }
+  return num;
+}
+
+async function finalizeNumberAndRefund(inputId, email, finalStatus, requireExpired, recordCancellation) {
+  return db.withTransaction(async function(tx) {
+    var num = await findOwnedNumber(tx, String(inputId), email);
+    if (!num) return { state: 'not-found' };
+    if (num.status === 'expired' || num.status === 'cancelled') {
+      return { state: 'already-terminal', number: num, refunded: 0 };
+    }
+
+    var hasCode = num.code && String(num.code).trim() !== '';
+    if (num.status !== 'waiting' || hasCode) {
+      await tx.prepare('UPDATE numbers SET status = $1, time_left = 0 WHERE id = $2 AND email = $3')
+        .run(finalStatus, num.id, email);
+      return { state: 'no-refund', number: num, refunded: 0 };
+    }
+
+    var successHistory = await tx.prepare(
+      "SELECT id FROM history WHERE email = $1 AND phone = $2 AND status = 'success' AND code IS NOT NULL AND code != ''"
+    ).get(email, num.phone);
+    if (successHistory) {
+      await tx.prepare("UPDATE numbers SET status = $1, time_left = 0 WHERE id = $2 AND email = $3 AND status = 'waiting'")
+        .run(finalStatus, num.id, email);
+      return { state: 'no-refund', number: num, refunded: 0 };
+    }
+    if (requireExpired && !hasNumberExpired(num)) {
+      return { state: 'not-expired', number: num, refunded: 0 };
+    }
+
+    var updateSql =
+      "UPDATE numbers SET status = $1, time_left = 0 WHERE id = $2 AND email = $3 AND status = 'waiting' AND (code IS NULL OR TRIM(code) = '')";
+    var transitionQuery = tx.prepare(updateSql);
+    var transition;
+    if (requireExpired) {
+      updateSql += ' AND created_at = $4 AND total_time = $5';
+      transitionQuery = tx.prepare(updateSql);
+      transition = await transitionQuery.run(finalStatus, num.id, email, num.created_at, num.total_time);
+    } else {
+      transition = await transitionQuery.run(finalStatus, num.id, email);
+    }
+    if (!transition.rowCount) {
+      return { state: requireExpired ? 'not-expired' : 'already-terminal', number: num, refunded: 0 };
+    }
+
+    await tx.prepare("UPDATE history SET status = 'failed' WHERE email = $1 AND phone = $2 AND status = 'pending'")
+      .run(email, num.phone);
+
+    var cost = Number(num.cost) || 0;
+    if (cost > 0) {
+      var credited = await tx.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
+        .run(cost, email);
+      if (credited.rowCount !== 1) throw new Error('Number refund owner account was not found');
+    }
+
+    if (recordCancellation) {
+      await tx.prepare(
+        'INSERT INTO history (email, service_name, phone, code, status, cost, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)'
+      ).run(email, num.service_name || num.service_id || '', num.phone || '', '', 'cancelled', cost, new Date().toISOString());
+    }
+
+    var user = await tx.prepare('SELECT balance FROM users WHERE email = $1').get(email);
+    return {
+      state: 'refunded',
+      number: num,
+      refunded: cost,
+      balance: user ? Number(user.balance) : null
+    };
+  });
+}
+
 app.get('/api/numbers/:email', async function(req, res) {
   try {
-    var email = req.params.email;
+    var email = requireMatchingUserSession(req, res);
+    if (!email) return;
     
     // ✅ AUTO-EXPIRE: Find all waiting numbers past their time
-    var expiredNumbers = await db.prepare(
+    var waitingNumbers = await db.prepare(
       "SELECT * FROM numbers " +
       "WHERE email = $1 AND status = 'waiting' " +
-      "AND (code IS NULL OR code = '' OR LENGTH(TRIM(code)) = 0) " +
-      "AND created_at < (CURRENT_TIMESTAMP - INTERVAL '1 second' * total_time)"
+      "AND (code IS NULL OR code = '' OR LENGTH(TRIM(code)) = 0)"
     ).all(email);
+    var expiredNumbers = waitingNumbers.filter(hasNumberExpired);
     
     // Process each expired number
     for (var i = 0; i < expiredNumbers.length; i++) {
       var exp = expiredNumbers[i];
-      var cost = parseFloat(exp.cost) || 0;
-      
-      console.log('[AUTO-EXPIRE] Processing:', exp.phone, 'cost:', cost);
-      
-      // Update status
-      await db.prepare("UPDATE numbers SET status = 'expired', time_left = 0 WHERE id = $1").run(exp.id);
-      
-      // Update history
-      try {
-        await db.prepare(
-          "UPDATE history SET status = 'failed' WHERE email = $1 AND phone = $2 AND status = 'pending'"
-        ).run(exp.email, exp.phone);
-      } catch (e) {}
-      
-      // Refund if cost > 0
-      if (cost > 0) {
-        try {
-          await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(cost, exp.email);
-          console.log('💰 Auto-refunded $' + cost + ' to ' + exp.email + ' for: ' + exp.phone);
-        } catch (refundErr) {
-          console.error('[AUTO-EXPIRE] Refund error:', refundErr.message);
-        }
+      var result = await finalizeNumberAndRefund(exp.id, email, 'expired', true, false);
+      if (result.state === 'refunded' && result.refunded > 0) {
+        console.log('💰 Auto-refunded $' + result.refunded + ' to ' + email + ' for: ' + exp.phone);
       }
     }
     
@@ -1089,19 +1231,56 @@ app.post('/api/numbers/request', async function(req, res) {
 });
 
 app.delete('/api/numbers/:id', async function(req, res) {
-  var num = await db.prepare('SELECT * FROM numbers WHERE id = $1').get(req.params.id);
-  if (!num) return res.status(404).json({ error: 'Number not found' });
-  if (num.status !== 'waiting') return res.status(400).json({ error: 'Can only cancel waiting numbers' });
+  var email = getUserSessionEmail(req);
+  if (!email) return res.status(401).json({ error: 'Please sign in to cancel this number' });
+  try {
+    var result = await db.withTransaction(async function(tx) {
+      var num = await tx.prepare('SELECT * FROM numbers WHERE id = $1 AND email = $2')
+        .get(req.params.id, email);
+      if (!num) return { state: 'not-found' };
+      if (num.status !== 'waiting') return { state: 'not-waiting' };
 
-  if (num.provider_request_id) {
-    try { var provider = require('./sms-provider'); await provider.cancel(num.provider_request_id); } catch (err) { console.error('Cancel error:', err.message); }
+      var successHistory = await tx.prepare(
+        "SELECT id FROM history WHERE email = $1 AND phone = $2 AND status = 'success' AND code IS NOT NULL AND code != ''"
+      ).get(email, num.phone);
+      var canRefund = (!num.code || String(num.code).trim() === '') && !successHistory;
+      var deleteSql = "DELETE FROM numbers WHERE id = $1 AND email = $2 AND status = 'waiting'";
+      if (canRefund) {
+        deleteSql += " AND (code IS NULL OR TRIM(code) = '') AND NOT EXISTS (" +
+          "SELECT 1 FROM history WHERE history.email = numbers.email AND history.phone = numbers.phone " +
+          "AND history.status = 'success' AND history.code IS NOT NULL AND history.code != '')";
+      }
+      var deleted = await tx.prepare(deleteSql).run(req.params.id, email);
+      if (!deleted.rowCount) return { state: 'not-waiting' };
+
+      var refunded = canRefund ? Number(num.cost) || 0 : 0;
+      if (refunded > 0) {
+        var credited = await tx.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
+          .run(refunded, email);
+        if (credited.rowCount !== 1) throw new Error('Number refund owner account was not found');
+      }
+      var user = await tx.prepare('SELECT balance FROM users WHERE email = $1').get(email);
+      return { state: 'cancelled', number: num, refunded: refunded, balance: user ? Number(user.balance) : null };
+    });
+
+    if (result.state === 'not-found') return res.status(404).json({ error: 'Number not found' });
+    if (result.state === 'not-waiting') return res.status(400).json({ error: 'Can only cancel waiting numbers' });
+    if (result.number.provider_request_id) {
+      try {
+        var provider = require('./sms-provider');
+        await provider.cancel(result.number.provider_request_id);
+      } catch (err) {
+        console.error('Cancel error:', err.message);
+      }
+    }
+    res.json({
+      message: result.refunded > 0 ? 'Cancelled and refunded' : 'Cancelled',
+      balance: result.balance
+    });
+  } catch (err) {
+    console.error('[NUMBER CANCEL] Error:', err.message);
+    res.status(500).json({ error: 'Could not cancel this number' });
   }
-
-  await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(num.cost, num.email);
-  await db.prepare('DELETE FROM numbers WHERE id = $1').run(req.params.id);
-
-  var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(num.email);
-  res.json({ message: 'Cancelled and refunded', balance: user.balance });
 });
 
 // ====================================================================
@@ -1109,105 +1288,24 @@ app.delete('/api/numbers/:id', async function(req, res) {
 // ====================================================================
 
 app.post('/api/numbers/:id/expire', async function(req, res) {
+  var email = getUserSessionEmail(req);
+  if (!email) return res.status(401).json({ error: 'Please sign in to expire this number' });
   try {
     var inputId = req.params.id;
-    console.log('[EXPIRE] Request for ID:', inputId);
-    
-    // Find number - try by ID, then by provider_request_id, then by phone
-    var num = null;
-    
-    // Try as numeric ID first
-    if (/^\d+$/.test(inputId) && inputId.length < 10) {
-      num = await db.prepare('SELECT * FROM numbers WHERE id = $1').get(parseInt(inputId));
+    var result = await finalizeNumberAndRefund(inputId, email, 'expired', true, false);
+    if (result.state === 'not-found') return res.status(404).json({ error: 'Number not found' });
+    if (result.state === 'not-expired') {
+      return res.status(409).json({ error: 'Number has not expired yet', refunded: 0 });
     }
-    
-    // Try by provider_request_id
-    if (!num) {
-      num = await db.prepare('SELECT * FROM numbers WHERE provider_request_id = $1').get(inputId);
+    if (result.state === 'already-terminal') {
+      return res.json({ success: true, message: 'Already handled', refunded: 0 });
     }
-    
-    // Try by phone (remove + and spaces)
-    if (!num) {
-      var cleanPhone = inputId.replace(/[\+\s\-]/g, '');
-      num = await db.prepare("SELECT * FROM numbers WHERE REPLACE(REPLACE(phone, '+', ''), ' ', '') LIKE '%' || $1 || '%' AND status = 'waiting'").get(cleanPhone);
-    }
-    
-    if (!num) {
-      console.log('[EXPIRE] Number not found for:', inputId);
-      return res.status(404).json({ error: 'Number not found' });
-    }
-
-    console.log('[EXPIRE] Found:', num.phone, 'DB ID:', num.id, 'Status:', num.status, 'Code:', num.code);
-
-    // ✅ CHECK: Already in terminal status?
-    if (num.status === 'expired' || num.status === 'cancelled') {
-      console.log('[EXPIRE] Already in terminal status:', num.status);
-      return res.json({ success: true, message: 'Already ' + num.status, refunded: 0 });
-    }
-
-    // ✅ CHECK: Code was received? (NO REFUND)
-    if (num.code && String(num.code).trim() !== '') {
-      console.log('[EXPIRE] Code exists, NO refund. Code:', num.code);
-      await db.prepare("UPDATE numbers SET status = 'expired', time_left = 0 WHERE id = $1").run(num.id);
-      return res.json({ success: true, message: 'No refund - code was received', refunded: 0 });
-    }
-
-    // ✅ CHECK: Status is not 'waiting'? (shouldn't refund received/other statuses)
-    if (num.status !== 'waiting') {
-      console.log('[EXPIRE] Not in waiting status:', num.status);
-      await db.prepare("UPDATE numbers SET status = 'expired', time_left = 0 WHERE id = $1").run(num.id);
-      return res.json({ success: true, message: 'Not in waiting status: ' + num.status, refunded: 0 });
-    }
-
-    // ✅ CHECK: Any successful history entry? (code might have been saved to history but not to numbers table)
-    var successHistory = await db.prepare(
-      "SELECT id FROM history WHERE email = $1 AND phone = $2 AND status = 'success' AND code IS NOT NULL AND code != ''"
-    ).get(num.email, num.phone);
-    
-    if (successHistory) {
-      console.log('[EXPIRE] Success history found, NO refund');
-      await db.prepare("UPDATE numbers SET status = 'expired', time_left = 0 WHERE id = $1").run(num.id);
-      return res.json({ success: true, message: 'No refund - code found in history', refunded: 0 });
-    }
-
-    // ✅ ALL CHECKS PASSED - PROCEED WITH REFUND
-    
-    var cost = parseFloat(num.cost) || 0;
-    var refunded = 0;
-    var newBalance = null;
-
-    // Update number status
-    await db.prepare("UPDATE numbers SET status = 'expired', time_left = 0 WHERE id = $1").run(num.id);
-    console.log('[EXPIRE] Status updated to expired for:', num.phone);
-
-    // Update history to failed
-    try {
-      await db.prepare(
-        "UPDATE history SET status = 'failed' WHERE email = $1 AND phone = $2 AND status = 'pending'"
-      ).run(num.email, num.phone);
-    } catch (histErr) {
-      console.log('[EXPIRE] History update note:', histErr.message);
-    }
-
-    // Refund the user
-    if (cost > 0) {
-      try {
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(cost, num.email);
-        
-        var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(num.email);
-        newBalance = user ? parseFloat(user.balance) : null;
-        refunded = cost;
-        
-        console.log('💰 REFUNDED $' + cost + ' to ' + num.email + ' for: ' + num.phone);
-      } catch (refundErr) {
-        console.error('[EXPIRE] Refund error:', refundErr.message);
-      }
-    }
-
-    res.json({ 
-      success: true, 
-      message: 'Number expired, balance refunded',
-      balance: newBalance,
+    var refunded = result.refunded || 0;
+    if (refunded > 0) console.log('💰 REFUNDED $' + refunded + ' to ' + email + ' for: ' + result.number.phone);
+    res.json({
+      success: true,
+      message: refunded > 0 ? 'Number expired, balance refunded' : 'Number expired, no refund due',
+      balance: result.balance === undefined ? null : result.balance,
       refunded: refunded
     });
 
@@ -2420,53 +2518,28 @@ app.get('/api/v2/cancel', async function(req, res) {
 // ---- Cancel a number the user no longer wants (refunds if no code received) ----
 // Mirrors /api/numbers/:id/expire but also attempts a provider-side cancel.
 app.post('/api/numbers/:id/cancel', async function(req, res) {
+  var email = getUserSessionEmail(req);
+  if (!email) return res.status(401).json({ error: 'Please sign in to cancel this number' });
   try {
     var inputId = req.params.id;
-    var num = null;
-    if (/^\d+$/.test(inputId) && inputId.length < 10) {
-      num = await db.prepare('SELECT * FROM numbers WHERE id = $1').get(parseInt(inputId));
-    }
-    if (!num) num = await db.prepare('SELECT * FROM numbers WHERE provider_request_id = $1').get(inputId);
-    if (!num) {
-      var cleanPhone = inputId.replace(/[\+\s\-]/g, '');
-      num = await db.prepare("SELECT * FROM numbers WHERE REPLACE(REPLACE(phone, '+', ''), ' ', '') LIKE '%' || $1 || '%' AND status = 'waiting'").get(cleanPhone);
-    }
-    if (!num) return res.status(404).json({ error: 'Number not found' });
-
-    // Already terminal — nothing to do.
-    if (num.status === 'expired' || num.status === 'cancelled') {
-      return res.json({ success: true, message: 'Already ' + num.status, refunded: 0 });
+    var result = await finalizeNumberAndRefund(inputId, email, 'cancelled', false, true);
+    if (result.state === 'not-found') return res.status(404).json({ error: 'Number not found' });
+    if (result.state === 'already-terminal') {
+      return res.json({ success: true, message: 'Already handled', refunded: 0 });
     }
 
-    // Try to cancel at the provider first (best-effort, ignore failures).
-    if (num.provider_request_id) {
+    if (result.number.provider_request_id) {
       try {
         var token = process.env.SMS_API_KEY || 'd4a7951968ed4e59a647a0ac1d1af637';
-        await fetch('https://sms-bus.com/api/control/set/status?token=' + encodeURIComponent(token) + '&request_id=' + encodeURIComponent(num.provider_request_id) + '&status=8', { signal: AbortSignal.timeout(10000) });
+        await fetch('https://sms-bus.com/api/control/set/status?token=' + encodeURIComponent(token) + '&request_id=' + encodeURIComponent(result.number.provider_request_id) + '&status=8', { signal: AbortSignal.timeout(10000) });
       } catch (e) { /* provider cancel best-effort */ }
     }
 
-    // Refund only if no code was received and the number was still waiting.
-    var refunded = 0;
-    if ((!num.code || String(num.code).trim() === '') && num.status === 'waiting') {
-      await db.prepare("UPDATE numbers SET status = 'cancelled', time_left = 0 WHERE id = $1").run(num.id);
-      var cost = parseFloat(num.cost) || 0;
-      if (cost > 0) {
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2').run(cost, num.email);
-        refunded = cost;
-      }
-      // Mirror into history for the user's records.
-      try {
-        await db.prepare("INSERT INTO history (email, service_name, phone, code, status, cost, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)")
-          .run(num.email, num.service_name || num.service_id || '', num.phone || '', '', 'cancelled', cost, new Date().toISOString());
-      } catch (e) { /* history insert best-effort */ }
-    } else {
-      // A code was received — no refund, just mark cancelled.
-      await db.prepare("UPDATE numbers SET status = 'cancelled', time_left = 0 WHERE id = $1").run(num.id);
-    }
-
-    var updated = await db.prepare('SELECT balance FROM users WHERE email = $1').get(num.email);
-    res.json({ success: true, refunded: refunded, balance: updated ? parseFloat(updated.balance) : null });
+    res.json({
+      success: true,
+      refunded: result.refunded || 0,
+      balance: result.balance === undefined ? null : result.balance
+    });
   } catch (err) {
     console.error('[NUMBER CANCEL] Error:', err.message);
     res.status(500).json({ error: err.message });
