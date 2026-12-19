@@ -118,9 +118,21 @@ test('Kora deposits are authenticated, status is owner-scoped, and signed credit
   const providerRequest = JSON.parse(fs.readFileSync(capturePath, 'utf8'));
   assert.equal(providerRequest.amount, 15000);
   assert.equal(providerRequest.currency, 'NGN');
-  assert.deepEqual(providerRequest.channels, ['bank_transfer', 'card', 'mobile_money']);
+  assert.deepEqual(providerRequest.channels, ['bank_transfer', 'card', 'pay_with_bank']);
   assert.equal(providerRequest.notification_url, 'https://api.sonverify.test/api/webhook/korapay');
   assert.equal(providerRequest.redirect_url, 'https://sonverify.test/app?deposit=success&ref=' + encodeURIComponent(checkoutData.reference));
+
+  const unsupportedRequest = fs.readFileSync(capturePath, 'utf8');
+  for (const currency of ['USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'XAF', 'XOF', 'EGP', 'TZS', 'CNY', 'RWF', 'ETB', 'UGX']) {
+    const currencyCheckout = await fetch(url + '/api/deposit/kora', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ email, amount: 10, currency })
+    });
+    assert.equal(currencyCheckout.status, 400, currency);
+    assert.equal((await currencyCheckout.json()).error, 'Unsupported payment currency');
+  }
+  assert.equal(fs.readFileSync(capturePath, 'utf8'), unsupportedRequest);
 
   const statusUrl = url + '/api/deposit/status/' + encodeURIComponent(checkoutData.reference);
   const pendingStatus = await fetch(statusUrl, { headers: { Cookie: cookie } });
@@ -263,6 +275,8 @@ test('Kora deposits are authenticated, status is owner-scoped, and signed credit
   const loadNumbers = () => fetch(numbersUrl, { headers: { Cookie: cookie } });
   const loads = await Promise.all([loadNumbers(), loadNumbers()]);
   assert.deepEqual(loads.map((response) => response.status), [200, 200]);
+  const autoRefundBalance = loads.map((response) => response.headers.get('x-user-balance')).find((value) => value !== null);
+  assert.equal(Number(autoRefundBalance), balanceAfterFirstCallback + 12 + 4);
   assert.equal(database.prepare('SELECT status FROM numbers WHERE id = ?').get(expiredNumber.lastInsertRowid).status, 'expired');
   assert.equal(database.prepare('SELECT balance FROM users WHERE email = ?').get(email).balance, balanceAfterFirstCallback + 16);
 

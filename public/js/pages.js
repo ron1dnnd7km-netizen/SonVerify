@@ -289,6 +289,7 @@ window.cancelNumber = function(id) {
       showToast('Number cancelled! Balance refunded.', 'success');
       
       if (data && data.balance !== undefined) {
+        if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
         window.updateBalanceDisplay(data.balance);
       } else {
         if (typeof loadBalance === 'function') loadBalance();
@@ -1361,26 +1362,6 @@ window.handleExpiredNumber = function(number) {
 };
 
 
-window.loadDepositHistory = function() {
-  var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
-  if (!email) return;
-  
-  fetch('/api/deposits/' + email)
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      var container = document.getElementById('depositHistoryList');
-      if (!container) return;
-      if (data.length === 0) {
-        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No deposits yet</div>';
-        return;
-      }
-      // ... render deposit items
-    })
-    .catch(function(err) {
-      console.warn('Failed to load deposit history:', err);
-    });
-};
-
 // ===== SIMPLIFIED: Only update timer display, NO SMS checking (handled by polling) =====
 // ===== TIMER UPDATER - Two-pass to prevent modification during iteration =====
 // NOTE: An older duplicate of checkExpiredNumbers used to live here. It used the
@@ -1443,6 +1424,8 @@ window.cleanupPersistedExpiredIds();
 window.loadNumbers = function(forceRefresh) {
   var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (!email) return Promise.resolve();
+  var balanceCache = window._balanceCache;
+  var balanceRevision = balanceCache ? balanceCache.revision : null;
 
   // Cache hit: short-circuit unless the caller forced a refresh.
   var now = Date.now();
@@ -1454,7 +1437,15 @@ window.loadNumbers = function(forceRefresh) {
   }
 
   return fetch('/api/numbers/' + email)
-    .then(function(r) { return r.json(); })
+    .then(function(r) {
+      var serverBalance = r.headers.get('X-User-Balance');
+      if (serverBalance !== null && Number.isFinite(Number(serverBalance)) &&
+          (!balanceCache || balanceCache.revision === balanceRevision)) {
+        if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
+        if (typeof window.updateBalanceDisplay === 'function') window.updateBalanceDisplay(Number(serverBalance));
+      }
+      return r.json();
+    })
     .then(function(data) {
       if (!Array.isArray(data)) return;
       
@@ -1536,6 +1527,7 @@ window.loadNumbers = function(forceRefresh) {
           if (data.success && data.refunded > 0) {
             console.log('💰 Refund confirmed for:', item.phone, '$' + data.refunded);
             if (data.balance !== undefined) {
+              if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
               window.updateBalanceDisplay(data.balance);
             }
             if (typeof loadBalance === 'function') loadBalance();
@@ -1628,6 +1620,7 @@ window.handleExpiredNumber = function(number) {
       
       // Update balance display
       if (data.balance !== undefined) {
+        if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
         window.updateBalanceDisplay(data.balance);
       } else {
         if (typeof loadBalance === 'function') loadBalance();
@@ -1754,13 +1747,12 @@ window.unifiedHistory = {
   ownerEmail: '',
   sms: [],
   rent: [],
-  deposit: [],
   withdrawal: [],
   card: [],
   all: [],            // merged, normalized, sorted by date desc
   loading: false,
   loaded: false,
-  activeTab: 'all',   // all | sms | rent | deposit | withdrawal | card
+  activeTab: 'all',   // all | sms | rent | withdrawal | card
   searchQuery: ''
 };
 
@@ -1770,7 +1762,6 @@ function resetUnifiedHistoryForOwner(email) {
   window.unifiedHistory.ownerEmail = email;
   window.unifiedHistory.sms = [];
   window.unifiedHistory.rent = [];
-  window.unifiedHistory.deposit = [];
   window.unifiedHistory.withdrawal = [];
   window.unifiedHistory.card = [];
   window.unifiedHistory.all = [];
@@ -1787,7 +1778,6 @@ function saveHistoryToCache() {
     var cache = {
       sms: window.unifiedHistory.sms,
       rent: window.unifiedHistory.rent,
-      deposit: window.unifiedHistory.deposit,
       withdrawal: window.unifiedHistory.withdrawal,
       card: window.unifiedHistory.card,
       timestamp: Date.now()
@@ -1803,11 +1793,11 @@ function loadHistoryFromCache() {
       var parsed = JSON.parse(raw);
       if (parsed.sms) window.unifiedHistory.sms = parsed.sms;
       if (parsed.rent) window.unifiedHistory.rent = parsed.rent;
-      if (parsed.deposit) window.unifiedHistory.deposit = parsed.deposit || [];
       if (parsed.withdrawal) window.unifiedHistory.withdrawal = parsed.withdrawal || [];
       if (parsed.card) window.unifiedHistory.card = parsed.card || [];
-      if (parsed.all) window.unifiedHistory.all = parsed.all;
+      if (parsed.all) window.unifiedHistory.all = parsed.all.filter(function(item) { return item.type !== 'deposit'; });
       else rebuildUnifiedAll();
+      if (window.unifiedHistory.activeTab === 'deposit') window.unifiedHistory.activeTab = 'all';
       return true;
     }
   } catch (e) {}
@@ -1834,15 +1824,6 @@ function rebuildUnifiedAll() {
       amount: parseFloat(r.cost) || 0,
       status: r.status || 'completed',
       date: r.created_at
-    });
-  });
-  window.unifiedHistory.deposit.forEach(function(d) {
-    all.push({
-      type: 'deposit', id: 'dep-' + d.id, raw: d,
-      description: 'Deposit' + (d.method ? ' (' + d.method + ')' : '') + (d.reference ? ' #' + String(d.reference).slice(0, 8) : ''),
-      amount: parseFloat(d.amount) || 0,
-      status: d.status || 'pending',
-      date: d.created_at
     });
   });
   window.unifiedHistory.withdrawal.forEach(function(w) {
@@ -1889,11 +1870,10 @@ window.loadUnifiedHistory = async function() {
       fetch('/api/numbers/history/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
       fetch('/api/numbers/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
       fetch('/api/rentals/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-      fetch('/api/deposits/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
       fetch('/api/user/' + encodeURIComponent(email), { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
       fetch('/api/cards/' + email, { headers: { 'Accept': 'application/json' } }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     ]);
-    var historySources = ['number transaction history', 'active number history', 'rental history', 'deposit history', 'user history', 'card history'];
+    var historySources = ['number transaction history', 'active number history', 'rental history', 'user history', 'card history'];
     results.forEach(function(result, index) {
       if (result.status === 'rejected') {
         console.warn('Failed to load ' + historySources[index] + ':', result.reason && result.reason.message);
@@ -1990,20 +1970,8 @@ window.loadUnifiedHistory = async function() {
       });
     }
 
-    // --- Deposits ---
-    var depData = results[3].status === 'fulfilled' ? results[3].value : null;
-    if (Array.isArray(depData)) {
-      window.unifiedHistory.deposit = depData.map(function(d) {
-        return {
-          type: 'deposit', id: d.id, amount: parseFloat(d.amount) || 0,
-          method: d.method, status: d.status || 'pending',
-          reference: d.reference, created_at: d.created_at
-        };
-      });
-    }
-
     // --- Withdrawals (embedded in /api/user/:email) ---
-    var userData = results[4].status === 'fulfilled' ? results[4].value : null;
+    var userData = results[3].status === 'fulfilled' ? results[3].value : null;
     if (userData && Array.isArray(userData.withdrawals)) {
       window.unifiedHistory.withdrawal = userData.withdrawals.map(function(w, idx) {
         return {
@@ -2015,7 +1983,7 @@ window.loadUnifiedHistory = async function() {
     }
 
     // --- Cards ---
-    var cardData = results[5].status === 'fulfilled' ? results[5].value : null;
+    var cardData = results[4].status === 'fulfilled' ? results[4].value : null;
     if (Array.isArray(cardData)) {
       window.unifiedHistory.card = cardData.map(function(c) {
         return {
@@ -2049,7 +2017,6 @@ function updateHistoryTabCounts() {
     all: window.unifiedHistory.all.length,
     sms: window.unifiedHistory.sms.length,
     rent: window.unifiedHistory.rent.length,
-    deposit: window.unifiedHistory.deposit.length,
     withdrawal: window.unifiedHistory.withdrawal.length,
     card: window.unifiedHistory.card.length
   };
@@ -2148,7 +2115,6 @@ function renderHistoryTabContent(container) {
   var html = items.map(function(item) {
     if (item.type === 'sms') return renderSmsHistoryItem(item.raw);
     if (item.type === 'rent') return renderRentHistoryItem(item.raw);
-    if (item.type === 'deposit') return renderDepositHistoryItem(item.raw);
     if (item.type === 'withdrawal') return renderWithdrawalHistoryItem(item.raw);
     if (item.type === 'card') return renderCardHistoryItem(item.raw);
     return '';
@@ -2267,25 +2233,6 @@ function _histStatusBadge(status, color, label) {
   return '<span style="font-size:10px;padding:3px 8px;border-radius:6px;font-weight:600;background:' + color + '22;color:' + color + ';white-space:nowrap;">' + label + '</span>';
 }
 
-function renderDepositHistoryItem(d) {
-  var statusLower = (d.status || '').toLowerCase();
-  var color = (statusLower === 'success' || statusLower === 'completed' || statusLower === 'confirmed') ? 'var(--accent)' :
-              (statusLower === 'pending' || statusLower === 'processing') ? '#f59e0b' : 'var(--danger)';
-  var label = d.status ? (d.status.charAt(0).toUpperCase() + d.status.slice(1)) : 'Pending';
-  return '<div style="background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid ' + color + ';">' +
-    '<div style="display:flex;align-items:center;gap:10px;flex:1;min-width:150px;">' +
-      '<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--accent-dim);color:var(--accent);"><i class="fas fa-arrow-down"></i></div>' +
-      '<div><div style="font-size:13px;font-weight:600;color:var(--text-primary);">Deposit' + (d.method ? ' · ' + (d.method === 'kora' || d.method === 'stripe' ? 'Bank / Card' : d.method === 'crypto' || d.method === 'plisio' ? 'Cryptocurrency' : d.method) : '') + '</div>' +
-      '<div style="font-size:11px;color:var(--text-muted);">' + (d.reference ? '#' + String(d.reference).slice(0, 12) : 'Top-up') + '</div></div>' +
-    '</div>' +
-    '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-      _histStatusBadge(d.status, color, label) +
-      '<span style="font-size:13px;font-weight:700;color:var(--accent);">+$' + (d.amount || 0).toFixed(2) + '</span>' +
-    '</div>' +
-    (d.created_at ? '<div style="width:100%;font-size:10px;color:var(--text-muted);margin-top:4px;">' + _histDateStr(d.created_at) + '</div>' : '') +
-  '</div>';
-}
-
 function renderWithdrawalHistoryItem(w) {
   var statusLower = (w.status || '').toLowerCase();
   var color = statusLower === 'completed' || statusLower === 'approved' || statusLower === 'paid' ? 'var(--accent)' :
@@ -2337,7 +2284,6 @@ function renderHistoryPage(main) {
     all: window.unifiedHistory.all.length,
     sms: window.unifiedHistory.sms.length,
     rent: window.unifiedHistory.rent.length,
-    deposit: window.unifiedHistory.deposit.length,
     withdrawal: window.unifiedHistory.withdrawal.length,
     card: window.unifiedHistory.card.length
   };
@@ -2377,7 +2323,6 @@ function renderHistoryPage(main) {
       tabBtnStyle('all', 'All', counts.all, 'fas fa-list') +
       tabBtnStyle('sms', 'SMS', counts.sms, 'fas fa-comment-dots') +
       tabBtnStyle('rent', 'Rent', counts.rent, 'fas fa-phone-alt') +
-      tabBtnStyle('deposit', 'Deposits', counts.deposit, 'fas fa-arrow-down') +
       tabBtnStyle('withdrawal', 'Withdrawals', counts.withdrawal, 'fas fa-arrow-up') +
       tabBtnStyle('card', 'Cards', counts.card, 'far fa-credit-card') +
     '</div>' +
@@ -2843,7 +2788,7 @@ var depositMethodInfo = {
   stripe: {
     title: 'Bank Transfer / Card',
     subtitle: 'Confirmation: 1-5 minutes',
-    note: 'Pay via Bank Transfer, Mobile Money, Visa, or Mastercard. Select your currency below.'
+    note: 'Pay via Bank transfer, Visa or Mastercard.'
   },
   crypto: {
     title: 'Cryptocurrency',
@@ -2851,22 +2796,6 @@ var depositMethodInfo = {
     note: 'Pay with BTC, ETH, LTC, DOGE, BNB, SOL and more through our secure gateway.'
   }
 };
-
-var bankTransferCurrencies = [
-  { code: 'NGN', name: 'Nigerian Naira (₦)', flag: '🇳🇬' },
-  { code: 'GHS', name: 'Ghana Cedi (₵)', flag: '🇬🇭' },
-  { code: 'KES', name: 'Kenyan Shilling (KSh)', flag: '🇰🇪' },
-  { code: 'ZAR', name: 'South African Rand (R)', flag: '🇿🇦' },
-  { code: 'UGX', name: 'Ugandan Shilling (USh)', flag: '🇺🇬' },
-  { code: 'TZS', name: 'Tanzanian Shilling (TSh)', flag: '🇹🇿' },
-  { code: 'RWF', name: 'Rwandan Franc (FRw)', flag: '🇷🇼' },
-  { code: 'XOF', name: 'West African CFA (CFA)', flag: '🇸🇳' },
-  { code: 'XAF', name: 'Central African CFA (CFA)', flag: '🇨🇲' },
-  { code: 'EGP', name: 'Egyptian Pound (E£)', flag: '🇪🇬' },
-  { code: 'MAD', name: 'Moroccan Dirham (MAD)', flag: '🇲🇦' }
-];
-
-var selectedBankCurrency = 'NGN';
 
 var cryptoOptions = [
   { id: 'TRX', name: 'TRON' },
@@ -2877,21 +2806,6 @@ var cryptoOptions = [
   { id: 'BNB', name: 'BNB Chain' },
   { id: 'SOL', name: 'Solana' }
 ];
-
-function getBankCurrencyPickerHTML() {
-  return '<div id="bankCurrencyPicker" style="margin-bottom:16px;">' +
-    '<label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Select Payment Currency</label>' +
-    '<div class="dep-bank-grid">' +
-    bankTransferCurrencies.map(function(c) {
-      var isSelected = c.code === selectedBankCurrency;
-      return '<div class="bank-currency-pick" onclick="selectBankCurrency(\'' + c.code + '\', this)" style="border:1px solid ' + (isSelected ? 'var(--accent)' : 'var(--border)') + ';border-radius:8px;cursor:pointer;font-weight:600;background:' + (isSelected ? 'var(--accent-dim)' : 'var(--bg-primary)') + ';color:' + (isSelected ? 'var(--accent)' : 'var(--text-secondary)') + ';transition:all 0.2s;display:flex;align-items:center;gap:6px;">' +
-        '<span style="font-size:16px;">' + c.flag + '</span><span>' + c.name + '</span></div>';
-    }).join('') +
-    '</div>' +
-    '<div style="margin-top:8px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:5px;">' +
-    '<i class="fas fa-shield-alt" style="color:var(--accent);"></i> Bank Transfer & Mobile Money available</div>' +
-  '</div>';
-}
 
 function getCryptoPickerHTML() {
   return '<div id="cryptoPicker" style="margin-bottom:16px;">' +
@@ -2905,34 +2819,6 @@ function getCryptoPickerHTML() {
     '<div style="margin-top:8px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:5px;">' +
     '<i class="fas fa-shield-alt" style="color:var(--accent);"></i> Payments processed securely</div>' +
   '</div>';
-}
-
-window.selectBankCurrency = function(currencyCode, el) {
-  selectedBankCurrency = currencyCode;
-  document.querySelectorAll('.bank-currency-pick').forEach(function(opt) {
-    opt.style.background = 'var(--bg-primary)';
-    opt.style.border = '1px solid var(--border)';
-    opt.style.color = 'var(--text-secondary)';
-  });
-  el.style.background = 'var(--accent-dim)';
-  el.style.border = '2px solid var(--accent)';
-  el.style.color = 'var(--accent)';
-  updateBankAmountPreview();
-};
-
-function updateBankAmountPreview() {
-  var rates = { NGN: 1500, GHS: 15, KES: 150, ZAR: 18, UGX: 3700, TZS: 2500, RWF: 1300, XOF: 600, XAF: 600, EGP: 30, MAD: 10 };
-  var rate = rates[selectedBankCurrency] || 1;
-  var localAmount = Math.round(selectedDepositAmount * rate);
-  
-  var currencySymbols = { NGN: '₦', GHS: '₵', KES: 'KSh', ZAR: 'R', UGX: 'USh', TZS: 'TSh', RWF: 'FRw', XOF: 'CFA', XAF: 'CFA', EGP: 'E£', MAD: 'MAD' };
-  var symbol = currencySymbols[selectedBankCurrency] || '';
-  
-  var previewEl = document.getElementById('bankAmountPreview');
-  if (previewEl) {
-    previewEl.innerHTML = '<i class="fas fa-exchange-alt" style="margin-right:6px;"></i> You will pay: <strong>' + symbol + localAmount.toLocaleString() + ' ' + selectedBankCurrency + '</strong> (≈ $' + selectedDepositAmount.toFixed(2) + ' USD)';
-    previewEl.style.display = 'block';
-  }
 }
 
 function selectCryptoCurrency(currencyId, el) {
@@ -2951,7 +2837,9 @@ function selectCryptoCurrency(currencyId, el) {
 function renderDepositPage(main) {
   var method = depositMethodInfo[selectedPaymentMethod] || depositMethodInfo.usdt;
   var cryptoPickerBlock = (selectedPaymentMethod === 'crypto') ? getCryptoPickerHTML() : '';
-  var bankCurrencyBlock = (selectedPaymentMethod === 'stripe') ? getBankCurrencyPickerHTML() : '';
+  var ngnPaymentPreview = (selectedPaymentMethod === 'stripe')
+    ? '<div id="ngnPaymentPreview" style="padding:12px 14px;background:rgba(13,155,122,0.08);border:1px solid rgba(13,155,122,0.2);border-radius:10px;margin-bottom:16px;font-size:13px;color:var(--accent);"></div>'
+    : '';
 
   if (!document.getElementById('depositResponsiveStyles')) {
     var style = document.createElement('style');
@@ -2965,14 +2853,11 @@ function renderDepositPage(main) {
       '.dep-input-wrap input { width:100%; box-sizing:border-box; }' +
       '.dep-method-card { padding:20px !important; cursor:pointer; transition:all 0.2s; box-sizing:border-box; }' +
       '.dep-method-card .dep-card-btn { width:100%; padding:10px; font-size:13px; box-sizing:border-box; margin-top:14px; }' +
-      '.dep-bank-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }' +
-      '.bank-currency-pick { box-sizing:border-box; font-size:12px !important; padding:10px !important; }' +
       '.dep-crypto-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }' +
       '.crypto-pick { box-sizing:border-box; font-size:12px !important; padding:10px !important; }' +
       '@media (min-width:640px) {' +
         '.dep-cards-grid { grid-template-columns:repeat(3,1fr); }' +
         '.dep-amount-row .dep-amt { flex:0 0 auto; }' +
-        '.dep-bank-grid { grid-template-columns:repeat(3,1fr); }' +
         '.dep-crypto-grid { grid-template-columns:repeat(4,1fr); }' +
       '}';
     document.head.appendChild(style);
@@ -3006,7 +2891,7 @@ function renderDepositPage(main) {
             '<div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:rgba(0,175,193,0.1);color:#00afc1;"><i class="fas fa-university" style="font-size:16px;"></i></div>' +
             '<div><div style="font-size:15px;font-weight:700;">Bank / Card</div><div style="font-size:12px;color:var(--text-muted);">1-5 min confirmation</div></div>' +
           '</div>' +
-          '<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">Bank Transfer, Mobile Money, Visa, Mastercard.</div>' +
+          '<div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">Bank Transfer, Card, Pay with Bank .</div>' +
           '<button class="btn btn-outline dep-meth dep-card-btn" data-method="stripe" onclick="event.stopPropagation();selectPaymentMethod(\'stripe\', this)" style="' + (selectedPaymentMethod === 'stripe' ? 'background:var(--accent);color:#fff;border:none;' : '') + '">Select</button>' +
         '</div>' +
         '<div class="stat-card dep-method-card" style="' + (selectedPaymentMethod === 'crypto' ? 'border:2px solid var(--accent);box-shadow:0 0 20px var(--accent-dim);' : '') + '" onclick="selectPaymentMethod(\'crypto\', this)">' +
@@ -3030,9 +2915,8 @@ function renderDepositPage(main) {
           '<button class="btn btn-outline dep-amt" data-amount="50" onclick="selectDepositAmount(50,this)">$50</button>' +
           '<button class="btn btn-outline dep-amt" data-amount="100" onclick="selectDepositAmount(100,this)">$100</button>' +
         '</div>' +
-        bankCurrencyBlock +
         cryptoPickerBlock +
-        '<div id="bankAmountPreview" style="display:none;padding:12px 14px;background:rgba(13,155,122,0.08);border:1px solid rgba(13,155,122,0.2);border-radius:10px;margin-bottom:16px;font-size:13px;color:var(--accent);"></div>' +
+        ngnPaymentPreview +
         '<div class="dep-input-wrap" style="margin-bottom:16px;">' +
           '<label style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">Custom amount (USD)</label>' +
           '<input type="number" id="customAmount" placeholder="US$" min="2" max="1000" style="padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-primary);font-size:15px;outline:none;" oninput="selectCustomAmount(this.value)">' +
@@ -3047,18 +2931,15 @@ function renderDepositPage(main) {
       '</div>' +
       '<div class="stat-card" style="padding:20px;">' +
         '<h3 style="font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;">' +
-          '<i class="fas fa-clock-rotate-left" style="color:var(--accent);"></i> Recent Deposits' +
+          '<i class="fas fa-clock-rotate-left" style="color:var(--accent);"></i> ' + t('Deposit History') +
         '</h3>' +
         '<div id="depositHistoryList"><div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">Loading...</div></div>' +
       '</div>' +
     '</div>';
 
   updateDepositDetails();
+  updateNgnPaymentPreview();
   initDepositPage();
-
-  if (selectedPaymentMethod === 'stripe') {
-    setTimeout(function() { updateBankAmountPreview(); }, 100);
-  }
 }
 
 function initDepositPage() {
@@ -3122,11 +3003,22 @@ function selectDepositAmount(amount, el) {
   el.style.border = '2px solid var(--accent)';
   el.dataset.sel = '1';
   updatePayButton();
-  if (selectedPaymentMethod === 'stripe') updateBankAmountPreview();
+  updateNgnPaymentPreview();
 }
 
 function selectCustomAmount(value) {
   var num = parseFloat(value);
+  if (!value) {
+    selectedDepositAmount = 0;
+    document.querySelectorAll('.dep-amt').forEach(function(btn) {
+      btn.style.background = 'var(--bg-primary)';
+      btn.style.border = '1px solid var(--border)';
+      delete btn.dataset.sel;
+    });
+    updatePayButton();
+    updateNgnPaymentPreview();
+    return;
+  }
   if (num > 0) {
     selectedDepositAmount = num;
     document.querySelectorAll('.dep-amt').forEach(function(btn) {
@@ -3135,8 +3027,16 @@ function selectCustomAmount(value) {
       delete btn.dataset.sel;
     });
     updatePayButton();
-    if (selectedPaymentMethod === 'stripe') updateBankAmountPreview();
+    updateNgnPaymentPreview();
   }
+}
+
+function updateNgnPaymentPreview() {
+  var preview = document.getElementById('ngnPaymentPreview');
+  if (!preview) return;
+  var amountInNaira = Math.round(selectedDepositAmount * 1500);
+  preview.innerHTML = '<i class="fas fa-exchange-alt" style="margin-right:6px;"></i> You will pay: <strong>₦' +
+    amountInNaira.toLocaleString() + ' NGN</strong> (≈ $' + selectedDepositAmount.toFixed(2) + ' USD)';
 }
 
 function selectPaymentMethod(method, el) {
@@ -3159,7 +3059,7 @@ function updatePayButton() {
     if (selectedPaymentMethod === 'usdt') {
       label = 'Pay with USDT TRC-20';
     } else if (selectedPaymentMethod === 'stripe') {
-      label = 'Pay with Card';
+      label = 'Pay with Bank/Card';
     } else if (selectedPaymentMethod === 'crypto') {
       var found = cryptoOptions.find(function(c) { return c.id === selectedCryptoCurrency; });
       label = 'Pay with ' + (found ? found.name : 'Crypto');
@@ -3194,7 +3094,7 @@ async function processDeposit() {
       payload = {
         email: paymentEmail,
         amount: selectedDepositAmount,
-        currency: selectedBankCurrency
+        currency: 'NGN'
       };
       redirectField = 'payment_link';
 
@@ -3271,16 +3171,24 @@ function hideDepositLoadingOverlay() {
 }
 
 async function loadDepositHistory() {
+  var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
+  if (!email) return;
+
   try {
-    var res = await fetch('/api/deposits/' + getUserEmail());
+    var res = await fetch('/api/deposits/' + encodeURIComponent(email), {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     var deposits = await res.json();
+    if (!Array.isArray(deposits)) throw new Error('Unexpected deposit history response');
+    window.depositHistoryData = deposits;
+
     var container = document.getElementById('depositHistoryList');
     if (!container) return;
     if (deposits.length === 0) {
       container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">No deposits yet</div>';
       return;
     }
-    window.depositHistoryData = deposits;
     container.innerHTML = deposits.map(function(d) {
       var statusColor = d.status === 'completed' ? 'var(--accent)' : d.status === 'pending' ? 'var(--warning)' : 'var(--danger)';
       var statusText = d.status === 'completed' ? 'Completed' : d.status === 'pending' ? 'Pending' : d.status === 'declined' ? 'Declined' : d.status === 'cancelled' ? 'Cancelled' : 'Failed';
@@ -3299,15 +3207,25 @@ async function loadDepositHistory() {
         trx: 'TRX'
       };
       var methodLabel = methodLabels[d.method] || methodLabels[d.pay_currency] || d.method || 'Unknown';
-      var date = new Date(d.created_at);
-      var timeStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      var date = d.created_at ? new Date(String(d.created_at).replace(' ', 'T') + (String(d.created_at).indexOf('T') === -1 ? 'Z' : '')) : null;
+      var timeStr = date && !isNaN(date.getTime())
+        ? date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
       var bgColor = d.status === 'completed' ? 'var(--accent-dim)' : d.status === 'pending' ? 'rgba(212,136,6,0.08)' : d.status === 'cancelled' ? 'rgba(0,0,0,0.04)' : 'rgba(217,48,37,0.06)';
+      var amount = Number(d.amount);
+      if (!Number.isFinite(amount)) amount = 0;
       return '<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);">' +
-        '<div style="flex:1;"><div style="font-size:13px;font-weight:600;">$' + d.amount.toFixed(2) + ' <span style="font-size:11px;color:var(--text-muted);font-weight:400;">' + methodLabel + '</span></div>' +
-        '<div style="font-size:11px;color:var(--text-muted);">' + timeStr + '</div></div>' +
+        '<div style="flex:1;"><div style="font-size:13px;font-weight:600;">$' + amount.toFixed(2) + ' <span style="font-size:11px;color:var(--text-muted);font-weight:400;">' + methodLabel + '</span></div>' +
+        (timeStr ? '<div style="font-size:11px;color:var(--text-muted);">' + timeStr + '</div>' : '') + '</div>' +
         '<span style="font-size:11px;padding:3px 10px;border-radius:6px;font-weight:600;background:' + bgColor + ';color:' + statusColor + ';">' + statusText + '</span></div>';
     }).join('');
-  } catch (err) {}
+  } catch (err) {
+    console.warn('Failed to load deposit history:', err.message);
+    var container = document.getElementById('depositHistoryList');
+    if (container) {
+      container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">Could not load deposit history. <button type="button" onclick="loadDepositHistory()" style="border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;">Retry</button></div>';
+    }
+  }
 }
 
 window.loadHistory = function() {
@@ -3662,6 +3580,7 @@ window.executeBuyNumber = function() {
     })
       .then(function(result) {
         if (result.balance !== undefined) {
+          if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
           window.updateBalanceDisplay(result.balance);
         } else {
           if (typeof loadBalance === 'function') loadBalance();

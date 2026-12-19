@@ -158,6 +158,7 @@ async function getNumber() {
       </div>
     `;
 
+    if (typeof window.invalidateBalanceCache === 'function') window.invalidateBalanceCache();
     updateBalanceDisplay(data.balance);
 
     // Replace stale cached data as soon as the server confirms the purchase.

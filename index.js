@@ -645,8 +645,10 @@ async function createPlisioInvoice(amount, currency, reference, email) {
 // ====================================================================
 
 var koraCurrencyRates = {
-  NGN: 1500, GHS: 15, KES: 150, ZAR: 18, UGX: 3700, TZS: 2500, RWF: 1300,
-  XOF: 600, XAF: 600, EGP: 30, MAD: 10
+  NGN: 1500
+};
+var koraCurrencyChannels = {
+  NGN: ['bank_transfer', 'card', 'pay_with_bank']
 };
 
 app.post('/api/deposit/kora', async function(req, res) {
@@ -687,7 +689,7 @@ app.post('/api/deposit/kora', async function(req, res) {
         reference: reference,
         customer: { name: email.split('@')[0], email: email },
         narration: 'Sonverify wallet top-up',
-        channels: ['bank_transfer', 'card', 'mobile_money'],
+        channels: koraCurrencyChannels[currency],
         notification_url: publicBaseUrl + '/api/webhook/korapay',
         redirect_url: frontendUrl + '/app?deposit=success&ref=' + encodeURIComponent(reference)
       })
@@ -1084,12 +1086,14 @@ app.get('/api/numbers/:email', async function(req, res) {
       "AND (code IS NULL OR code = '' OR LENGTH(TRIM(code)) = 0)"
     ).all(email);
     var expiredNumbers = waitingNumbers.filter(hasNumberExpired);
+    var autoRefunded = false;
     
     // Process each expired number
     for (var i = 0; i < expiredNumbers.length; i++) {
       var exp = expiredNumbers[i];
       var result = await finalizeNumberAndRefund(exp.id, email, 'expired', true, false);
       if (result.state === 'refunded' && result.refunded > 0) {
+        autoRefunded = true;
         console.log('💰 Auto-refunded $' + result.refunded + ' to ' + email + ' for: ' + exp.phone);
       }
     }
@@ -1100,6 +1104,10 @@ app.get('/api/numbers/:email', async function(req, res) {
       "WHERE email = $1 AND status IN ('waiting', 'received') " +
       "ORDER BY created_at DESC"
     ).all(email);
+    if (autoRefunded) {
+      var user = await db.prepare('SELECT balance FROM users WHERE email = $1').get(email);
+      if (user) res.set('X-User-Balance', String(Number(user.balance)));
+    }
     
     res.json(rows);
     

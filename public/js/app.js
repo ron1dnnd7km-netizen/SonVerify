@@ -51,9 +51,10 @@ if (!window.autoRefreshInterval) window.autoRefreshInterval = null;
 var _isTranslating = false;
 
 // ===== CACHING SYSTEM =====
-var _balanceCache = { value: parseFloat(localStorage.getItem('cachedBalance') || 0), timestamp: 0, loading: false };
+var _balanceCache = { value: parseFloat(localStorage.getItem('cachedBalance') || 0), timestamp: 0, loading: false, revision: 0 };
 var _numbersCache = { data: [], timestamp: 0, loading: false };
 var _numbersSignature = ''; // fingerprint of the last rendered numbers list — used to skip redundant re-renders that cause page "jumping"
+window._balanceCache = _balanceCache;
 // Exposed on window so the canonical loadNumbers() in pages.js shares the same cache + signature.
 window._numbersCache = _numbersCache;
 window._numbersSignature = _numbersSignature;
@@ -67,9 +68,11 @@ var CACHE_TTL = 30000;
 var selectedDepositAmount = 0;
 var selectedPaymentMethod = 'usdt';
 var selectedCryptoCurrency = 'trx';
-var selectedBankCurrency = 'NGN';
 
-window.invalidateBalanceCache = function() { _balanceCache.timestamp = 0; };
+window.invalidateBalanceCache = function() {
+  _balanceCache.timestamp = 0;
+  _balanceCache.revision++;
+};
 window.invalidateNumbersCache = function() { _numbersCache.timestamp = 0; _numbersSignature = ''; };
 window.invalidateHistoryCache = function() { _historyCache.timestamp = 0; };
 window.invalidateDepositHistoryCache = function() { _depositHistoryCache.timestamp = 0; };
@@ -624,6 +627,7 @@ function updateBalanceDisplay(amount) {
   var email = (typeof getUserEmail === 'function') ? getUserEmail() : '';
   if (email) {
     localStorage.setItem('cachedBalance', _balanceCache.value.toString());
+    localStorage.setItem('cachedBalance_' + email, _balanceCache.value.toString());
   }
 }
 
@@ -633,7 +637,23 @@ async function loadBalance(forceRefresh) {
   if (!forceRefresh && _balanceCache.timestamp && (now - _balanceCache.timestamp) < CACHE_TTL) { updateBalanceDisplay(_balanceCache.value); return _balanceCache.value; }
   if (_balanceCache.loading) return new Promise(function(resolve) { var check = setInterval(function() { if (!_balanceCache.loading) { clearInterval(check); resolve(_balanceCache.value); } }, 50); });
   _balanceCache.loading = true;
-  var email = getUserEmail(); if (!email) return _balanceCache.value; try { var r = await fetch('/api/user/' + encodeURIComponent(email)); if (!r.ok) throw new Error(); var d = await r.json(); _balanceCache.value = d.balance; _balanceCache.timestamp = now; updateBalanceDisplay(d.balance); return d.balance; } catch(e) { return _balanceCache.value; } finally { _balanceCache.loading = false; }
+  var email = getUserEmail();
+  var requestRevision = _balanceCache.revision;
+  if (!email) { _balanceCache.loading = false; return _balanceCache.value; }
+  try {
+    var r = await fetch('/api/user/' + encodeURIComponent(email));
+    if (!r.ok) throw new Error('Balance request failed with status ' + r.status);
+    var d = await r.json();
+    if (requestRevision !== _balanceCache.revision) return _balanceCache.value;
+    _balanceCache.value = d.balance;
+    _balanceCache.timestamp = now;
+    updateBalanceDisplay(d.balance);
+    return d.balance;
+  } catch(e) {
+    return _balanceCache.value;
+  } finally {
+    _balanceCache.loading = false;
+  }
 }
 
 // Render the numbers page ONLY if the data actually changed. Re-rendering on
@@ -1572,7 +1592,7 @@ Object.assign(translations.zh, {
   'Confirmation: 5-10 minutes':'确认时间：5–10 分钟','Confirmation: 1-5 minutes':'确认时间：1–5 分钟',
   'Confirmation: 5-30 minutes depending on network':'确认时间：5–30 分钟，具体取决于网络',
   'Select Payment Currency':'选择付款货币','Select cryptocurrency':'选择加密货币',
-  'Bank Transfer & Mobile Money available':'支持银行转账和移动支付','Payments processed securely':'安全处理付款',
+  'Payments processed securely':'安全处理付款',
   'You will pay:':'您需要支付：','No deposits yet':'暂无充值记录',
   'Nigerian Naira (₦)':'尼日利亚奈拉（₦）','Ghana Cedi (₵)':'加纳塞地（₵）',
   'Kenyan Shilling (KSh)':'肯尼亚先令（KSh）','South African Rand (R)':'南非兰特（R）',
@@ -1646,7 +1666,7 @@ Object.assign(translations.ru, {
   'Confirmation: 5-10 minutes':'Подтверждение: 5–10 минут','Confirmation: 1-5 minutes':'Подтверждение: 1–5 минут',
   'Confirmation: 5-30 minutes depending on network':'Подтверждение: 5–30 минут в зависимости от сети',
   'Select Payment Currency':'Выберите валюту платежа','Select cryptocurrency':'Выберите криптовалюту',
-  'Bank Transfer & Mobile Money available':'Доступны банковский перевод и мобильные платежи','Payments processed securely':'Безопасная обработка платежей',
+  'Payments processed securely':'Безопасная обработка платежей',
   'You will pay:':'К оплате:','No deposits yet':'Пополнений пока нет',
   'Nigerian Naira (₦)':'Нигерийская найра (₦)','Ghana Cedi (₵)':'Ганский седи (₵)',
   'Kenyan Shilling (KSh)':'Кенийский шиллинг (KSh)','South African Rand (R)':'Южноафриканский рэнд (R)',
