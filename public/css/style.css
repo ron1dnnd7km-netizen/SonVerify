@@ -2224,3 +2224,452 @@ link[rel="apple-touch-icon"] {
   to { transform: translateY(0); opacity: 1; }
 }
 
+.son-auth-page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px;
+}
+
+.son-auth-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  width: min(960px, 100%);
+  min-height: 620px;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.son-auth-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.son-auth-close:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.son-auth-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: 48px;
+  background: linear-gradient(145deg, #0da882 0%, #087a66 100%);
+  color: #fff;
+}
+
+.son-auth-brand-orb {
+  position: absolute;
+  top: -110px;
+  right: -120px;
+  width: 340px;
+  height: 340px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  box-shadow: 0 0 0 32px rgba(255, 255, 255, 0.04), 0 0 0 72px rgba(255, 255, 255, 0.035);
+}
+
+.son-auth-brand-logo,
+.son-auth-mobile-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 30px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.17);
+  color: #fff;
+  font-size: 25px;
+}
+
+.son-auth-brand h2 {
+  position: relative;
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.son-auth-brand h2 span {
+  color: #d7fff2;
+}
+
+.son-auth-brand p {
+  position: relative;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.son-auth-brand ul {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.son-auth-brand li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.son-auth-brand li b {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 13px;
+}
+
+.son-auth-form-panel {
+  align-self: center;
+  width: 100%;
+  padding: 56px clamp(30px, 5vw, 64px);
+  color: var(--text-primary);
+}
+
+.son-auth-form-panel h1 {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.son-auth-subtitle {
+  margin: 0 0 24px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.son-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-primary);
+}
+
+.son-auth-tabs button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.son-auth-tabs button.active {
+  background: var(--bg-card);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.son-google-btn {
+  margin-bottom: 18px;
+}
+
+.google-popup-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.google-popup-button:hover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+.google-popup-button:active {
+  transform: translateY(1px);
+}
+
+.son-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.son-auth-divider::before,
+.son-auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+  content: "";
+}
+
+.son-auth-error {
+  display: none;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(208, 32, 24, 0.25);
+  border-radius: 10px;
+  background: rgba(208, 32, 24, 0.08);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.son-auth-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.son-auth-field label {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.son-auth-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.son-auth-field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.son-auth-field input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.son-auth-input-wrap {
+  display: flex;
+  gap: 8px;
+}
+
+.son-auth-input-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+
+.son-auth-input-wrap button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  flex: 0 0 46px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.son-auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 18px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.son-auth-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.son-auth-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+
+.son-auth-row a,
+.son-auth-switch a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.son-auth-row a:hover,
+.son-auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.son-auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.2s;
+}
+
+.son-auth-submit:hover {
+  filter: brightness(0.94);
+}
+
+.son-auth-submit:active {
+  transform: translateY(1px);
+}
+
+.son-auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.son-auth-switch {
+  margin: 18px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.son-auth-security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 20px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.son-auth-security i {
+  color: var(--accent);
+}
+
+.son-auth-mobile-logo {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .son-auth-page {
+    padding: 0;
+  }
+
+  .son-auth-card {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .son-auth-brand {
+    display: none;
+  }
+
+  .son-auth-form-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 520px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 64px 28px 36px;
+  }
+
+  .son-auth-mobile-logo {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), #087a66);
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 420px) {
+  .son-auth-form-panel {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
+
+  .son-auth-row {
+    font-size: 11px;
+  }
+}
+
