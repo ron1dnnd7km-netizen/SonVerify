@@ -53,7 +53,7 @@ function getReferralCodeFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const code = params.get('ref');
   if (code) {
-    localStorage.setItem('referralCode', code);
+    try { localStorage.setItem('referralCode', code); } catch (e) {}
   }
 }
 getReferralCodeFromUrl();
@@ -69,36 +69,63 @@ function getUserEmail() {
   return currentUser ? currentUser.email : '';
 }
 
-// ====== CHECK SESSION ON LOAD ======
-function checkSession() {
-  const socialEmail = new URLSearchParams(window.location.search).get('social_email');
-  if (socialEmail) {
-    currentUser = { email: socialEmail, rememberMe: true };
-    localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
-    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
-  }
-
-  let saved = sessionStorage.getItem('smsvc_user');
-  let storageType = 'session';
-
-  if (!saved) {
-    saved = localStorage.getItem('smsvc_user');
-    storageType = 'local';
-  }
-
-  if (saved) {
+function getStoredAuthUser() {
+  for (const storageName of ['sessionStorage', 'localStorage']) {
+    let storage;
+    let saved = '';
     try {
-      currentUser = JSON.parse(saved);
-      showApp();
-    } catch (e) {
-      if (storageType === 'session') {
-        sessionStorage.removeItem('smsvc_user');
-      } else {
-        localStorage.removeItem('smsvc_user');
-      }
+      storage = window[storageName];
+      saved = storage.getItem('smsvc_user') || '';
+    } catch (e) { continue; }
+    if (!saved) continue;
+
+    try {
+      const user = JSON.parse(saved);
+      if (user && typeof user.email === 'string' && user.email.trim()) return user;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function persistAuthUser(user) {
+  try {
+    const target = user.rememberMe ? localStorage : sessionStorage;
+    target.setItem('smsvc_user', JSON.stringify(user));
+  } catch (e) {
+    console.warn('[AUTH] Could not persist browser login state; continuing with server session.', e.message);
+  }
+}
+
+// ====== CHECK SESSION ON LOAD ======
+async function checkSession() {
+  const socialEmail = new URLSearchParams(window.location.search).get('social_email');
+  const savedUser = getStoredAuthUser();
+  if (savedUser) {
+    currentUser = savedUser;
+    showApp();
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/auth/session', { cache: 'no-store' });
+    if (!response.ok) {
       showLanding();
+      return;
     }
-  } else {
+
+    const data = await response.json();
+    if (!data || typeof data.email !== 'string' || !data.email) {
+      showLanding();
+      return;
+    }
+
+    currentUser = { email: data.email, rememberMe: Boolean(socialEmail) };
+    persistAuthUser(currentUser);
+    if (socialEmail) {
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    }
+    showApp();
+  } catch (e) {
     showLanding();
   }
 }
@@ -156,8 +183,8 @@ function logout() {
   fetch('/api/auth/logout', { method: 'POST', keepalive: true }).catch(function() {});
   currentUser = null;
   window.currentUser = null;
-  localStorage.removeItem('smsvc_user');
-  sessionStorage.removeItem('smsvc_user');
+  try { localStorage.removeItem('smsvc_user'); } catch (e) {}
+  try { sessionStorage.removeItem('smsvc_user'); } catch (e) {}
   window.location.replace('/');
 }
 
@@ -469,7 +496,7 @@ async function setupGoogleButton(containerId, errorId) {
           const data = await authRes.json();
           if (!authRes.ok || data.error) throw new Error(data.error || 'Google sign-in failed');
           currentUser = { email: data.email, rememberMe: true };
-          localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
+          persistAuthUser(currentUser);
           showApp();
         } catch (error) {
           showError(error.message);
@@ -513,11 +540,7 @@ async function handleLogin() {
       errorEl.textContent = data.error;
     } else {
       currentUser = { email: data.email, rememberMe: rememberMe };
-      if (rememberMe) {
-        localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
-      } else {
-        sessionStorage.setItem('smsvc_user', JSON.stringify(currentUser));
-      }
+      persistAuthUser(currentUser);
       showApp();
     }
   } catch (e) {
@@ -556,15 +579,16 @@ async function handleSignup() {
   btn.disabled = true;
 
   try {
-    const referralCode = localStorage.getItem('referralCode');
+    let referralCode = '';
+    try { referralCode = localStorage.getItem('referralCode') || ''; } catch (e) {}
     const data = await apiSignup(email, password, referralCode);
     if (data.error) {
       errorEl.style.display = 'block';
       errorEl.textContent = data.error;
     } else {
       currentUser = { email: data.email, rememberMe: true };
-      localStorage.setItem('smsvc_user', JSON.stringify(currentUser));
-      localStorage.removeItem('referralCode');
+      persistAuthUser(currentUser);
+      try { localStorage.removeItem('referralCode'); } catch (e) {}
       showApp();
     }
   } catch (e) {

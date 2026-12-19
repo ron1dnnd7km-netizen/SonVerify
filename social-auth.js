@@ -1,13 +1,49 @@
 const crypto = require('crypto');
 
-module.exports = function setupSocialAuth(app, db, createUserSession) {
-  if (typeof db.ensureSocialAuthColumns === 'function') db.ensureSocialAuthColumns();
+module.exports = function setupSocialAuth(app, db, createUserSession, ensureUsersTable) {
+  var socialColumnsReady = false;
+  var socialColumnsPending = null;
   var isProductionRuntime = process.env.NODE_ENV === 'production' ||
     Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
   var defaultFrontendUrl = isProductionRuntime
     ? 'https://sonverify.com'
     : 'http://localhost:' + (process.env.PORT || 3000);
   var frontendUrl = (process.env.FRONTEND_URL || defaultFrontendUrl).replace(/\/$/, '');
+  function ensureSocialColumns() {
+    if (socialColumnsReady || typeof db.ensureSocialAuthColumns !== 'function') return Promise.resolve();
+    if (!socialColumnsPending) {
+      socialColumnsPending = Promise.resolve().then(function() {
+        return db.ensureSocialAuthColumns();
+      }).then(function() {
+        socialColumnsReady = true;
+      }).finally(function() {
+        socialColumnsPending = null;
+      });
+    }
+    return socialColumnsPending;
+  }
+
+  function ensureUserSchema() {
+    return typeof ensureUsersTable === 'function' ? ensureUsersTable() : Promise.resolve();
+  }
+
+  function isVerifiedEmail(value) {
+    return value === true || String(value).toLowerCase() === 'true';
+  }
+
+  function isDatabaseUnavailable(err) {
+    var message = String(err && err.message || err);
+    var code = String(err && err.code || '');
+    return /database temporarily unavailable|ECONNRESET|ETIMEDOUT|connection timeout|connection terminated|ENOTFOUND|EPIPE|57P03|08006/i.test(message + ' ' + code);
+  }
+
+  function sendGoogleAuthError(res, err) {
+    console.error('[AUTH] Google login error:', err && err.message ? err.message : err);
+    if (isDatabaseUnavailable(err)) {
+      return res.status(503).json({ error: 'Account service is temporarily unavailable. Please try again later.' });
+    }
+    return res.status(500).json({ error: 'Google login failed' });
+  }
 
   app.get('/api/auth/social-config', function(req, res) {
     res.json({
@@ -31,20 +67,22 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
         var idResponse = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
         payload = await idResponse.json();
         var audienceMatches = payload.aud === clientId || payload.azp === clientId;
-        if (!idResponse.ok || !audienceMatches || !payload.sub || !payload.email) return res.status(401).json({ error: 'Invalid Google credential' });
+        if (!idResponse.ok || !audienceMatches || !payload.sub || !payload.email || !isVerifiedEmail(payload.email_verified)) return res.status(401).json({ error: 'Invalid Google credential' });
       } else {
         var userResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
           headers: { Authorization: 'Bearer ' + accessToken }
         });
         payload = await userResponse.json();
-        if (!userResponse.ok || !payload.sub || !payload.email) return res.status(401).json({ error: 'Invalid Google credential' });
+        if (!userResponse.ok || !payload.sub || !payload.email || !isVerifiedEmail(payload.email_verified)) return res.status(401).json({ error: 'Invalid Google credential' });
       }
       var email = String(payload.email).trim().toLowerCase();
       var name = payload.name || email.split('@')[0];
-      var existing = await db.prepare('SELECT * FROM users WHERE google_subject = $1 OR email = $2').get(payload.sub, email);
+      await ensureUserSchema();
+      await ensureSocialColumns();
+      var existing = await db.prepare('SELECT * FROM users WHERE google_subject = $1 OR LOWER(email) = $2').get(payload.sub, email);
       if (!existing) {
         var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,google_subject,auth_provider) VALUES ($1,$2,NULL,0,$3,$4,$5)').run(email, name, refCode, payload.sub, 'google');
+        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,google_subject,auth_provider) VALUES ($1,$2,$3,0,$4,$5,$6)').run(email, name, '', refCode, payload.sub, 'google');
       } else {
         await db.prepare('UPDATE users SET google_subject=$1,auth_provider=$2 WHERE email=$3').run(payload.sub, 'google', existing.email);
       }
@@ -52,8 +90,7 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
       if (createUserSession) createUserSession(authenticatedEmail, res);
       res.json({ email: authenticatedEmail, name: name });
     } catch (err) {
-      console.error('[AUTH] Google login error:', err.message);
-      res.status(500).json({ error: 'Google login failed' });
+      sendGoogleAuthError(res, err);
     }
   });
 
@@ -65,16 +102,19 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
 
       var response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
       var payload = await response.json();
-      if (!response.ok || payload.aud !== clientId || !payload.sub || !payload.email) {
+      var audienceMatches = payload.aud === clientId || payload.azp === clientId;
+      if (!response.ok || !audienceMatches || !payload.sub || !payload.email || !isVerifiedEmail(payload.email_verified)) {
         return res.status(401).send('Google sign-in failed');
       }
 
       var email = String(payload.email).trim().toLowerCase();
       var name = payload.name || email.split('@')[0];
-      var existing = await db.prepare('SELECT * FROM users WHERE google_subject = $1 OR email = $2').get(payload.sub, email);
+      await ensureUserSchema();
+      await ensureSocialColumns();
+      var existing = await db.prepare('SELECT * FROM users WHERE google_subject = $1 OR LOWER(email) = $2').get(payload.sub, email);
       if (!existing) {
         var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,google_subject,auth_provider) VALUES ($1,$2,NULL,0,$3,$4,$5)').run(email, name, refCode, payload.sub, 'google');
+        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,google_subject,auth_provider) VALUES ($1,$2,$3,0,$4,$5,$6)').run(email, name, '', refCode, payload.sub, 'google');
       } else {
         await db.prepare('UPDATE users SET google_subject=$1,auth_provider=$2 WHERE email=$3').run(payload.sub, 'google', existing.email);
       }
@@ -84,7 +124,9 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
       res.redirect(frontendUrl + '/app?social_email=' + encodeURIComponent(authenticatedEmail));
     } catch (err) {
       console.error('[AUTH] Google redirect callback error:', err.message);
-      res.status(500).send('Google sign-in failed');
+      res.status(isDatabaseUnavailable(err) ? 503 : 500).send(isDatabaseUnavailable(err)
+        ? 'Account service is temporarily unavailable. Please try again later.'
+        : 'Google sign-in failed');
     }
   });
 
@@ -106,10 +148,12 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
       if (!telegramId) return res.status(400).send('Missing Telegram user ID');
       var name = [data.first_name, data.last_name].filter(Boolean).join(' ').trim() || ('Telegram ' + telegramId);
       var email = 'telegram-' + telegramId + '@telegram.sonverify.local';
+      await ensureUserSchema();
+      await ensureSocialColumns();
       var existing = await db.prepare('SELECT * FROM users WHERE telegram_id=$1 OR email=$2').get(telegramId, email);
       if (!existing) {
         var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,telegram_id,auth_provider) VALUES ($1,$2,NULL,0,$3,$4,$5)').run(email, name, refCode, telegramId, 'telegram');
+        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,telegram_id,auth_provider) VALUES ($1,$2,$3,0,$4,$5,$6)').run(email, name, '', refCode, telegramId, 'telegram');
       } else {
         await db.prepare('UPDATE users SET name=$1,telegram_id=$2,auth_provider=$3 WHERE email=$4').run(name, telegramId, 'telegram', existing.email);
       }
@@ -162,10 +206,12 @@ module.exports = function setupSocialAuth(app, db, createUserSession) {
       var suppliedName = req.body.name ? String(req.body.name).trim() : '';
       var name = suppliedName || email.split('@')[0];
 
+      await ensureUserSchema();
+      await ensureSocialColumns();
       var existing = await db.prepare('SELECT * FROM users WHERE apple_subject=$1 OR email=$2').get(appleSubject, email);
       if (!existing) {
         var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,apple_subject,auth_provider) VALUES ($1,$2,NULL,0,$3,$4,$5)').run(email, name, refCode, appleSubject, 'apple');
+        await db.prepare('INSERT INTO users (email,name,password,balance,referral_code,apple_subject,auth_provider) VALUES ($1,$2,$3,0,$4,$5,$6)').run(email, name, '', refCode, appleSubject, 'apple');
       } else {
         await db.prepare('UPDATE users SET apple_subject=$1,auth_provider=$2 WHERE email=$3').run(appleSubject, 'apple', existing.email);
       }

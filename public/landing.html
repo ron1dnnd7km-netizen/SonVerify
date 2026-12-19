@@ -4198,12 +4198,13 @@ html[data-theme="dark"] #googleLoginBtn span {
   const themeToggle = document.getElementById('themeToggle');
   const mobileThemeToggle = document.getElementById('mobileThemeToggle');
   const mobileThemeLabel = document.getElementById('mobileThemeLabel');
+  let lastThemeToggleAt = 0;
 
   function landingIsDark() { return localStorage.getItem('darkMode') === 'true'; }
   function landingApplyTheme() {
     const dark = landingIsDark();
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    if (!dark) document.documentElement.removeAttribute('data-theme');
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
     const icon = dark ? 'fa-sun' : 'fa-moon';
     const label = dark ? 'Light' : 'Dark';
     if (themeToggle) { const i = themeToggle.querySelector('i'); if (i) i.className = 'fas ' + icon; }
@@ -4211,6 +4212,9 @@ html[data-theme="dark"] #googleLoginBtn span {
     if (mobileThemeLabel) mobileThemeLabel.textContent = label;
   }
   function landingToggleTheme() {
+    const now = Date.now();
+    if (now - lastThemeToggleAt < 300) return;
+    lastThemeToggleAt = now;
     localStorage.setItem('darkMode', landingIsDark() ? 'false' : 'true');
     landingApplyTheme();
   }
@@ -4238,7 +4242,7 @@ html[data-theme="dark"] #googleLoginBtn span {
       'Log In': '登录', 'Sign up': '注册', 'Sign in': '登录', 'Logout': '退出',
       'Rent Number': '租用号码', 'Virtual Card': '虚拟卡', 'eSIM': 'eSIM', 'iMessage': 'iMessage',
       'eSIM & iMessage Numbers': 'eSIM 与 iMessage 号码',
-      'Your Global Digital': '您的全球数字', 'Services': '服务',
+      'Your Global Digital': '全球数字', 'Services': '服务',
       'Get virtual numbers, eSIM, virtual cards and more. Simple. Fast. Reliable.': '获取虚拟号码、eSIM、虚拟卡等。简单。快速。可靠。',
       'Fast • Secure • Global': '快速 • 安全 • 全球',
       'Rent a number for short-term use, perfect for OTPs and verification.': '租用号码供短期使用，非常适合 OTP 和验证。',
@@ -4300,17 +4304,420 @@ html[data-theme="dark"] #googleLoginBtn span {
     'Find answers to common questions about Sonverify.':'Найдите ответы на часто задаваемые вопросы о Sonverify.','Search for a question...':'Поиск по вопросам...','Search for a question…':'Поиск по вопросам…','All categories':'Все категории','All Categories':'Все категории','General questions':'Общие вопросы','Virtual numbers':'Виртуальные номера','Rent numbers':'Аренда номеров','eSIM services':'Сервисы eSIM','Virtual cards':'Виртуальные карты','Refund Policy':'Политика возврата','Terms of Service':'Условия обслуживания','Privacy Policy':'Политика конфиденциальности','About Us':'О нас','Contact us':'Связаться с нами','Last updated: December 2026':'Последнее обновление: декабрь 2026','Send us a message and we\'ll get back to you. Your message is sent to our support team.':'Отправьте нам сообщение — мы скоро ответим. Ваше сообщение отправится в службу поддержки.','Your name':'Ваше имя','Your email':'Ваш e-mail','What is this about?':'Тема обращения','Write your message here...':'Напишите сообщение здесь...','Send message':'Отправить сообщение','Send message →':'Отправить сообщение →','Name':'Имя','Email':'Электронная почта','Subject':'Тема','Message':'Сообщение','Google':'Google','Apple':'Apple','Telegram':'Telegram','OR':'ИЛИ','Welcome back':'С возвращением','Create Account':'Создать аккаунт','Create account':'Создать аккаунт','Password':'Пароль','Remember me':'Запомнить меня','Forgot Password?':'Забыли пароль?','Forgot password?':'Забыли пароль?','Log In':'Войти','Log in':'Войти','Sign Up':'Регистрация','Sign up':'Регистрация','Sign in':'Войти','Your name':'Ваше имя','you@example.com':'you@example.com','Enter your password':'Введите пароль','Create a password':'Создайте пароль'
   });
 
-  // Walk every text node and swap any string present in the dictionary.
+  Object.assign(LANDING_T.zh, {
+    'in One Place':'尽在一处','Buy Number':'购买号码','Fast • Secure • Global':'快速 • 安全 • 全球',
+    'Worldwide Coverage':'全球覆盖','Bank-Level Security':'银行级安全','Instant Activation':'即时启用',
+    'Connect. Transact. Explore.':'连接 · 交易 · 探索','— Our Services —':'— 我们的服务 —',
+    'Powerful Solutions for a':'互联世界的','Connected World':'强大解决方案',
+    'Explore our range of digital services designed to make your life easier.':'探索丰富的数字服务，让生活更轻松。',
+    'Buy a virtual number':'购买虚拟号码','Get a virtual number from anywhere in the world instantly.':'即时获取来自世界各地的虚拟号码。',
+    'Shop online worldwide with a virtual Visa card.':'使用虚拟 Visa 卡在全球在线购物。',
+    '★ Virtual Dollar Card':'★ 虚拟美元卡','Get a Virtual':'获取虚拟','Dollar Card':'美元卡',
+    'Shop, pay and subscribe worldwide with ease.':'轻松进行全球购物、支付和订阅。',
+    'Worldwide Use':'全球通用','Secure Payments':'安全支付','Instant Issuance':'即时开卡',
+    'Why Choose Sonverify?':'为什么选择 Sonverify？','A Smarter Way to Stay':'更智能的方式，助您',
+    'Connected & Secure':'保持连接与安全','Experience the benefits of a smarter, simpler and more secure digital platform.':'体验更智能、更简单、更安全的数字平台。',
+    'Global Access':'全球服务','Use our services in any country, anytime, anywhere.':'随时随地在全球各地使用我们的服务。',
+    'Top-Notch Security':'高标准安全保障','Your data and funds are always safe with bank-grade encryption.':'采用银行级加密，保护您的数据和资金安全。',
+    'Instant Service':'即时服务','Get started in seconds with our lightning-fast onboarding.':'快速完成注册，几秒钟即可开始使用。',
+    '24/7 Support':'全天候支持','We\'re always here to help — day or night, every day of the year.':'我们全年无休，日夜为您提供帮助。',
+    'Help center':'帮助中心','How can we help you?':'我们能为您提供什么帮助？','6 questions':'6 个问题',
+    'Number rentals':'号码租用','5 questions':'5 个问题','Testimonials':'用户评价',
+    'What Our Users Say':'用户评价','Real stories from people who trust Sonverify every day.':'听听每天信赖 Sonverify 的用户怎么说。',
+    '“Sonverify is a game changer! Fast, secure and incredibly easy to use. I got my virtual number in seconds.”':'“Sonverify 改变了我的使用体验！快速、安全、简单易用，几秒钟就能获得虚拟号码。”',
+    '"Sonverify is a game changer! Fast, secure and incredibly easy to use. I got my virtual number in seconds."':'“Sonverify 改变了我的使用体验！快速、安全、简单易用，几秒钟就能获得虚拟号码。”',
+    'Verified User':'已验证用户','Join Sonverify Today':'立即加入 Sonverify',
+    'Experience the easiest way to get virtual numbers, cards and more. Sign up in minutes.':'轻松获取虚拟号码、卡片等服务，只需几分钟即可注册。',
+    'Your global digital services in one place. Simple. Fast. Reliable.':'一站式畅享全球数字服务。简单、快速、可靠。',
+    '© 2026 Sonverify. All rights reserved.':'© 2026 Sonverify。保留所有权利。',
+    '🛡️ Secure • Global • Reliable':'🛡️ 安全 • 全球 • 可靠','Toggle dark mode':'切换深色模式',
+    'Welcome to':'欢迎来到','Your global digital services in one place.':'一站式畅享全球数字服务。',
+    'Simple. Fast. Reliable.':'简单、快速、可靠。','Create your account':'创建账户',
+    'Sign in to continue to your Sonverify dashboard.':'登录以继续使用 Sonverify 控制面板。',
+    'Continue with Google':'使用 Google 继续','New here?':'新用户？','Create an account':'创建账户',
+    'Full Name':'姓名','Terms':'条款','Sign up in minutes — no credit card needed.':'只需几分钟即可注册，无需信用卡。',
+    'Enter your account email and we\'ll send you a link to reset your password.':'输入账户邮箱，我们会发送重置密码的链接。',
+    'Choose a new password':'设置新密码','Password must be at least 6 characters.':'密码至少需要 6 个字符。',
+    'Passwords do not match.':'两次输入的密码不一致。','Resetting…':'正在重置…','Password updated':'密码已更新',
+    'Your password was changed successfully.':'密码已成功修改。','Reset password →':'重置密码 →',
+    'Could not reset password.':'无法重置密码。','Please enter a valid email address.':'请输入有效的电子邮箱地址。',
+    'Please enter your password.':'请输入密码。','Please accept the Terms to continue.':'请接受条款后继续。',
+    'Creating account…':'正在创建账户…','Connection error. Please try again.':'连接错误，请重试。',
+    'Account created':'账户已创建','Signing in…':'正在登录…','Signed in':'已登录',
+    'Could not load Google. Please try again.':'无法加载 Google，请重试。',
+    'Google sign-in was cancelled.':'已取消 Google 登录。',
+    'Google sign-in failed. Please try again.':'Google 登录失败，请重试。',
+    'Could not start Google sign-in. Please try again.':'无法启动 Google 登录，请重试。',
+    'Google is loading — please click again in a moment.':'Google 正在加载，请稍后再点击。',
+    'Sending…':'正在发送…','Opening your email app…':'正在打开邮件应用…',
+    'No questions match your search.':'没有符合搜索条件的问题。','All categories':'全部分类'
+  });
+  Object.assign(LANDING_T.ru, {
+    'in One Place':'в одном месте','Buy Number':'Купить номер','Fast • Secure • Global':'Быстро • Безопасно • По всему миру',
+    'Worldwide Coverage':'Весь мир','Bank-Level Security':'Банковский уровень защиты','Instant Activation':'Мгновенная активация',
+    'Connect. Transact. Explore.':'Подключайтесь. Платите. Исследуйте.','— Our Services —':'— Наши услуги —',
+    'Powerful Solutions for a':'Эффективные решения для','Connected World':'связанного мира',
+    'Explore our range of digital services designed to make your life easier.':'Откройте для себя цифровые сервисы, которые упрощают жизнь.',
+    'Buy a virtual number':'Купить виртуальный номер','Get a virtual number from anywhere in the world instantly.':'Мгновенно получите виртуальный номер из любой точки мира.',
+    'Shop online worldwide with a virtual Visa card.':'Покупайте онлайн по всему миру с виртуальной картой Visa.',
+    '★ Virtual Dollar Card':'★ Виртуальная долларовая карта','Get a Virtual':'Получите виртуальную','Dollar Card':'долларовую карту',
+    'Shop, pay and subscribe worldwide with ease.':'Легко совершайте покупки, платежи и подписки по всему миру.',
+    'Worldwide Use':'Для всего мира','Secure Payments':'Безопасные платежи','Instant Issuance':'Мгновенный выпуск',
+    'Why Choose Sonverify?':'Почему Sonverify?','A Smarter Way to Stay':'Умный способ оставаться',
+    'Connected & Secure':'на связи и под защитой','Experience the benefits of a smarter, simpler and more secure digital platform.':'Оцените преимущества более умной, простой и безопасной цифровой платформы.',
+    'Global Access':'Доступ по всему миру','Use our services in any country, anytime, anywhere.':'Пользуйтесь нашими услугами в любой стране и в любое время.',
+    'Top-Notch Security':'Надёжная защита','Your data and funds are always safe with bank-grade encryption.':'Банковское шифрование надёжно защищает ваши данные и средства.',
+    'Instant Service':'Мгновенный сервис','Get started in seconds with our lightning-fast onboarding.':'Начните пользоваться сервисом за несколько секунд.',
+    '24/7 Support':'Поддержка 24/7','We\'re always here to help — day or night, every day of the year.':'Мы готовы помочь в любое время, каждый день и круглый год.',
+    'Help center':'Центр помощи','How can we help you?':'Чем мы можем помочь?','6 questions':'6 вопросов',
+    'Number rentals':'Аренда номеров','5 questions':'5 вопросов','Testimonials':'Отзывы',
+    'What Our Users Say':'Отзывы пользователей','Real stories from people who trust Sonverify every day.':'Истории пользователей, которые каждый день доверяют Sonverify.',
+    '“Sonverify is a game changer! Fast, secure and incredibly easy to use. I got my virtual number in seconds.”':'«Sonverify меняет правила игры! Быстро, безопасно и просто. Я получил виртуальный номер за секунды.»',
+    '"Sonverify is a game changer! Fast, secure and incredibly easy to use. I got my virtual number in seconds."':'«Sonverify меняет правила игры! Быстро, безопасно и просто. Я получил виртуальный номер за секунды.»',
+    'Verified User':'Проверенный пользователь','Join Sonverify Today':'Присоединяйтесь к Sonverify',
+    'Experience the easiest way to get virtual numbers, cards and more. Sign up in minutes.':'Получайте виртуальные номера, карты и другие услуги. Регистрация займёт несколько минут.',
+    'Your global digital services in one place. Simple. Fast. Reliable.':'Все цифровые услуги по всему миру в одном месте. Просто. Быстро. Надёжно.',
+    '© 2026 Sonverify. All rights reserved.':'© 2026 Sonverify. Все права защищены.',
+    '🛡️ Secure • Global • Reliable':'🛡️ Безопасно • По всему миру • Надёжно','Toggle dark mode':'Переключить тёмную тему',
+    'Welcome to':'Добро пожаловать в','Your global digital services in one place.':'Все цифровые услуги по всему миру в одном месте.',
+    'Simple. Fast. Reliable.':'Просто. Быстро. Надёжно.','Create your account':'Создайте аккаунт',
+    'Sign in to continue to your Sonverify dashboard.':'Войдите, чтобы перейти в панель Sonverify.',
+    'Continue with Google':'Продолжить с Google','New here?':'Впервые у нас?','Create an account':'Создать аккаунт',
+    'Full Name':'Полное имя','Terms':'Условия','Sign up in minutes — no credit card needed.':'Регистрация за несколько минут — банковская карта не нужна.',
+    'Enter your account email and we\'ll send you a link to reset your password.':'Введите email аккаунта, и мы отправим ссылку для сброса пароля.',
+    'Choose a new password':'Задайте новый пароль','Password must be at least 6 characters.':'Пароль должен содержать не менее 6 символов.',
+    'Passwords do not match.':'Пароли не совпадают.','Resetting…':'Сброс…','Password updated':'Пароль обновлён',
+    'Your password was changed successfully.':'Пароль успешно изменён.','Reset password →':'Сбросить пароль →',
+    'Could not reset password.':'Не удалось сбросить пароль.','Please enter a valid email address.':'Введите корректный адрес электронной почты.',
+    'Please enter your password.':'Введите пароль.','Please accept the Terms to continue.':'Примите условия, чтобы продолжить.',
+    'Creating account…':'Создание аккаунта…','Connection error. Please try again.':'Ошибка подключения. Попробуйте ещё раз.',
+    'Account created':'Аккаунт создан','Signing in…':'Вход…','Signed in':'Вход выполнен',
+    'Could not load Google. Please try again.':'Не удалось загрузить Google. Попробуйте ещё раз.',
+    'Google sign-in was cancelled.':'Вход через Google отменён.',
+    'Google sign-in failed. Please try again.':'Не удалось войти через Google. Попробуйте ещё раз.',
+    'Could not start Google sign-in. Please try again.':'Не удалось начать вход через Google. Попробуйте ещё раз.',
+    'Google is loading — please click again in a moment.':'Google загружается — нажмите ещё раз через мгновение.',
+    'Sending…':'Отправка…','Opening your email app…':'Открытие почтового приложения…',
+    'No questions match your search.':'По вашему запросу ничего не найдено.','All categories':'Все категории'
+  });
+  Object.assign(LANDING_T.zh, {
+    'eSIM & iMessage':'eSIM 与 iMessage','About Sonverify':'关于 Sonverify',
+    'Connecting people to digital services worldwide.':'连接世界各地的人们与数字服务。',
+    'Sonverify is a digital services platform designed to make global connectivity, online verification and digital payments more accessible.':'Sonverify 是一个数字服务平台，旨在让全球连接、在线验证和数字支付更加便捷。',
+    'We bring multiple digital solutions together in one convenient platform, helping individuals and businesses access the services they need without unnecessary complexity.':'我们将多种数字解决方案整合到一个便捷的平台中，让个人和企业轻松获取所需服务。',
+    'Through Sonverify, customers can explore virtual numbers from different countries, receive SMS verification codes, access global eSIM data plans and obtain virtual card services.':'通过 Sonverify，用户可以选择不同国家的虚拟号码、接收短信验证码、使用全球 eSIM 流量套餐并获取虚拟卡服务。',
+    'What we offer':'我们的服务','Virtual numbers:':'虚拟号码：',
+    'Access numbers from supported countries for online verification and communication.':'使用支持国家和地区的号码进行在线验证和通信。',
+    'SMS verification:':'短信验证：','Receive verification messages through supported virtual numbers.':'通过支持的虚拟号码接收验证短信。',
+    'Virtual cards:':'虚拟卡：','Access digital payment card services through our supported providers.':'通过合作服务商使用数字支付卡服务。',
+    'Global eSIM:':'全球 eSIM：','Explore international mobile data plans and stay connected while travelling.':'选择国际移动流量套餐，旅行途中也能保持连接。',
+    'Our mission':'我们的使命',
+    'Our mission is to simplify access to digital services by bringing connectivity, verification and payment solutions together in one accessible platform.':'我们的使命是将连接、验证和支付服务整合到一个易于使用的平台，让数字服务触手可及。',
+    'Our vision':'我们的愿景',
+    'To become a globally recognized digital services platform, connecting individuals and businesses with convenient technology solutions across borders.':'成为全球知名的数字服务平台，为个人和企业提供便捷的跨境技术解决方案。',
+    'Why choose Sonverify?':'为什么选择 Sonverify？','Multiple digital services in one platform.':'一个平台提供多种数字服务。',
+    'Convenient and straightforward experience.':'便捷、简单的使用体验。','Access to services across supported countries.':'使用多个支持国家和地区的服务。',
+    'Transparent service information and pricing.':'服务信息和价格清晰透明。','Continuous improvement and customer-focused support.':'持续改进，并提供以客户为中心的支持。',
+    'Our commitment':'我们的承诺',
+    'At Sonverify, we believe digital services should be simple, accessible and convenient. We are committed to improving the customer experience, expanding our service offerings and building a platform that grows with the needs of our global community.':'我们相信数字服务应当简单、易用且便捷。我们致力于改善客户体验、拓展服务，并打造能够满足全球用户不断变化需求的平台。',
+    'What is Sonverify?':'Sonverify 是什么？',
+    'Sonverify is a digital services platform that brings virtual numbers, SMS verification, eSIM data plans and virtual cards together in one place.':'Sonverify 是一个数字服务平台，将虚拟号码、短信验证、eSIM 流量套餐和虚拟卡整合在一起。',
+    'Which countries are supported?':'支持哪些国家和地区？',
+    'We support a wide range of countries across virtual numbers, eSIM and card services. Availability for each service is shown at checkout and may change based on our providers.':'虚拟号码、eSIM 和卡片服务覆盖多个国家和地区。各项服务的可用情况会在结账时显示，并可能因服务提供商而变化。',
+    'Do I need to verify my identity to sign up?':'注册时需要验证身份吗？',
+    'You can create an account with an email and password. Some services, such as withdrawals or higher limits, may require identity verification to protect your account.':'使用邮箱和密码即可创建账户。为保护账户，部分服务（如提现或提高限额）可能需要身份验证。',
+    'How do I pay for services?':'如何为服务付款？',
+    'You can pay using the methods shown at checkout, or fund your account balance and use it across services. Pricing and any currency conversion fees are shown before you confirm.':'您可以使用结账页面显示的付款方式，也可以先为账户充值，再用于各项服务。确认付款前会显示价格和货币转换费用。',
+    'Is my information secure?':'我的信息安全吗？',
+    'We use encryption, restricted access and monitoring to protect your information. See our Privacy Policy for details on how we collect and protect data.':'我们使用加密、访问控制和监控来保护您的信息。有关数据收集和保护方式，请参阅隐私政策。',
+    'How do I contact support?':'如何联系客服？',
+    'Use the Contact option on this site and it will direct you to our support team.':'使用网站上的“联系我们”选项即可联系支持团队。',
+    'What is a virtual number?':'什么是虚拟号码？',
+    'A virtual number is a phone number you can use to receive SMS verification codes without a physical SIM. It is ideal for verifying accounts on supported platforms.':'虚拟号码可在没有实体 SIM 卡的情况下接收短信验证码，适用于支持的平台账户验证。',
+    'How fast will I receive my number?':'多久可以收到号码？',
+    'Virtual numbers are delivered to your account immediately after a successful purchase.':'购买成功后，虚拟号码会立即显示在您的账户中。',
+    'Can I reuse a number after verification?':'验证后可以再次使用号码吗？',
+    'Purchased numbers may remain available for a limited time for further messages, but we do not guarantee continued use. Rented numbers are active for the rental period you select.':'购买的号码可能会在有限时间内继续接收短信，但我们不保证始终可用。租用号码在您选择的租期内有效。',
+    'Why did my SMS not arrive?':'为什么没有收到短信？',
+    'Delivery depends on the sending platform and can be delayed or blocked for reasons outside our control. If an expected code does not arrive, you may request a refund per our Refund Policy.':'短信送达取决于发送平台，可能因我们无法控制的原因延迟或被拦截。若未收到验证码，可根据退款政策申请退款。',
+    'Can I choose a specific number?':'可以选择特定号码吗？',
+    'Numbers are assigned automatically from the available pool for your selected country. Specific number selection is not supported.':'系统会从所选国家或地区的可用号码中自动分配，目前不支持指定号码。',
+    'Can I resell my number?':'可以转售号码吗？',
+    'No. Numbers are for your own use and may not be resold or shared for misuse. See our Terms of Service for details.':'不可以。号码仅供本人使用，不得转售或用于不当共享。详情请参阅服务条款。',
+    'How does number rental work?':'号码租用如何运作？',
+    'You rent a number for a fixed period shown at checkout. The rental begins at activation and the number stays available to receive messages during that period.':'您可以按结账时显示的固定期限租用号码。租期自激活时开始，在租期内可接收短信。',
+    'Can I cancel a rental?':'可以取消租用吗？',
+    'You can cancel before the rental begins for a full refund. Once the rental period has started, the fee is non-refundable.':'租期开始前取消可获得全额退款。租期开始后，费用不予退还。',
+    'What happens when the rental expires?':'租期结束后会怎样？',
+    'The number is released and can no longer receive messages for you. You can rent again at any time if a number is available.':'号码会被释放，之后将无法再为您接收短信。如有可用号码，您可以随时再次租用。',
+    'How many SMS can I receive during a rental?':'租期内可以接收多少条短信？',
+    'You can receive messages during the active rental period subject to the sending platform. We do not guarantee delivery of any specific message.':'租期内可接收短信，具体取决于发送平台。我们不保证任何特定短信一定送达。',
+    'Can I extend a rental?':'可以延长租期吗？',
+    'You can start a new rental for the same or a new number when your current rental expires, subject to availability.':'当前租期结束后，您可以根据号码可用情况续租同一号码或租用新号码。',
+    'What is an eSIM?':'什么是 eSIM？',
+    'An eSIM is a digital SIM that lets you add a mobile data plan to a compatible device without a physical SIM card.':'eSIM 是一种数字 SIM 卡，可让兼容设备无需实体 SIM 卡即可添加移动流量套餐。',
+    'How do I activate my eSIM?':'如何激活 eSIM？',
+    'After purchase you receive a QR code or activation details. Scan or install it on a compatible device and follow the prompts to connect to the carrier network.':'购买后您会收到二维码或激活信息。请在兼容设备上扫描或安装，并按提示连接运营商网络。',
+    'Which devices support eSIM?':'哪些设备支持 eSIM？',
+    'Most modern smartphones and tablets support eSIM. Check your device settings for an "Add eSIM" or similar option to confirm compatibility.':'大多数新款智能手机和平板电脑都支持 eSIM。请在设备设置中查找“添加 eSIM”等选项以确认兼容性。',
+    'Can I get a refund on an eSIM?':'eSIM 可以退款吗？',
+    'Before activation, an eSIM may be refundable. After activation the plan is considered used and is generally non-refundable. See our Refund Policy for details.':'激活前的 eSIM 可能符合退款条件。激活后套餐视为已使用，通常不予退款。详情请参阅退款政策。',
+    'How long is my data plan valid?':'流量套餐有效期是多久？',
+    'Each plan shows its validity period and data allowance at checkout. Once the validity period ends or the data is used up, the plan expires.':'每个套餐的有效期和流量额度会在结账时显示。有效期结束或流量用完后，套餐即失效。',
+    'Can I use eSIM while travelling?':'旅行时可以使用 eSIM 吗？',
+    'Yes. eSIM plans are designed for global connectivity, but coverage depends on the carrier and the regions supported by the plan you choose.':'可以。eSIM 套餐适用于全球连接，但实际覆盖范围取决于运营商和所选套餐支持的地区。',
+    'What is a virtual card?':'什么是虚拟卡？',
+    'A virtual card is a digital payment card you can use for online purchases and subscriptions. It is issued by our supported card providers.':'虚拟卡是一种用于在线购物和订阅的数字支付卡，由我们的合作发卡服务商提供。',
+    'How do I fund my virtual card?':'如何为虚拟卡充值？',
+    'You can fund a virtual card from your account balance using the methods available on your account. Funding limits depend on the issuing provider.':'您可以使用账户中提供的方式，从账户余额为虚拟卡充值。充值限额由发卡服务商决定。',
+    'Where can I use my virtual card?':'虚拟卡可以在哪里使用？',
+    'Virtual cards can be used at merchants that accept the card network, subject to the restrictions of the issuing provider and the merchant.':'在发卡服务商和商户规则允许的情况下，您可以在接受该卡组织的商户处使用虚拟卡。',
+    'What if my card transaction fails?':'银行卡交易失败怎么办？',
+    'If a transaction fails and the merchant does not receive payment, the charged amount is returned to your card balance. See our Refund Policy for details.':'如果交易失败且商户未收到款项，扣除的金额会退回卡余额。详情请参阅退款政策。',
+    'Are virtual cards refundable?':'虚拟卡可以退款吗？',
+    'If card issuance fails, the issuance fee is refunded. Once a card is issued and used for completed transactions, the issuance fee is non-refundable.':'如果开卡失败，开卡费用会退还。卡片成功开立并完成交易后，开卡费用不予退还。',
+    'Are there spending limits?':'有消费限额吗？',
+    'Yes. Card limits are set by the issuing provider and shown with your card details. You can fund the card up to the allowed maximum.':'有。消费限额由发卡服务商设定，并显示在卡片详情中。您可以充值至允许的最高额度。'
+  });
+  Object.assign(LANDING_T.ru, {
+    'eSIM & iMessage':'eSIM и iMessage','About Sonverify':'О Sonverify',
+    'Connecting people to digital services worldwide.':'Помогаем людям по всему миру пользоваться цифровыми сервисами.',
+    'Sonverify is a digital services platform designed to make global connectivity, online verification and digital payments more accessible.':'Sonverify — цифровая платформа, упрощающая глобальную связь, онлайн-проверку и цифровые платежи.',
+    'We bring multiple digital solutions together in one convenient platform, helping individuals and businesses access the services they need without unnecessary complexity.':'Мы объединили цифровые решения на одной удобной платформе, чтобы частные лица и компании могли просто получать нужные услуги.',
+    'Through Sonverify, customers can explore virtual numbers from different countries, receive SMS verification codes, access global eSIM data plans and obtain virtual card services.':'На Sonverify можно выбрать виртуальные номера разных стран, получать SMS-коды, подключать международные тарифы eSIM и пользоваться виртуальными картами.',
+    'What we offer':'Наши услуги','Virtual numbers:':'Виртуальные номера:',
+    'Access numbers from supported countries for online verification and communication.':'Номера поддерживаемых стран для онлайн-проверки и связи.',
+    'SMS verification:':'SMS-проверка:','Receive verification messages through supported virtual numbers.':'Получайте сообщения с кодами на поддерживаемые виртуальные номера.',
+    'Virtual cards:':'Виртуальные карты:','Access digital payment card services through our supported providers.':'Пользуйтесь цифровыми платежными картами наших партнёров.',
+    'Global eSIM:':'Глобальная eSIM:','Explore international mobile data plans and stay connected while travelling.':'Выбирайте международные тарифы мобильного интернета и оставайтесь на связи в поездках.',
+    'Our mission':'Наша миссия',
+    'Our mission is to simplify access to digital services by bringing connectivity, verification and payment solutions together in one accessible platform.':'Наша миссия — объединить связь, проверку и платежные решения на доступной платформе.',
+    'Our vision':'Наше видение',
+    'To become a globally recognized digital services platform, connecting individuals and businesses with convenient technology solutions across borders.':'Стать известной во всём мире цифровой платформой, предоставляющей частным лицам и компаниям удобные технологические решения.',
+    'Why choose Sonverify?':'Почему Sonverify?','Multiple digital services in one platform.':'Несколько цифровых услуг на одной платформе.',
+    'Convenient and straightforward experience.':'Удобный и понятный интерфейс.','Access to services across supported countries.':'Доступ к услугам в поддерживаемых странах.',
+    'Transparent service information and pricing.':'Прозрачная информация об услугах и ценах.','Continuous improvement and customer-focused support.':'Постоянное развитие и поддержка с заботой о клиентах.',
+    'Our commitment':'Наши обязательства',
+    'At Sonverify, we believe digital services should be simple, accessible and convenient. We are committed to improving the customer experience, expanding our service offerings and building a platform that grows with the needs of our global community.':'Мы считаем, что цифровые услуги должны быть простыми и доступными. Мы улучшаем обслуживание, расширяем предложения и развиваем платформу с учётом потребностей пользователей по всему миру.',
+    'What is Sonverify?':'Что такое Sonverify?',
+    'Sonverify is a digital services platform that brings virtual numbers, SMS verification, eSIM data plans and virtual cards together in one place.':'Sonverify объединяет виртуальные номера, SMS-проверку, тарифы eSIM и виртуальные карты на одной платформе.',
+    'Which countries are supported?':'Какие страны поддерживаются?',
+    'We support a wide range of countries across virtual numbers, eSIM and card services. Availability for each service is shown at checkout and may change based on our providers.':'Мы поддерживаем множество стран для виртуальных номеров, eSIM и карт. Доступность каждой услуги указана при оформлении и может меняться.',
+    'Do I need to verify my identity to sign up?':'Нужно ли подтверждать личность при регистрации?',
+    'You can create an account with an email and password. Some services, such as withdrawals or higher limits, may require identity verification to protect your account.':'Для регистрации достаточно электронной почты и пароля. Для некоторых услуг, например вывода средств или повышения лимитов, может потребоваться подтверждение личности.',
+    'How do I pay for services?':'Как оплатить услуги?',
+    'You can pay using the methods shown at checkout, or fund your account balance and use it across services. Pricing and any currency conversion fees are shown before you confirm.':'Оплатите доступным при оформлении способом или пополните баланс для оплаты услуг. Цена и комиссии за конвертацию показываются до подтверждения.',
+    'Is my information secure?':'Мои данные защищены?',
+    'We use encryption, restricted access and monitoring to protect your information. See our Privacy Policy for details on how we collect and protect data.':'Мы используем шифрование, ограничение доступа и мониторинг для защиты данных. Подробности приведены в Политике конфиденциальности.',
+    'How do I contact support?':'Как связаться со службой поддержки?',
+    'Use the Contact option on this site and it will direct you to our support team.':'Нажмите «Контакты» на сайте, чтобы связаться со службой поддержки.',
+    'What is a virtual number?':'Что такое виртуальный номер?',
+    'A virtual number is a phone number you can use to receive SMS verification codes without a physical SIM. It is ideal for verifying accounts on supported platforms.':'Виртуальный номер позволяет получать SMS-коды без физической SIM-карты и подходит для проверки аккаунтов на поддерживаемых платформах.',
+    'How fast will I receive my number?':'Как быстро я получу номер?',
+    'Virtual numbers are delivered to your account immediately after a successful purchase.':'После успешной покупки номер сразу появится в вашем аккаунте.',
+    'Can I reuse a number after verification?':'Можно ли использовать номер повторно?',
+    'Purchased numbers may remain available for a limited time for further messages, but we do not guarantee continued use. Rented numbers are active for the rental period you select.':'Купленный номер может некоторое время принимать сообщения, но постоянная доступность не гарантируется. Арендованный номер активен в течение выбранного срока.',
+    'Why did my SMS not arrive?':'Почему SMS не пришло?',
+    'Delivery depends on the sending platform and can be delayed or blocked for reasons outside our control. If an expected code does not arrive, you may request a refund per our Refund Policy.':'Доставка зависит от платформы отправителя и может задержаться или быть заблокирована. Если код не пришёл, можно запросить возврат согласно Политике возврата.',
+    'Can I choose a specific number?':'Можно выбрать конкретный номер?',
+    'Numbers are assigned automatically from the available pool for your selected country. Specific number selection is not supported.':'Номер автоматически выбирается из доступных для страны. Выбрать конкретный номер нельзя.',
+    'Can I resell my number?':'Можно перепродать номер?',
+    'No. Numbers are for your own use and may not be resold or shared for misuse. See our Terms of Service for details.':'Нет. Номера предназначены только для личного использования; перепродажа и неправомерное совместное использование запрещены. Подробнее — в Условиях обслуживания.',
+    'How does number rental work?':'Как работает аренда номера?',
+    'You rent a number for a fixed period shown at checkout. The rental begins at activation and the number stays available to receive messages during that period.':'Вы арендуете номер на указанный при оформлении срок. Аренда начинается при активации, и в течение срока номер принимает сообщения.',
+    'Can I cancel a rental?':'Можно отменить аренду?',
+    'You can cancel before the rental begins for a full refund. Once the rental period has started, the fee is non-refundable.':'До начала аренды можно отменить заказ и получить полный возврат. После начала срока плата не возвращается.',
+    'What happens when the rental expires?':'Что происходит после окончания аренды?',
+    'The number is released and can no longer receive messages for you. You can rent again at any time if a number is available.':'Номер освобождается и больше не принимает сообщения для вас. При наличии доступных номеров аренду можно оформить снова.',
+    'How many SMS can I receive during a rental?':'Сколько SMS можно получить за время аренды?',
+    'You can receive messages during the active rental period subject to the sending platform. We do not guarantee delivery of any specific message.':'Сообщения можно получать в течение аренды, если это позволяет платформа отправителя. Доставка конкретных сообщений не гарантируется.',
+    'Can I extend a rental?':'Можно продлить аренду?',
+    'You can start a new rental for the same or a new number when your current rental expires, subject to availability.':'После окончания аренды можно оформить новый срок для того же или другого номера, если он доступен.',
+    'What is an eSIM?':'Что такое eSIM?',
+    'An eSIM is a digital SIM that lets you add a mobile data plan to a compatible device without a physical SIM card.':'eSIM — цифровая SIM-карта, позволяющая подключить мобильный тариф на совместимом устройстве без физической карты.',
+    'How do I activate my eSIM?':'Как активировать eSIM?',
+    'After purchase you receive a QR code or activation details. Scan or install it on a compatible device and follow the prompts to connect to the carrier network.':'После покупки вы получите QR-код или данные активации. Установите eSIM на совместимое устройство и следуйте инструкциям для подключения к сети.',
+    'Which devices support eSIM?':'Какие устройства поддерживают eSIM?',
+    'Most modern smartphones and tablets support eSIM. Check your device settings for an "Add eSIM" or similar option to confirm compatibility.':'Большинство современных смартфонов и планшетов поддерживают eSIM. Проверьте настройки устройства на наличие пункта «Добавить eSIM».',
+    'Can I get a refund on an eSIM?':'Можно вернуть деньги за eSIM?',
+    'Before activation, an eSIM may be refundable. After activation the plan is considered used and is generally non-refundable. See our Refund Policy for details.':'До активации eSIM может подлежать возврату. После активации тариф считается использованным и обычно не возвращается. Подробнее — в Политике возврата.',
+    'How long is my data plan valid?':'Как долго действует тариф?',
+    'Each plan shows its validity period and data allowance at checkout. Once the validity period ends or the data is used up, the plan expires.':'Срок действия и объём данных указаны при оформлении. Тариф заканчивается по истечении срока или после использования всего трафика.',
+    'Can I use eSIM while travelling?':'Можно использовать eSIM в поездках?',
+    'Yes. eSIM plans are designed for global connectivity, but coverage depends on the carrier and the regions supported by the plan you choose.':'Да. Тарифы eSIM предназначены для связи за границей, но покрытие зависит от оператора и региона действия выбранного тарифа.',
+    'What is a virtual card?':'Что такое виртуальная карта?',
+    'A virtual card is a digital payment card you can use for online purchases and subscriptions. It is issued by our supported card providers.':'Виртуальная карта — цифровое средство оплаты онлайн-покупок и подписок, выпускаемое нашими партнёрами.',
+    'How do I fund my virtual card?':'Как пополнить виртуальную карту?',
+    'You can fund a virtual card from your account balance using the methods available on your account. Funding limits depend on the issuing provider.':'Пополните карту с баланса аккаунта доступным способом. Лимиты устанавливает эмитент карты.',
+    'Where can I use my virtual card?':'Где можно использовать виртуальную карту?',
+    'Virtual cards can be used at merchants that accept the card network, subject to the restrictions of the issuing provider and the merchant.':'Карту можно использовать у продавцов, принимающих соответствующую платёжную сеть, с учётом ограничений эмитента и продавца.',
+    'What if my card transaction fails?':'Что делать, если оплата картой не прошла?',
+    'If a transaction fails and the merchant does not receive payment, the charged amount is returned to your card balance. See our Refund Policy for details.':'Если платёж не прошёл и продавец не получил деньги, списанная сумма вернётся на баланс карты. Подробнее — в Политике возврата.',
+    'Are virtual cards refundable?':'Можно вернуть деньги за виртуальную карту?',
+    'If card issuance fails, the issuance fee is refunded. Once a card is issued and used for completed transactions, the issuance fee is non-refundable.':'Если выпуск карты не удался, комиссия за выпуск возвращается. После выпуска и успешного использования карты комиссия не возвращается.',
+    'Are there spending limits?':'Есть лимиты расходов?',
+    'Yes. Card limits are set by the issuing provider and shown with your card details. You can fund the card up to the allowed maximum.':'Да. Лимиты устанавливает эмитент, они указаны в данных карты. Пополнение возможно до установленного максимума.'
+  });
+  Object.assign(LANDING_T.zh, {
+    'Sonverify — Virtual Phone Numbers & SMS Verification':'Sonverify — 虚拟电话号码与短信验证',
+    'Get temporary and rental virtual phone numbers for SMS verification. Fast, private, affordable. WhatsApp, Telegram, Facebook and 100+ services.':'获取用于短信验证的临时及租用虚拟号码。快速、私密、实惠，支持 WhatsApp、Telegram、Facebook 等 100 多项服务。',
+    'Search questions':'搜索问题','Testimonial pages':'评价页','Page 1':'第 1 页','Page 2':'第 2 页','Page 3':'第 3 页',
+    '5 out of 5 stars':'满分 5 星','Footer':'页脚','Close':'关闭',
+    '"Finally, a reliable platform for virtual numbers and cards. The interface is clean and everything just works."':'“终于有了一个可靠的虚拟号码和虚拟卡平台。界面简洁，使用起来一切顺畅。”',
+    '"Simple, fast and trustworthy. Highly recommended! The virtual dollar card works everywhere I shop online."':'“简单、快速、值得信赖。强烈推荐！这张虚拟美元卡在我购物的所有网站都能使用。”',
+    '1. How we use information':'1. 我们如何使用信息','2. Data protection':'2. 数据保护',
+    '3. Third-party providers':'3. 第三方服务提供商','4. Cookies':'4. Cookie',
+    '5. Data retention':'5. 数据保留','6. User rights':'6. 用户权利','7. Contact information':'7. 联系方式',
+    '1. Acceptance of terms':'1. 接受条款','2. Eligibility and age requirements':'2. 资格与年龄要求',
+    '3. Account registration and responsibilities':'3. 账户注册与责任','4. Virtual number purchasing rules':'4. 虚拟号码购买规则',
+    '5. Number rental conditions':'5. 号码租用条件','6. SMS verification usage restrictions':'6. 短信验证使用限制',
+    '7. eSIM purchasing and activation conditions':'7. eSIM 购买与激活条件','8. Virtual card usage conditions':'8. 虚拟卡使用条件',
+    '9. Deposits, account balances and withdrawals':'9. 充值、账户余额与提现','10. Pricing, fees and currency conversion':'10. 定价、费用与货币兑换',
+    '11. Prohibited activities and fraudulent transactions':'11. 禁止活动与欺诈交易','12. Account suspension and termination':'12. 账户暂停与终止',
+    '13. Third-party service provider limitations':'13. 第三方服务提供商限制','14. Service availability and maintenance':'14. 服务可用性与维护',
+    '15. Intellectual property and trademarks':'15. 知识产权与商标','16. Limitation of liability':'16. 责任限制',
+    '17. Dispute resolution':'17. 争议解决','18. Changes to the terms':'18. 条款变更','19. Contact information':'19. 联系方式',
+    '1. Purchased virtual numbers':'1. 已购买的虚拟号码','2. Rented numbers':'2. 租用号码',
+    '3. SMS verification':'3. 短信验证','4. eSIM':'4. eSIM','5. Virtual cards':'5. 虚拟卡',
+    '6. Deposits':'6. 充值','7. Withdrawals':'7. 提现','8. How to request a refund':'8. 如何申请退款',
+    'This page explains how Sonverify collects, uses, stores and protects customer information. By using our services, you agree to the practices described in this Privacy Policy.':'本页面说明 Sonverify 如何收集、使用、存储和保护客户信息。使用我们的服务即表示您同意本隐私政策所述做法。',
+    'This is the agreement between Sonverify and its customers. It explains what you can and cannot do when using our services. By creating an account or using any of our services, you accept these Terms of Service.':'本协议适用于 Sonverify 及其客户，说明使用服务时允许和禁止的行为。创建账户或使用任何服务即表示您接受本服务条款。',
+    'This page explains our refund rules for each digital product we offer. Because our products are digital and delivered immediately, refund eligibility depends on the product type and its status. Please review the rules below before purchasing.':'本页面说明各类数字产品的退款规则。由于产品为数字形式且即时交付，是否符合退款条件取决于产品类型和状态。购买前请阅读以下规则。'
+  });
+  Object.assign(LANDING_T.ru, {
+    'Sonverify — Virtual Phone Numbers & SMS Verification':'Sonverify — виртуальные номера и SMS-проверка',
+    'Get temporary and rental virtual phone numbers for SMS verification. Fast, private, affordable. WhatsApp, Telegram, Facebook and 100+ services.':'Получайте временные и арендуемые виртуальные номера для SMS-проверки. Быстро, конфиденциально и доступно: WhatsApp, Telegram, Facebook и ещё 100+ сервисов.',
+    'Search questions':'Поиск вопросов','Testimonial pages':'Страницы отзывов','Page 1':'Страница 1','Page 2':'Страница 2','Page 3':'Страница 3',
+    '5 out of 5 stars':'5 из 5 звёзд','Footer':'Подвал сайта','Close':'Закрыть',
+    '"Finally, a reliable platform for virtual numbers and cards. The interface is clean and everything just works."':'«Наконец-то надёжная платформа для виртуальных номеров и карт. Удобный интерфейс — всё работает без проблем.»',
+    '"Simple, fast and trustworthy. Highly recommended! The virtual dollar card works everywhere I shop online."':'«Просто, быстро и надёжно. Очень рекомендую! Виртуальная долларовая карта работает во всех интернет-магазинах, где я покупаю.»',
+    '1. How we use information':'1. Использование информации','2. Data protection':'2. Защита данных',
+    '3. Third-party providers':'3. Сторонние поставщики','4. Cookies':'4. Файлы cookie',
+    '5. Data retention':'5. Хранение данных','6. User rights':'6. Права пользователей','7. Contact information':'7. Контактная информация',
+    '1. Acceptance of terms':'1. Принятие условий','2. Eligibility and age requirements':'2. Право на использование и возраст',
+    '3. Account registration and responsibilities':'3. Регистрация аккаунта и обязанности','4. Virtual number purchasing rules':'4. Правила покупки виртуальных номеров',
+    '5. Number rental conditions':'5. Условия аренды номеров','6. SMS verification usage restrictions':'6. Ограничения использования SMS-проверки',
+    '7. eSIM purchasing and activation conditions':'7. Покупка и активация eSIM','8. Virtual card usage conditions':'8. Условия использования виртуальных карт',
+    '9. Deposits, account balances and withdrawals':'9. Пополнения, баланс и вывод средств','10. Pricing, fees and currency conversion':'10. Цены, комиссии и конвертация валют',
+    '11. Prohibited activities and fraudulent transactions':'11. Запрещённые действия и мошеннические операции','12. Account suspension and termination':'12. Приостановка и закрытие аккаунта',
+    '13. Third-party service provider limitations':'13. Ограничения сторонних поставщиков','14. Service availability and maintenance':'14. Доступность и обслуживание сервиса',
+    '15. Intellectual property and trademarks':'15. Интеллектуальная собственность и товарные знаки','16. Limitation of liability':'16. Ограничение ответственности',
+    '17. Dispute resolution':'17. Разрешение споров','18. Changes to the terms':'18. Изменения условий','19. Contact information':'19. Контактная информация',
+    '1. Purchased virtual numbers':'1. Купленные виртуальные номера','2. Rented numbers':'2. Арендуемые номера',
+    '3. SMS verification':'3. SMS-проверка','4. eSIM':'4. eSIM','5. Virtual cards':'5. Виртуальные карты',
+    '6. Deposits':'6. Пополнения','7. Withdrawals':'7. Вывод средств','8. How to request a refund':'8. Как запросить возврат',
+    'This page explains how Sonverify collects, uses, stores and protects customer information. By using our services, you agree to the practices described in this Privacy Policy.':'На этой странице описано, как Sonverify собирает, использует, хранит и защищает данные клиентов. Пользуясь услугами, вы соглашаетесь с настоящей Политикой конфиденциальности.',
+    'This is the agreement between Sonverify and its customers. It explains what you can and cannot do when using our services. By creating an account or using any of our services, you accept these Terms of Service.':'Это соглашение Sonverify с клиентами. В нём описано, что разрешено и запрещено при использовании услуг. Создавая аккаунт или пользуясь услугами, вы принимаете настоящие Условия обслуживания.',
+    'This page explains our refund rules for each digital product we offer. Because our products are digital and delivered immediately, refund eligibility depends on the product type and its status. Please review the rules below before purchasing.':'На этой странице описаны правила возврата для цифровых продуктов. Поскольку продукты предоставляются в цифровом виде сразу, право на возврат зависит от типа и статуса продукта. Перед покупкой ознакомьтесь с правилами ниже.'
+  });
+  Object.assign(LANDING_T.zh, {
+    'We use the information we collect to manage your account, deliver the services you request and provide customer support. Specifically, we process your information to create and maintain your account, complete purchases of virtual numbers, eSIMs and virtual cards, route SMS verification codes to the correct destination, process payments and maintain account balances, respond to your questions and resolve disputes, and detect and prevent fraud or abuse of our platform.':'我们使用收集的信息来管理您的账户、提供您所请求的服务并提供客户支持。具体而言，我们会处理您的信息以创建和维护账户、完成虚拟号码、eSIM 和虚拟卡的购买、将短信验证码发送至正确目的地、处理付款并维护账户余额、回应您的问题并解决争议，以及检测和防止欺诈或滥用平台的行为。',
+    'We use security measures designed to protect your information. These include encryption of data in transit using TLS, restricted internal access on a need-to-know basis, secure storage of payment and authentication data, and regular monitoring for suspicious activity. While we take reasonable steps to safeguard your information, no method of transmission or storage is completely secure, and we cannot guarantee absolute security.':'我们采用旨在保护您信息的安全措施，包括使用 TLS 加密传输中的数据、仅向有业务需要的内部人员开放访问权限、安全存储付款和身份验证数据，以及定期监控可疑活动。虽然我们会采取合理措施保护您的信息，但任何传输或存储方式都无法做到绝对安全，因此我们不能保证信息绝对安全。',
+    'To deliver our services, we share the information necessary with our payment processors, telecom carriers that supply virtual numbers, and eSIM data providers. Each provider handles your data under its own privacy and security practices, and we share only the minimum information required to fulfil your request (for example, your phone number with the carrier that activates it). We do not sell your personal information to third parties.':'为提供服务，我们会向支付处理商、提供虚拟号码的电信运营商以及 eSIM 流量服务提供商分享必要信息。各服务提供商按照自己的隐私和安全规范处理您的数据；我们只会分享完成请求所需的最少信息（例如，向负责激活号码的运营商提供您的电话号码）。我们不会向第三方出售您的个人信息。',
+    'We use cookies and similar tracking technologies to keep you signed in, remember your preferences, understand how the site is used and detect fraud. You can control cookies through your browser settings; disabling them may affect some features of the site. Essential cookies are required for core functionality, while analytics cookies help us improve our services.':'我们使用 Cookie 及类似追踪技术来保持您的登录状态、记住您的偏好、了解网站的使用情况并检测欺诈。您可以通过浏览器设置管理 Cookie；禁用 Cookie 可能会影响网站的部分功能。核心功能需要使用必要 Cookie，而分析类 Cookie 则帮助我们改进服务。',
+    'We retain customer information for as long as your account is active and for a reasonable period afterwards to meet legal, accounting or reporting requirements. Transaction records are typically kept for the period required by applicable law. SMS verification content is retained only briefly for delivery and support purposes. You may request deletion of your data where applicable, subject to our legal obligations.':'在您的账户有效期间，我们会保留客户信息；账户关闭后，也会在合理期限内继续保留，以满足法律、会计或报告要求。交易记录通常会按照适用法律规定的期限保存。短信验证内容仅会为发送和支持目的短暂保留。在适用情况下，您可以请求删除数据，但须遵守我们的法律义务。',
+    'Depending on your location, you may have the right to request access to the information we hold about you, request correction of inaccurate information, request deletion of your data, or object to certain processing. To exercise these rights, contact us using the Contact option on this site. We will respond within a reasonable timeframe and may verify your identity before acting on a request.':'根据您所在的地区，您可能有权请求查阅我们持有的您的信息、要求更正不准确的信息、请求删除数据，或反对某些数据处理活动。如需行使这些权利，请通过本网站的“联系我们”选项与我们联系。我们会在合理期限内回复，并可能在处理请求前核实您的身份。',
+    'If you have any questions about this Privacy Policy or how we handle your information, you can contact us by using the Contact option on this site, which will direct you to our support team. We aim to respond to privacy enquiries promptly.':'如果您对本隐私政策或我们处理信息的方式有任何疑问，可以通过本网站的“联系我们”选项联系支持团队。我们会尽快回复有关隐私的问题。',
+    'By accessing or using Sonverify, you agree to these Terms and any additional rules or policies referenced here. If you do not agree, you must not use our services. We may update these Terms from time to time; continued use after changes constitutes acceptance of the revised Terms.':'访问或使用 Sonverify，即表示您同意本条款及其中提及的其他规则或政策。如果您不同意，则不得使用我们的服务。我们可能会不时更新本条款；条款变更后继续使用服务，即表示您接受修订后的条款。',
+    'You must be at least 18 years old, or the age of legal majority in your jurisdiction, to use our services. By registering an account, you confirm that you meet this requirement and that you are legally able to enter into a binding agreement.':'您必须年满 18 周岁，或达到您所在司法辖区规定的法定成年年龄，方可使用我们的服务。注册账户即表示您确认符合此要求，并具备签订具有约束力协议的法律资格。',
+    'You must provide accurate and complete information when registering and keep your account credentials secure. You are responsible for all activity under your account and must notify us promptly of any unauthorized access. Providing false information may result in suspension or termination of your account.':'注册时必须提供准确、完整的信息，并妥善保管账户凭据。您须对账户下发生的所有活动负责，并应及时告知我们任何未经授权的访问。提供虚假信息可能导致账户被暂停或终止。',
+    'Virtual numbers are provided for online verification and communication purposes. Availability varies by country and provider, and numbers may be temporary or limited in duration. You must not resell numbers or use them for any unlawful purpose. Once a number is purchased and delivered, it is generally non-transferable.':'虚拟号码仅用于在线验证和通信。号码供应情况因国家/地区及服务提供商而异，且可能为临时号码或有使用期限。不得转售号码或将其用于任何非法用途。号码购买并交付后，通常不可转让。',
+    'Rented numbers are available for a fixed rental period shown at checkout. The rental begins at the time of activation and expires at the end of the period. Unused rental periods may not be eligible for a refund; see our Refund Policy for details. You must not use rented numbers to receive messages for accounts that do not belong to you.':'租用号码的固定租期会在结账时显示。租期自激活时开始，并于租期结束时到期。未使用的租期可能不符合退款条件，详情请参阅退款政策。不得使用租用号码接收不属于您本人的账户所发消息。',
+    'SMS verification codes depend on the sending platform and may be delayed or fail to arrive for reasons outside our control. We do not guarantee delivery of any specific message. You must not use our services to bypass security measures, create fraudulent accounts, or gain unauthorized access to any platform.':'短信验证码由发送平台决定，可能因我们无法控制的原因延迟或无法送达。我们不保证任何特定消息均能送达。不得利用我们的服务绕过安全措施、创建欺诈账户或未经授权访问任何平台。',
+    'eSIM data plans are provided by third-party carriers and are subject to their availability, coverage and terms. Activation may require a compatible device and network. Plan validity, data allowances and supported regions are listed with each plan. Once an eSIM is activated, certain plans may no longer be eligible for a refund.':'eSIM 流量套餐由第三方运营商提供，受其供应情况、覆盖范围和条款约束。激活可能需要兼容的设备和网络。每个套餐的有效期、流量额度和支持地区均会单独列明。eSIM 激活后，部分套餐可能不再符合退款条件。',
+    'Virtual cards are issued by our supported card providers and are intended for legitimate online payments. Card limits, supported merchants and funding methods are determined by the issuing provider. You must not use virtual cards for fraudulent transactions, money laundering or any activity prohibited by the card issuer.':'虚拟卡由我们支持的发卡服务提供商发行，仅用于合法的在线付款。卡片额度、支持的商户和充值方式由发卡服务提供商决定。不得将虚拟卡用于欺诈交易、洗钱或发卡方禁止的任何活动。',
+    'You may fund your account balance to pay for services. Balances are held in the currency shown on your account and may be subject to minimum and maximum limits. Withdrawals of unused funds are processed according to our withdrawal procedures and may take time to complete. We may require verification before processing a withdrawal.':'您可以为账户余额充值以支付服务费用。余额以账户中显示的货币计价，并可能设有最低和最高限额。未使用资金的提现将按照我们的提现流程处理，可能需要一定时间。处理提现前，我们可能要求您完成身份验证。',
+    'Pricing for each service is shown at checkout. Where a transaction involves currency conversion, the rate and any applicable fees are disclosed before you confirm the purchase. We may adjust pricing and fees from time to time; changes take effect for future transactions only.':'各项服务的价格会在结账时显示。如交易涉及货币兑换，我们会在您确认购买前披露汇率及适用费用。我们可能不时调整价格和费用；调整仅适用于之后的交易。',
+    'You must not use Sonverify for fraud, identity theft, financial crimes, harassment, or unauthorized access to accounts that do not belong to you. Other prohibited activities include using our services to send spam, evade platform security, facilitate scams, or violate any applicable law. We may suspend or terminate accounts involved in prohibited activity, reverse related transactions and report serious violations to the relevant authorities.':'不得利用 Sonverify 从事欺诈、身份盗用、金融犯罪、骚扰，或未经授权访问不属于您的账户。其他禁止行为包括利用我们的服务发送垃圾信息、规避平台安全措施、协助诈骗或违反适用法律。我们可能暂停或终止涉及禁止活动的账户、撤销相关交易，并向有关部门举报严重违规行为。',
+    'We may suspend or terminate your account if you breach these Terms, engage in prohibited activity, or if required by law or a provider. You may close your account at any time. Upon termination, your right to use our services ends, and any unused balances are handled according to our Refund Policy and applicable law.':'如果您违反本条款、从事禁止活动，或法律或服务提供商要求，我们可能暂停或终止您的账户。您可以随时关闭账户。账户终止后，您使用服务的权利随之结束；任何未使用余额将按照退款政策和适用法律处理。',
+    'Virtual numbers, eSIMs and virtual cards are subject to the restrictions and availability of their respective providers. We act as a platform connecting you to these providers and do not control their networks, policies or service quality. Provider restrictions, such as supported regions, blocked platforms or number types, may affect how and whether a service works for a given use case.':'虚拟号码、eSIM 和虚拟卡均受各自服务提供商的限制及供应情况约束。我们作为连接您与这些服务提供商的平台，不控制其网络、政策或服务质量。服务提供商的限制（例如支持的地区、被屏蔽的平台或号码类型）可能影响服务在特定用途下的可用性和运行方式。',
+    'We strive to keep Sonverify available but do not guarantee uninterrupted access. We may perform maintenance, updates or changes that temporarily affect service. We are not liable for downtime caused by factors beyond our control, including provider outages or network issues.':'我们会尽力保持 Sonverify 可用，但不保证服务不会中断。维护、更新或变更可能暂时影响服务。对于由我们无法控制的因素（包括服务提供商故障或网络问题）导致的停机，我们不承担责任。',
+    'All content, branding and trademarks on Sonverify are owned by us or our licensors and are protected by intellectual property laws. You may not copy, reproduce or misuse our trademarks or content without permission.':'Sonverify 上的所有内容、品牌标识和商标均归我们或我们的许可方所有，并受知识产权法律保护。未经许可，不得复制、转载或不当使用我们的商标或内容。',
+    'To the maximum extent permitted by law, Sonverify is not liable for indirect, incidental or consequential damages arising from your use of our services. Our total liability for any claim is limited to the amount you paid us for the service that gave rise to the claim. We are not responsible for the actions of third-party providers or for failures of their networks.':'在法律允许的最大范围内，对于因您使用服务而产生的间接、附带或后果性损害，Sonverify 不承担责任。对于任何索赔，我们承担的全部责任以您为引发索赔的服务向我们支付的金额为限。我们不对第三方服务提供商的行为或其网络故障负责。',
+    'We aim to resolve concerns amicably. You can contact us through the Contact option on this site. If a dispute cannot be resolved informally, it will be handled according to the dispute resolution process required by your jurisdiction. Some disputes may need to be brought in the courts or tribunals specified by applicable law.':'我们会尽力友好解决问题。您可以通过本网站的“联系我们”选项与我们联系。如争议无法通过非正式方式解决，将按照您所在司法辖区要求的争议解决程序处理。根据适用法律，部分争议可能需要提交指定法院或审裁机构处理。',
+    'We may update these Terms as our services or legal requirements change. Material changes will be communicated through the site or your account. Continuing to use Sonverify after changes take effect means you accept the updated Terms.':'随着服务或法律要求的变化，我们可能更新本条款。重大变更将通过网站或您的账户通知您。变更生效后继续使用 Sonverify，即表示您接受更新后的条款。',
+    'If you have questions about these Terms, contact us using the Contact option on this site, which directs you to our support team.':'如果您对本条款有任何疑问，请通过本网站的“联系我们”选项联系支持团队。',
+    'A purchased virtual number qualifies for a refund only when it has not received any SMS and the number was not delivered, or was delivered in a non-working state. Once a number has received at least one SMS verification code, it is considered used and is no longer eligible for a refund. To request a refund, contact us with your order details within the refund window stated at checkout.':'只有在购买的虚拟号码未收到任何短信，且未交付或交付时无法正常使用的情况下，才符合退款条件。号码一旦收到至少一条短信验证码，即视为已使用，不再符合退款条件。如需申请退款，请在结账时注明的退款期限内，向我们提供订单详情并联系我们。',
+    'Rented numbers are billed for a fixed rental period. You may cancel a rental before it begins, in which case you may receive a full refund. Once the rental period has started, the rental is active and the fee is non-refundable. If a rental is cancelled partway through, the unused portion of the rental period is not refunded. A full refund applies only when the rental has not started and no SMS has been received.':'租用号码按固定租期计费。您可以在租期开始前取消，届时可能获得全额退款。租期开始后，租用即生效，费用不予退还。租期中途取消时，剩余未使用部分不予退款。只有在租期尚未开始且未收到短信时，才可获得全额退款。',
+    'When an expected SMS verification code does not arrive, you may request a refund for that verification attempt. Because delivery depends on the sending platform and is outside our full control, a refund is assessed case by case based on whether the number was active and correctly set up. Repeated or unverifiable non-delivery claims may require supporting information before a refund is issued.':'如果未收到预期的短信验证码，您可以为该次验证申请退款。由于短信送达取决于发送平台且不完全受我们控制，我们会根据号码是否已启用并正确设置逐案评估退款。对于重复提出或无法核实的未送达申诉，我们可能会在退款前要求提供证明材料。',
+    'eSIM data plans have different refund rules before and after activation. Before activation, an eSIM may be eligible for a refund if the plan was not downloaded or installed on a device. After activation, the plan is considered used and the data allowance has begun, so it is generally non-refundable. If an eSIM fails to activate due to a provider error, contact us with the order details for a review.':'eSIM 流量套餐在激活前后适用不同的退款规则。激活前，如果套餐尚未下载或安装到设备上，可能符合退款条件。激活后，套餐视为已使用且流量有效期已开始，因此通常不予退款。如果因服务提供商错误导致 eSIM 无法激活，请联系我们并提供订单详情以供审核。',
+    'Refunds for virtual cards depend on the failure point. If card issuance fails and the card is never delivered, you may receive a refund of the issuance fee. If funding a card fails, the funding amount is reversed or refunded. For failed transactions where the merchant did not receive payment, the charged amount is returned to your card balance. Once a card is successfully issued and used for completed transactions, the issuance fee is non-refundable.':'虚拟卡的退款取决于故障发生的环节。如果发卡失败且卡片未交付，您可能获得开卡费用退款。如果卡片充值失败，充值金额将撤销或退还。如果交易失败且商户未收到款项，扣款金额将退回卡片余额。卡片成功发行并用于已完成的交易后，开卡费用不予退还。',
+    'Unused account balance held as deposits may be returned to your original payment method, subject to verification and any minimum or maximum limits. Deposits linked to services that have already been delivered are not refundable. Requests to return unused funds may take time to process depending on the payment method.':'作为充值保留的未使用账户余额，在完成核验并符合最低或最高限额要求后，可能退回至原付款方式。已用于交付服务的充值款项不予退款。根据付款方式不同，退回未使用资金的申请可能需要一定处理时间。',
+    'Withdrawals of unused account funds are processed according to our withdrawal procedures. Processing time depends on the payment method and may take several business days. If a withdrawal fails, the funds are returned to your account balance and you may retry the withdrawal after verifying your details. We may require identity verification before processing a withdrawal to protect against fraud.':'未使用账户资金的提现将按照我们的提现流程处理。处理时间取决于付款方式，可能需要数个工作日。如果提现失败，资金将退回账户余额；核实信息后，您可以重新申请提现。为防止欺诈，我们可能会在处理提现前要求进行身份验证。',
+    'To request a refund, contact us using the Contact option on this site and include your order number, the product and the reason for the request. We will review each request according to the rules above and respond within a reasonable timeframe. Approved refunds are returned to the original payment method where possible.':'如需申请退款，请通过本网站的“联系我们”选项与我们联系，并提供订单号、产品名称和申请原因。我们将依据上述规则审核每项申请，并在合理期限内回复。退款获批后，我们会尽可能退回至原付款方式。'
+  });
+  Object.assign(LANDING_T.ru, {
+    'We use the information we collect to manage your account, deliver the services you request and provide customer support. Specifically, we process your information to create and maintain your account, complete purchases of virtual numbers, eSIMs and virtual cards, route SMS verification codes to the correct destination, process payments and maintain account balances, respond to your questions and resolve disputes, and detect and prevent fraud or abuse of our platform.':'Мы используем собранную информацию для управления аккаунтом, предоставления запрошенных услуг и поддержки клиентов. В частности, мы обрабатываем данные для создания и обслуживания аккаунта, покупки виртуальных номеров, eSIM и виртуальных карт, доставки SMS-кодов на нужный номер, обработки платежей и учёта баланса, ответов на вопросы и разрешения споров, а также выявления и предотвращения мошенничества и злоупотреблений платформой.',
+    'We use security measures designed to protect your information. These include encryption of data in transit using TLS, restricted internal access on a need-to-know basis, secure storage of payment and authentication data, and regular monitoring for suspicious activity. While we take reasonable steps to safeguard your information, no method of transmission or storage is completely secure, and we cannot guarantee absolute security.':'Мы применяем меры безопасности для защиты информации: шифрование передаваемых данных с помощью TLS, ограничение внутреннего доступа по служебной необходимости, безопасное хранение платёжных данных и данных аутентификации, а также регулярный мониторинг подозрительной активности. Мы принимаем разумные меры для защиты данных, однако ни один способ передачи или хранения не является полностью безопасным, поэтому абсолютную безопасность гарантировать нельзя.',
+    'To deliver our services, we share the information necessary with our payment processors, telecom carriers that supply virtual numbers, and eSIM data providers. Each provider handles your data under its own privacy and security practices, and we share only the minimum information required to fulfil your request (for example, your phone number with the carrier that activates it). We do not sell your personal information to third parties.':'Для предоставления услуг мы передаём необходимые сведения платёжным операторам, телеком-операторам виртуальных номеров и поставщикам данных eSIM. Каждый поставщик обрабатывает данные в соответствии со своими правилами конфиденциальности и безопасности. Мы передаём только минимум сведений, необходимых для выполнения запроса (например, номер телефона оператору, который его активирует). Мы не продаём персональные данные третьим лицам.',
+    'We use cookies and similar tracking technologies to keep you signed in, remember your preferences, understand how the site is used and detect fraud. You can control cookies through your browser settings; disabling them may affect some features of the site. Essential cookies are required for core functionality, while analytics cookies help us improve our services.':'Мы используем файлы cookie и аналогичные технологии отслеживания, чтобы сохранять вход в аккаунт, запоминать настройки, анализировать использование сайта и выявлять мошенничество. Управлять cookie можно в настройках браузера; их отключение может повлиять на некоторые функции сайта. Обязательные cookie нужны для основных функций, а аналитические помогают улучшать сервис.',
+    'We retain customer information for as long as your account is active and for a reasonable period afterwards to meet legal, accounting or reporting requirements. Transaction records are typically kept for the period required by applicable law. SMS verification content is retained only briefly for delivery and support purposes. You may request deletion of your data where applicable, subject to our legal obligations.':'Мы храним сведения о клиентах, пока аккаунт активен, а затем — в течение разумного срока для выполнения юридических, бухгалтерских требований и требований к отчётности. Записи о транзакциях обычно хранятся в течение срока, установленного применимым законодательством. Содержание SMS-проверок хранится недолго — для доставки и поддержки. В предусмотренных случаях вы можете запросить удаление данных с учётом наших юридических обязательств.',
+    'Depending on your location, you may have the right to request access to the information we hold about you, request correction of inaccurate information, request deletion of your data, or object to certain processing. To exercise these rights, contact us using the Contact option on this site. We will respond within a reasonable timeframe and may verify your identity before acting on a request.':'В зависимости от вашего местонахождения вы можете иметь право запросить доступ к хранящимся у нас сведениям, исправление неточных данных, удаление данных или возразить против определённой обработки. Чтобы воспользоваться этими правами, свяжитесь с нами через раздел «Контакты» на сайте. Мы ответим в разумный срок и можем проверить вашу личность до выполнения запроса.',
+    'If you have any questions about this Privacy Policy or how we handle your information, you can contact us by using the Contact option on this site, which will direct you to our support team. We aim to respond to privacy enquiries promptly.':'Если у вас есть вопросы о Политике конфиденциальности или обработке данных, свяжитесь с нами через раздел «Контакты» на сайте — ваше обращение будет направлено в службу поддержки. Мы постараемся оперативно ответить на вопросы о конфиденциальности.',
+    'By accessing or using Sonverify, you agree to these Terms and any additional rules or policies referenced here. If you do not agree, you must not use our services. We may update these Terms from time to time; continued use after changes constitutes acceptance of the revised Terms.':'Получая доступ к Sonverify или используя сервис, вы соглашаетесь с настоящими Условиями и дополнительными правилами и политиками, на которые в них есть ссылки. Если вы не согласны, не используйте наши услуги. Мы можем время от времени обновлять Условия; продолжение использования после изменений означает согласие с новой редакцией.',
+    'You must be at least 18 years old, or the age of legal majority in your jurisdiction, to use our services. By registering an account, you confirm that you meet this requirement and that you are legally able to enter into a binding agreement.':'Для использования услуг вам должно быть не менее 18 лет или не менее возраста совершеннолетия, установленного в вашей юрисдикции. Регистрируя аккаунт, вы подтверждаете соответствие этому требованию и наличие законного права заключать обязательные соглашения.',
+    'You must provide accurate and complete information when registering and keep your account credentials secure. You are responsible for all activity under your account and must notify us promptly of any unauthorized access. Providing false information may result in suspension or termination of your account.':'При регистрации необходимо указывать точные и полные сведения и надёжно хранить данные доступа к аккаунту. Вы отвечаете за все действия в аккаунте и обязаны незамедлительно сообщить нам о несанкционированном доступе. Предоставление ложной информации может привести к приостановке или закрытию аккаунта.',
+    'Virtual numbers are provided for online verification and communication purposes. Availability varies by country and provider, and numbers may be temporary or limited in duration. You must not resell numbers or use them for any unlawful purpose. Once a number is purchased and delivered, it is generally non-transferable.':'Виртуальные номера предназначены для онлайн-проверки и связи. Доступность зависит от страны и поставщика; номера могут быть временными или иметь ограниченный срок действия. Запрещено перепродавать номера или использовать их в незаконных целях. После покупки и предоставления номер, как правило, нельзя передать другому лицу.',
+    'Rented numbers are available for a fixed rental period shown at checkout. The rental begins at the time of activation and expires at the end of the period. Unused rental periods may not be eligible for a refund; see our Refund Policy for details. You must not use rented numbers to receive messages for accounts that do not belong to you.':'Аренда номеров предоставляется на фиксированный срок, указанный при оформлении. Срок начинается с момента активации и заканчивается по истечении периода. Неиспользованное время аренды может не подлежать возврату; подробности приведены в Политике возврата. Нельзя использовать арендованный номер для получения сообщений аккаунтов, которые вам не принадлежат.',
+    'SMS verification codes depend on the sending platform and may be delayed or fail to arrive for reasons outside our control. We do not guarantee delivery of any specific message. You must not use our services to bypass security measures, create fraudulent accounts, or gain unauthorized access to any platform.':'Доставка SMS-кодов зависит от платформы отправителя и может задержаться или не состояться по причинам, не зависящим от нас. Мы не гарантируем доставку конкретных сообщений. Запрещено использовать сервис для обхода мер безопасности, создания мошеннических аккаунтов или несанкционированного доступа к платформам.',
+    'eSIM data plans are provided by third-party carriers and are subject to their availability, coverage and terms. Activation may require a compatible device and network. Plan validity, data allowances and supported regions are listed with each plan. Once an eSIM is activated, certain plans may no longer be eligible for a refund.':'Тарифы eSIM предоставляются сторонними операторами и зависят от их доступности, зоны покрытия и условий. Для активации могут потребоваться совместимое устройство и сеть. Срок действия, объём данных и поддерживаемые регионы указаны для каждого тарифа. После активации некоторые тарифы могут не подлежать возврату.',
+    'Virtual cards are issued by our supported card providers and are intended for legitimate online payments. Card limits, supported merchants and funding methods are determined by the issuing provider. You must not use virtual cards for fraudulent transactions, money laundering or any activity prohibited by the card issuer.':'Виртуальные карты выпускаются поддерживаемыми нами эмитентами и предназначены для законных онлайн-платежей. Лимиты, поддерживаемые продавцы и способы пополнения определяет эмитент. Запрещено использовать виртуальные карты для мошенничества, отмывания денег или действий, запрещённых эмитентом.',
+    'You may fund your account balance to pay for services. Balances are held in the currency shown on your account and may be subject to minimum and maximum limits. Withdrawals of unused funds are processed according to our withdrawal procedures and may take time to complete. We may require verification before processing a withdrawal.':'Вы можете пополнить баланс аккаунта для оплаты услуг. Баланс ведётся в указанной в аккаунте валюте; могут действовать минимальные и максимальные лимиты. Вывод неиспользованных средств выполняется по нашим процедурам и может занять время. Перед выводом мы можем запросить подтверждение личности.',
+    'Pricing for each service is shown at checkout. Where a transaction involves currency conversion, the rate and any applicable fees are disclosed before you confirm the purchase. We may adjust pricing and fees from time to time; changes take effect for future transactions only.':'Цены на услуги указаны при оформлении заказа. Если операция предполагает конвертацию валюты, курс и применимые комиссии сообщаются до подтверждения покупки. Мы можем периодически менять цены и комиссии; изменения применяются только к будущим операциям.',
+    'You must not use Sonverify for fraud, identity theft, financial crimes, harassment, or unauthorized access to accounts that do not belong to you. Other prohibited activities include using our services to send spam, evade platform security, facilitate scams, or violate any applicable law. We may suspend or terminate accounts involved in prohibited activity, reverse related transactions and report serious violations to the relevant authorities.':'Запрещено использовать Sonverify для мошенничества, кражи личности, финансовых преступлений, преследования или несанкционированного доступа к чужим аккаунтам. Также запрещено рассылать спам, обходить защиту платформ, содействовать мошенничеству или нарушать применимое законодательство. Мы можем приостанавливать или закрывать аккаунты, связанные с запрещённой деятельностью, отменять соответствующие операции и сообщать о серьёзных нарушениях компетентным органам.',
+    'We may suspend or terminate your account if you breach these Terms, engage in prohibited activity, or if required by law or a provider. You may close your account at any time. Upon termination, your right to use our services ends, and any unused balances are handled according to our Refund Policy and applicable law.':'Мы можем приостановить или закрыть аккаунт при нарушении Условий, запрещённой деятельности либо по требованию закона или поставщика. Вы можете закрыть аккаунт в любое время. После закрытия право пользоваться услугами прекращается, а неиспользованный баланс обрабатывается согласно Политике возврата и применимому законодательству.',
+    'Virtual numbers, eSIMs and virtual cards are subject to the restrictions and availability of their respective providers. We act as a platform connecting you to these providers and do not control their networks, policies or service quality. Provider restrictions, such as supported regions, blocked platforms or number types, may affect how and whether a service works for a given use case.':'На виртуальные номера, eSIM и виртуальные карты распространяются ограничения и условия доступности соответствующих поставщиков. Мы предоставляем платформу для связи с поставщиками, но не контролируем их сети, политики или качество услуг. Ограничения поставщиков — например, поддерживаемые регионы, заблокированные платформы или типы номеров — могут влиять на работу сервиса в конкретном случае.',
+    'We strive to keep Sonverify available but do not guarantee uninterrupted access. We may perform maintenance, updates or changes that temporarily affect service. We are not liable for downtime caused by factors beyond our control, including provider outages or network issues.':'Мы стремимся обеспечивать доступность Sonverify, но не гарантируем бесперебойный доступ. Обслуживание, обновления или изменения могут временно повлиять на работу сервиса. Мы не отвечаем за простой по независящим от нас причинам, включая сбои поставщиков или сети.',
+    'All content, branding and trademarks on Sonverify are owned by us or our licensors and are protected by intellectual property laws. You may not copy, reproduce or misuse our trademarks or content without permission.':'Весь контент, элементы бренда и товарные знаки Sonverify принадлежат нам или нашим лицензиарам и защищены законодательством об интеллектуальной собственности. Без разрешения запрещено копировать, воспроизводить или неправомерно использовать наши товарные знаки и контент.',
+    'To the maximum extent permitted by law, Sonverify is not liable for indirect, incidental or consequential damages arising from your use of our services. Our total liability for any claim is limited to the amount you paid us for the service that gave rise to the claim. We are not responsible for the actions of third-party providers or for failures of their networks.':'В максимальной степени, допускаемой законом, Sonverify не отвечает за косвенный, случайный или последующий ущерб, возникший в связи с использованием услуг. Общая ответственность по любому требованию ограничена суммой, уплаченной нам за услугу, послужившую основанием требования. Мы не отвечаем за действия сторонних поставщиков или сбои их сетей.',
+    'We aim to resolve concerns amicably. You can contact us through the Contact option on this site. If a dispute cannot be resolved informally, it will be handled according to the dispute resolution process required by your jurisdiction. Some disputes may need to be brought in the courts or tribunals specified by applicable law.':'Мы стремимся урегулировать вопросы мирным путём. Связаться с нами можно через раздел «Контакты» на сайте. Если неформально разрешить спор не удастся, он будет рассматриваться в соответствии с процедурой разрешения споров вашей юрисдикции. Некоторые споры могут подлежать рассмотрению судами или органами, предусмотренными применимым законодательством.',
+    'We may update these Terms as our services or legal requirements change. Material changes will be communicated through the site or your account. Continuing to use Sonverify after changes take effect means you accept the updated Terms.':'Мы можем обновлять Условия при изменении услуг или требований законодательства. О существенных изменениях сообщим на сайте или через аккаунт. Продолжая пользоваться Sonverify после вступления изменений в силу, вы принимаете обновлённые Условия.',
+    'If you have questions about these Terms, contact us using the Contact option on this site, which directs you to our support team.':'Если у вас есть вопросы об Условиях, свяжитесь с нашей службой поддержки через раздел «Контакты» на сайте.',
+    'A purchased virtual number qualifies for a refund only when it has not received any SMS and the number was not delivered, or was delivered in a non-working state. Once a number has received at least one SMS verification code, it is considered used and is no longer eligible for a refund. To request a refund, contact us with your order details within the refund window stated at checkout.':'Купленный виртуальный номер подлежит возврату только если на него не поступало SMS и номер не был предоставлен либо был предоставлен неработающим. После получения хотя бы одного SMS-кода номер считается использованным и возврату не подлежит. Для запроса возврата свяжитесь с нами и укажите данные заказа в течение срока возврата, указанного при оформлении.',
+    'Rented numbers are billed for a fixed rental period. You may cancel a rental before it begins, in which case you may receive a full refund. Once the rental period has started, the rental is active and the fee is non-refundable. If a rental is cancelled partway through, the unused portion of the rental period is not refunded. A full refund applies only when the rental has not started and no SMS has been received.':'Аренда номера оплачивается за фиксированный период. До начала аренды её можно отменить с возможностью полного возврата. После начала срока аренда считается активной, а плата не возвращается. При отмене в середине срока неиспользованная часть не компенсируется. Полный возврат возможен только если аренда не началась и SMS не поступало.',
+    'When an expected SMS verification code does not arrive, you may request a refund for that verification attempt. Because delivery depends on the sending platform and is outside our full control, a refund is assessed case by case based on whether the number was active and correctly set up. Repeated or unverifiable non-delivery claims may require supporting information before a refund is issued.':'Если ожидаемый SMS-код не поступил, вы можете запросить возврат за эту попытку проверки. Поскольку доставка зависит от платформы отправителя и не полностью контролируется нами, каждый запрос рассматривается индивидуально с учётом активности и правильной настройки номера. При повторных или неподтверждённых заявлениях о недоставке перед возвратом могут потребоваться дополнительные сведения.',
+    'eSIM data plans have different refund rules before and after activation. Before activation, an eSIM may be eligible for a refund if the plan was not downloaded or installed on a device. After activation, the plan is considered used and the data allowance has begun, so it is generally non-refundable. If an eSIM fails to activate due to a provider error, contact us with the order details for a review.':'Для тарифов eSIM действуют разные правила возврата до и после активации. До активации возврат возможен, если тариф не был загружен или установлен на устройство. После активации тариф считается использованным и обычно не возвращается, поскольку срок действия и расход данных уже начались. Если eSIM не активировалась из-за ошибки поставщика, обратитесь к нам с данными заказа для проверки.',
+    'Refunds for virtual cards depend on the failure point. If card issuance fails and the card is never delivered, you may receive a refund of the issuance fee. If funding a card fails, the funding amount is reversed or refunded. For failed transactions where the merchant did not receive payment, the charged amount is returned to your card balance. Once a card is successfully issued and used for completed transactions, the issuance fee is non-refundable.':'Возврат средств за виртуальную карту зависит от этапа, на котором произошёл сбой. Если выпуск карты не удался и карта не была предоставлена, комиссия за выпуск может быть возвращена. При сбое пополнения сумма отменяется или возвращается. Если неудачная операция не была получена продавцом, списанная сумма возвращается на баланс карты. После успешного выпуска карты и проведения операций комиссия за выпуск не возвращается.',
+    'Unused account balance held as deposits may be returned to your original payment method, subject to verification and any minimum or maximum limits. Deposits linked to services that have already been delivered are not refundable. Requests to return unused funds may take time to process depending on the payment method.':'Неиспользованный остаток на балансе может быть возвращён на исходный способ оплаты после проверки и с учётом минимальных и максимальных лимитов. Пополнения, связанные с уже предоставленными услугами, возврату не подлежат. Срок возврата неиспользованных средств зависит от способа оплаты.',
+    'Withdrawals of unused account funds are processed according to our withdrawal procedures. Processing time depends on the payment method and may take several business days. If a withdrawal fails, the funds are returned to your account balance and you may retry the withdrawal after verifying your details. We may require identity verification before processing a withdrawal to protect against fraud.':'Вывод неиспользованных средств со счёта выполняется по установленным процедурам. Срок зависит от способа оплаты и может составлять несколько рабочих дней. Если вывод не удался, средства возвращаются на баланс; после проверки данных можно повторить запрос. Для предотвращения мошенничества перед выводом может потребоваться подтверждение личности.',
+    'To request a refund, contact us using the Contact option on this site and include your order number, the product and the reason for the request. We will review each request according to the rules above and respond within a reasonable timeframe. Approved refunds are returned to the original payment method where possible.':'Чтобы запросить возврат, свяжитесь с нами через раздел «Контакты» на сайте и укажите номер заказа, продукт и причину обращения. Мы рассмотрим запрос по правилам выше и ответим в разумный срок. Одобренные средства по возможности возвращаются исходным способом оплаты.'
+  });
+  Object.assign(LANDING_T.zh, {
+    'Account service is temporarily unavailable. Please try again later.':'账户服务暂时不可用，请稍后重试。',
+    'Unable to create account right now. Please try again.':'暂时无法创建账户，请重试。',
+    'Unable to sign in right now. Please try again.':'暂时无法登录，请重试。',
+    'Email already registered':'该邮箱已注册','Invalid email or password':'邮箱或密码错误',
+    'This account has no password set':'此账户尚未设置密码','All fields are required':'请填写所有必填项',
+    'Please enter a valid email address':'请输入有效的电子邮箱地址'
+  });
+  Object.assign(LANDING_T.ru, {
+    'Account service is temporarily unavailable. Please try again later.':'Сервис аккаунтов временно недоступен. Повторите попытку позже.',
+    'Unable to create account right now. Please try again.':'Не удалось создать аккаунт. Повторите попытку.',
+    'Unable to sign in right now. Please try again.':'Не удалось войти. Повторите попытку.',
+    'Email already registered':'Этот адрес электронной почты уже зарегистрирован','Invalid email or password':'Неверный адрес электронной почты или пароль',
+    'This account has no password set':'Для этого аккаунта не задан пароль','All fields are required':'Заполните все обязательные поля',
+    'Please enter a valid email address':'Введите корректный адрес электронной почты'
+  });
+
+  const landingTextOrigins = new WeakMap();
+
+  function landingTranslateText(text, dict) {
+    const trimmed = text.trim();
+    const exact = dict[trimmed];
+    return exact === undefined ? text : text.replace(trimmed, exact);
+  }
+
+  // Translate complete text nodes so short dictionary entries cannot alter
+  // unrelated words or leave sentences half translated.
   function landingTranslate() {
     const lang = landingCurrentLang();
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
     const dict = LANDING_T[lang];
     if (!dict) return;
-    const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const p = node.parentNode;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        if (p.closest && p.closest('[data-notranslate], script, style, noscript')) return NodeFilter.FILTER_REJECT;
+        if (!p || p.closest && p.closest('[data-notranslate], script, style, noscript, input, textarea, [contenteditable="true"]')) return NodeFilter.FILTER_REJECT;
         const t = node.textContent;
         if (!t || !t.trim()) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
@@ -4320,24 +4727,27 @@ html[data-theme="dark"] #googleLoginBtn span {
     let n;
     while ((n = walker.nextNode())) nodes.push(n);
     nodes.forEach((node) => {
-      let text = node.textContent;
-      keys.forEach((k) => {
-        if (text.indexOf(k) !== -1) {
-          // Avoid replacing inside words by requiring word-ish boundaries for short keys.
-          if (k.length <= 4 && !/^[^\w]+$/.test(k)) {
-            text = text.replace(new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), dict[k]);
-          } else {
-            text = text.split(k).join(dict[k]);
-          }
-        }
-      });
-      if (text !== node.textContent) node.textContent = text;
+      const current = node.textContent;
+      const previous = landingTextOrigins.get(node);
+      const original = previous && previous.translated === current ? previous.original : current;
+      const translated = landingTranslateText(original, dict);
+      landingTextOrigins.set(node, { original: original, translated: translated });
+      if (translated !== current) node.textContent = translated;
     });
-  }
 
-  // Re-translate dynamically rendered content (auth modal labels, FAQ, etc.).
-  // A light observer re-runs translation when those sections change.
-  function landingTranslateLater() { setTimeout(landingTranslate, 60); setTimeout(landingTranslate, 300); }
+    document.querySelectorAll('[placeholder], [title], [aria-label], [alt]').forEach((el) => {
+      if (el.closest('[data-notranslate]')) return;
+      ['placeholder', 'title', 'aria-label', 'alt'].forEach((attr) => {
+        const value = el.getAttribute(attr);
+        if (!value) return;
+        const translated = landingTranslateText(value, dict);
+        if (translated !== value) el.setAttribute(attr, translated);
+      });
+    });
+    document.title = landingTranslateText(document.title, dict);
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = landingTranslateText(description.content, dict);
+  }
 
   function landingSetLang(lang) {
     if (!LANDING_LANGS[lang]) lang = 'en';
@@ -4394,7 +4804,10 @@ html[data-theme="dark"] #googleLoginBtn span {
 
   // Initial UI + translation on load
   landingUpdateLangUI(landingCurrentLang());
-  if (landingCurrentLang() !== 'en') { landingTranslate(); landingTranslateLater(); }
+  if (landingCurrentLang() !== 'en') {
+    landingTranslate();
+    new MutationObserver(landingTranslate).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
 
 
   /* ---------- Active nav link via scroll spy ---------- */
@@ -4662,9 +5075,9 @@ html[data-theme="dark"] #googleLoginBtn span {
   function setAuthBusy(form, busy, label) {
     const btn = form.querySelector('.auth-submit');
     if (!btn) return;
+    if (!btn.dataset.idleHtml) btn.dataset.idleHtml = btn.innerHTML;
     btn.disabled = busy;
-    const lbl = btn.querySelector('.auth-submit-label') || btn;
-    if (busy) lbl.textContent = label;
+    btn.innerHTML = busy ? label : btn.dataset.idleHtml;
   }
 
   // Persist the session the same way the functional app expects, then go to /app.
@@ -4673,7 +5086,7 @@ html[data-theme="dark"] #googleLoginBtn span {
     try {
       if (remember) localStorage.setItem('smsvc_user', JSON.stringify(user));
       else sessionStorage.setItem('smsvc_user', JSON.stringify(user));
-    } catch (e) { /* storage may be blocked; redirect still works via query */ }
+    } catch (e) { /* The app restores the session from the server cookie. */ }
     // Small delay so the success state is visible before the redirect.
     setTimeout(function () { window.location.href = '/app'; }, 250);
   }
@@ -4685,23 +5098,26 @@ html[data-theme="dark"] #googleLoginBtn span {
     signupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAuthError(signupForm);
+      const name = (document.getElementById('suName') || {}).value || '';
       const email = (document.getElementById('suEmail') || {}).value || '';
       const password = (document.getElementById('suPassword') || {}).value || '';
       const terms = document.getElementById('suTerms');
+      if (!name.trim()) { setAuthError(signupForm, 'Please enter your name.'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setAuthError(signupForm, 'Please enter a valid email address.'); return; }
       if (password.length < 6) { setAuthError(signupForm, 'Password must be at least 6 characters.'); return; }
       if (terms && !terms.checked) { setAuthError(signupForm, 'Please accept the Terms to continue.'); return; }
       setAuthBusy(signupForm, true, 'Creating account…');
       try {
-        const referral = localStorage.getItem('referralCode') || '';
+        let referral = '';
+        try { referral = localStorage.getItem('referralCode') || ''; } catch (e) {}
         const res = await fetch('/api/auth/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password: password, referral: referral || undefined })
+          body: JSON.stringify({ name: name.trim(), email: email.trim(), password: password, referral: referral || undefined })
         });
         const data = await res.json();
-        if (data.error) { setAuthError(signupForm, data.error); setAuthBusy(signupForm, false); return; }
-        localStorage.removeItem('referralCode');
+        if (!res.ok || data.error) { setAuthError(signupForm, data.error || 'Unable to create your account. Please try again.'); setAuthBusy(signupForm, false); return; }
+        try { localStorage.removeItem('referralCode'); } catch (e) {}
         setAuthBusy(signupForm, false);
         const btn = signupForm.querySelector('.auth-submit');
         if (btn) { btn.innerHTML = '✓ Account created'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }
@@ -4731,7 +5147,7 @@ html[data-theme="dark"] #googleLoginBtn span {
           body: JSON.stringify({ email: email.trim(), password: password })
         });
         const data = await res.json();
-        if (data.error) { setAuthError(signinForm, data.error); setAuthBusy(signinForm, false); return; }
+        if (!res.ok || data.error) { setAuthError(signinForm, data.error || 'Unable to sign in. Please try again.'); setAuthBusy(signinForm, false); return; }
         setAuthBusy(signinForm, false);
         const btn = signinForm.querySelector('.auth-submit');
         if (btn) { btn.innerHTML = '✓ Signed in'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }

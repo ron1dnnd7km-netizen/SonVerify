@@ -4222,12 +4222,13 @@ html[data-theme="dark"] .faq-item {
   const themeToggle = document.getElementById('themeToggle');
   const mobileThemeToggle = document.getElementById('mobileThemeToggle');
   const mobileThemeLabel = document.getElementById('mobileThemeLabel');
+  let lastThemeToggleAt = 0;
 
   function landingIsDark() { return localStorage.getItem('darkMode') === 'true'; }
   function landingApplyTheme() {
     const dark = landingIsDark();
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    if (!dark) document.documentElement.removeAttribute('data-theme');
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
     const icon = dark ? 'fa-sun' : 'fa-moon';
     const label = dark ? 'Light' : 'Dark';
     if (themeToggle) { const i = themeToggle.querySelector('i'); if (i) i.className = 'fas ' + icon; }
@@ -4235,6 +4236,9 @@ html[data-theme="dark"] .faq-item {
     if (mobileThemeLabel) mobileThemeLabel.textContent = label;
   }
   function landingToggleTheme() {
+    const now = Date.now();
+    if (now - lastThemeToggleAt < 300) return;
+    lastThemeToggleAt = now;
     localStorage.setItem('darkMode', landingIsDark() ? 'false' : 'true');
     landingApplyTheme();
   }
@@ -4683,9 +4687,9 @@ html[data-theme="dark"] .faq-item {
   function setAuthBusy(form, busy, label) {
     const btn = form.querySelector('.auth-submit');
     if (!btn) return;
+    if (!btn.dataset.idleHtml) btn.dataset.idleHtml = btn.innerHTML;
     btn.disabled = busy;
-    const lbl = btn.querySelector('.auth-submit-label') || btn;
-    if (busy) lbl.textContent = label;
+    btn.innerHTML = busy ? label : btn.dataset.idleHtml;
   }
 
   // Persist the session the same way the functional app expects, then go to /app.
@@ -4694,7 +4698,7 @@ html[data-theme="dark"] .faq-item {
     try {
       if (remember) localStorage.setItem('smsvc_user', JSON.stringify(user));
       else sessionStorage.setItem('smsvc_user', JSON.stringify(user));
-    } catch (e) { /* storage may be blocked; redirect still works via query */ }
+    } catch (e) { /* The app restores the session from the server cookie. */ }
     // Small delay so the success state is visible before the redirect.
     setTimeout(function () { window.location.href = '/app'; }, 250);
   }
@@ -4706,23 +4710,26 @@ html[data-theme="dark"] .faq-item {
     signupForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAuthError(signupForm);
+      const name = (document.getElementById('suName') || {}).value || '';
       const email = (document.getElementById('suEmail') || {}).value || '';
       const password = (document.getElementById('suPassword') || {}).value || '';
       const terms = document.getElementById('suTerms');
+      if (!name.trim()) { setAuthError(signupForm, 'Please enter your name.'); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setAuthError(signupForm, 'Please enter a valid email address.'); return; }
       if (password.length < 6) { setAuthError(signupForm, 'Password must be at least 6 characters.'); return; }
       if (terms && !terms.checked) { setAuthError(signupForm, 'Please accept the Terms to continue.'); return; }
       setAuthBusy(signupForm, true, 'Creating account…');
       try {
-        const referral = localStorage.getItem('referralCode') || '';
+        let referral = '';
+        try { referral = localStorage.getItem('referralCode') || ''; } catch (e) {}
         const res = await fetch('/api/auth/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password: password, referral: referral || undefined })
+          body: JSON.stringify({ name: name.trim(), email: email.trim(), password: password, referral: referral || undefined })
         });
         const data = await res.json();
-        if (data.error) { setAuthError(signupForm, data.error); setAuthBusy(signupForm, false); return; }
-        localStorage.removeItem('referralCode');
+        if (!res.ok || data.error) { setAuthError(signupForm, data.error || 'Unable to create your account. Please try again.'); setAuthBusy(signupForm, false); return; }
+        try { localStorage.removeItem('referralCode'); } catch (e) {}
         setAuthBusy(signupForm, false);
         const btn = signupForm.querySelector('.auth-submit');
         if (btn) { btn.innerHTML = '✓ Account created'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }
@@ -4752,7 +4759,7 @@ html[data-theme="dark"] .faq-item {
           body: JSON.stringify({ email: email.trim(), password: password })
         });
         const data = await res.json();
-        if (data.error) { setAuthError(signinForm, data.error); setAuthBusy(signinForm, false); return; }
+        if (!res.ok || data.error) { setAuthError(signinForm, data.error || 'Unable to sign in. Please try again.'); setAuthBusy(signinForm, false); return; }
         setAuthBusy(signinForm, false);
         const btn = signinForm.querySelector('.auth-submit');
         if (btn) { btn.innerHTML = '✓ Signed in'; btn.style.background = 'linear-gradient(135deg,#10B981,#059669)'; btn.disabled = true; }
@@ -4763,6 +4770,90 @@ html[data-theme="dark"] .faq-item {
       }
     });
   }
+
+  /* Google sign-in uses the same server-side account/session flow as the landing page. */
+  (function initializeGoogleLogin() {
+    const googleButton = document.querySelector('.google-btn-face');
+    if (!googleButton) return;
+    const activeForm = () => signinForm && !signinForm.hidden ? signinForm : signupForm;
+    let tokenClient = null;
+    let ready = false;
+    let booting = false;
+
+    function showGoogleError(message) {
+      const form = activeForm();
+      if (form) setAuthError(form, message);
+    }
+
+    function loadGoogleScript() {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Could not load Google sign-in.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function boot() {
+      if (booting || ready) return;
+      booting = true;
+      try {
+        const configResponse = await fetch('/api/auth/social-config');
+        if (!configResponse.ok) throw new Error('Unable to load Google sign-in configuration.');
+        const config = await configResponse.json();
+        if (!config.googleClientId) throw new Error('Google sign-in is not configured.');
+        await loadGoogleScript();
+        tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: config.googleClientId,
+          scope: 'openid email profile',
+          callback: async (response) => {
+            if (response.error) {
+              showGoogleError(response.error_description || 'Google sign-in was cancelled.');
+              return;
+            }
+            googleButton.disabled = true;
+            try {
+              const authResponse = await fetch('/api/auth/google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accessToken: response.access_token })
+              });
+              const data = await authResponse.json();
+              if (!authResponse.ok || data.error) throw new Error(data.error || 'Google sign-in failed.');
+              persistAndRedirect(data.email, true);
+            } catch (error) {
+              showGoogleError(error.message || 'Google sign-in failed.');
+              googleButton.disabled = false;
+            }
+          }
+        });
+        ready = true;
+      } catch (error) {
+        showGoogleError(error.message || 'Google sign-in is unavailable right now.');
+      } finally {
+        booting = false;
+      }
+    }
+
+    googleButton.addEventListener('click', () => {
+      if (!ready || !tokenClient) {
+        boot();
+        showGoogleError('Google sign-in is loading. Please try again shortly.');
+        return;
+      }
+      try {
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+      } catch (error) {
+        showGoogleError(error.message || 'Could not start Google sign-in.');
+      }
+    });
+
+    boot();
+  })();
 
   /* FORGOT PASSWORD — validates email, calls the real endpoint, then shows
      the confirmation panel. A backend error is shown inline instead. */

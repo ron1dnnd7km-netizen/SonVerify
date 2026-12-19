@@ -36,6 +36,10 @@ async function createResetTable() {
   )`).run();
 }
 async function createUsersTable() {
+  // Full column set including the social login columns. On a fresh database the
+  // table is created complete; on an older database ensureSocialAuthColumns()
+  // adds whatever is missing, so Google/Telegram/Apple sign-in no longer fails
+  // with 'column "google_subject" does not exist'.
   await db.prepare(`CREATE TABLE IF NOT EXISTS users (
     email TEXT PRIMARY KEY,
     password TEXT,
@@ -43,16 +47,62 @@ async function createUsersTable() {
     referral_code TEXT,
     referred_by TEXT,
     name TEXT,
-    created_at TEXT
+    created_at TEXT,
+    google_subject TEXT,
+    telegram_id TEXT,
+    apple_subject TEXT,
+    auth_provider TEXT
+  )`).run();
+  try {
+    if (db.ensureSocialAuthColumns) await db.ensureSocialAuthColumns();
+  } catch (err) {
+    console.warn('[DB] Social auth column migration skipped:', err.message);
+  }
+}
+async function ensureCardsSchema() {
+  // The cards routes call this, but it was never defined — every card request
+  // died with "ensureCardsSchema is not defined". Create the table on the
+  // active engine (SERIAL → AUTOINCREMENT is translated for SQLite by db.js).
+  await db.prepare(`CREATE TABLE IF NOT EXISTS cards (
+    id SERIAL PRIMARY KEY,
+    email TEXT,
+    card_type TEXT,
+    full_number TEXT,
+    exp_date TEXT,
+    cvv TEXT,
+    balance REAL DEFAULT 0,
+    status TEXT DEFAULT 'active',
+    frozen INTEGER DEFAULT 0,
+    card_holder_name TEXT,
+    billing_address TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`).run();
 }
-// Ensure the users table exists at startup so signup/login never fail with
-// "no such table: users" when db.js didn't create it. IF NOT EXISTS makes this
-// a safe no-op if db.js already creates the table.
-(async function ensureUsersTable() {
-  try { await createUsersTable(); }
-  catch (e) { console.error('[DB] ensureUsersTable failed:', e.message); }
-})();
+var usersTableReady = false;
+var usersTablePending = null;
+function ensureUsersTable() {
+  if (usersTableReady) return Promise.resolve();
+  if (!usersTablePending) {
+    usersTablePending = createUsersTable().then(function() {
+      usersTableReady = true;
+    }).finally(function() {
+      usersTablePending = null;
+    });
+  }
+  return usersTablePending;
+}
+ensureUsersTable().catch(function(err) {
+  console.error('[DB] ensureUsersTable failed:', err.message);
+});
+// Create EVERY table the app uses (numbers, deposits, history, withdrawals,
+// rentals, notifications, cards, ...) — previously only "users" was created on
+// PostgreSQL, so endpoints 500'd with "relation ... does not exist" right
+// after a successful login.
+if (db.ensureSchema) {
+  db.ensureSchema().catch(function(err) {
+    console.error('[DB] ensureSchema failed:', err && err.message ? err.message : err);
+  });
+}
 async function sendPasswordResetEmail(email, code) {
   if (!nodemailer) throw new Error('Email package not installed');
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) throw new Error('SMTP credentials are not configured');
@@ -156,7 +206,7 @@ function clearUserSession(req, res) {
 
 try {
   var setupSocialAuth = require('./social-auth');
-  setupSocialAuth(app, db, createUserSession);
+  setupSocialAuth(app, db, createUserSession, ensureUsersTable);
 } catch (e) {
   console.warn('[AUTH] Social auth setup skipped:', e.message);
 }
@@ -197,6 +247,15 @@ app.use('/api/admin', function(req, res, next) {
   next();
 });
 
+app.use('/api/admin', function(req, res, next) {
+  if (req.path === '/session' || req.path === '/logout') return next();
+
+  db.ensureSchema().then(next).catch(function(err) {
+    console.error('[ADMIN SCHEMA] Initialization failed:', err.message);
+    res.status(503).json({ error: 'Admin information is temporarily unavailable because the database connection failed.' });
+  });
+});
+
 app.get('/api/admin/session', function(req, res) {
   res.json({ ok: true });
 });
@@ -206,62 +265,113 @@ app.post('/api/admin/logout', function(req, res) {
   res.json({ ok: true });
 });
 
+function isAuthDatabaseUnavailable(err) {
+  var message = String(err && err.message || err);
+  var code = String(err && err.code || '');
+  return /database temporarily unavailable|ECONNRESET|ETIMEDOUT|connection timeout|connection terminated|ENOTFOUND|EPIPE|57P03|08006/i.test(message + ' ' + code);
+}
+
+function isDuplicateUserEmail(err) {
+  return Boolean(err && (err.code === '23505' || err.code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+    /UNIQUE constraint failed: users\.email/i.test(String(err.message || ''))));
+}
+
+function sendAuthRouteError(res, operation, err) {
+  console.error('[AUTH] ' + operation + ' failed:', err && err.message ? err.message : err);
+  if (isAuthDatabaseUnavailable(err)) {
+    return res.status(503).json({ error: 'Account service is temporarily unavailable. Please try again later.' });
+  }
+  return res.status(500).json({ error: 'Unable to ' + operation.toLowerCase() + ' right now. Please try again.' });
+}
+
 app.post('/api/auth/signup', async function(req, res) {
-  var email = req.body.email;
-  var password = req.body.password;
-  var referralCode = req.body.referral;
+  var body = req.body && typeof req.body === 'object' ? req.body : {};
+  var name = typeof body.name === 'string' ? body.name.trim() : '';
+  var email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  var password = typeof body.password === 'string' ? body.password : '';
+  var referralCode = typeof body.referral === 'string' ? body.referral.trim() : '';
 
   if (!email || !password) return res.status(400).json({ error: 'All fields are required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
+  if (name.length > 100) return res.status(400).json({ error: 'Name must be 100 characters or fewer' });
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
 
-  var existing = await db.prepare('SELECT email FROM users WHERE email = $1').get(email);
-  if (existing) return res.status(400).json({ error: 'Email already registered' });
+  try {
+    await ensureUsersTable();
+    var existing = await db.prepare('SELECT email FROM users WHERE LOWER(email) = $1').get(email);
+    if (existing) return res.status(400).json({ error: 'Email already registered' });
 
-  var hash = bcrypt.hashSync(password, 10);
+    var hash = bcrypt.hashSync(password, 10);
+    var newUserRefCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
 
-  // Generate a referral code for the new user immediately
-  var newUserRefCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    await db.prepare('INSERT INTO users (email, name, password, balance, referral_code) VALUES ($1, $2, $3, 0, $4)')
+      .run(email, name || null, hash, newUserRefCode);
+    createUserSession(email, res);
 
-  await db.prepare('INSERT INTO users (email, password, balance, referral_code) VALUES ($1, $2, 0, $3)').run(email, hash, newUserRefCode);
-  createUserSession(email, res);
-
-  // Track referral if a code was provided in the signup payload
-  if (referralCode) {
-    try {
-      var referrer = await db.prepare('SELECT email FROM users WHERE referral_code = $1').get(referralCode);
-      if (referrer && referrer.email !== email) {
-        await db.prepare('UPDATE users SET referred_by = $1 WHERE email = $2').run(referrer.email, email);
-        console.log('[REFERRAL] User ' + email + ' referred by ' + referrer.email);
-      } else if (referrer && referrer.email === email) {
-        console.log('[REFERRAL] Self-referral blocked for ' + email);
-      } else {
-        console.log('[REFERRAL] Referral code not found: ' + referralCode);
+    if (referralCode) {
+      try {
+        var referrer = await db.prepare('SELECT email FROM users WHERE referral_code = $1').get(referralCode);
+        if (referrer && referrer.email.toLowerCase() !== email) {
+          await db.prepare('UPDATE users SET referred_by = $1 WHERE email = $2').run(referrer.email, email);
+          console.log('[REFERRAL] User ' + email + ' referred by ' + referrer.email);
+        } else if (referrer && referrer.email.toLowerCase() === email) {
+          console.log('[REFERRAL] Self-referral blocked for ' + email);
+        } else {
+          console.log('[REFERRAL] Referral code not found: ' + referralCode);
+        }
+      } catch (err) {
+        console.error('[REFERRAL] Tracking error:', err.message);
       }
-    } catch (err) {
-      console.error('[REFERRAL] Tracking error:', err.message);
     }
-  }
 
-  res.json({ email: email, message: 'Account created successfully.' });
+    return res.json({ email: email, message: 'Account created successfully.' });
+  } catch (err) {
+    if (isDuplicateUserEmail(err)) return res.status(400).json({ error: 'Email already registered' });
+    return sendAuthRouteError(res, 'create account', err);
+  }
 });
 
 app.post('/api/auth/login', async function(req, res) {
-  var email = req.body.email;
-  var password = req.body.password;
+  var body = req.body && typeof req.body === 'object' ? req.body : {};
+  var email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  var password = typeof body.password === 'string' ? body.password : '';
   if (!email || !password) return res.status(400).json({ error: 'All fields are required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email address' });
 
-  var user = await db.prepare('SELECT * FROM users WHERE email = $1').get(email);
-  if (!user) return res.status(400).json({ error: 'Invalid email or password' });
-  if (!user.password) return res.status(400).json({ error: 'This account has no password set' });
-  if (!bcrypt.compareSync(password, user.password)) return res.status(400).json({ error: 'Invalid email or password' });
+  try {
+    await ensureUsersTable();
+    var user = await db.prepare('SELECT * FROM users WHERE LOWER(email) = $1').get(email);
+    if (!user) return res.status(400).json({ error: 'Invalid email or password' });
+    if (!user.password) return res.status(400).json({ error: 'This account has no password set' });
+    if (!bcrypt.compareSync(password, user.password)) return res.status(400).json({ error: 'Invalid email or password' });
 
-  createUserSession(user.email, res);
-  res.json({ email: user.email, name: user.name });
+    createUserSession(user.email, res);
+    return res.json({ email: user.email, name: user.name });
+  } catch (err) {
+    return sendAuthRouteError(res, 'sign in', err);
+  }
+});
+
+app.get('/api/auth/session', function(req, res) {
+  var email = getUserSessionEmail(req);
+  if (!email) return res.status(401).json({ error: 'Not signed in' });
+  return res.json({ email: email });
 });
 
 app.post('/api/auth/logout', function(req, res) {
   clearUserSession(req, res);
   res.json({ ok: true });
+});
+
+// Database health check — open http://localhost:PORT/api/health/db in a browser
+// to see immediately WHY auth returns 503 (engine, database, exact error).
+app.get('/api/health/db', async function(req, res) {
+  try {
+    var info = await db.testConnection();
+    res.json({ ok: true, connected: true, database: info.db, serverTime: info.now });
+  } catch (err) {
+    res.status(503).json({ ok: false, connected: false, error: String(err && err.message || err) });
+  }
 });
 
 const resetRequestLimits = new Map();
@@ -325,6 +435,12 @@ app.post('/api/auth/reset-password', async function(req, res) {
 });
 
 app.get('/api/auth/social-config', function(req, res) {
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    // This fallback client ID only works for domains registered in that Google
+    // OAuth client; if Google sign-in fails with redirect_uri_mismatch, set
+    // GOOGLE_CLIENT_ID for this deployment.
+    console.warn('[AUTH] GOOGLE_CLIENT_ID is not configured — serving the hardcoded client ID from the code.');
+  }
   res.json({
     googleClientId: process.env.GOOGLE_CLIENT_ID || '102973177206-ie00t20u29qbnr3d0ks89b9t7l5bb08p.apps.googleusercontent.com',
     telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME || 'SonverifyLoginBot',
@@ -343,12 +459,13 @@ app.post('/api/auth/google-token', async function(req, res) {
       headers: { Authorization: 'Bearer ' + accessToken }
     });
     var info = await r.json();
-    if (!info || !info.email || info.email_verified === false) {
+    if (!r.ok || !info || !info.email || info.email_verified !== true) {
       return res.status(400).json({ error: 'Could not verify your Google account.' });
     }
-    var email = String(info.email);
+    var email = String(info.email).trim().toLowerCase();
     var name = info.name || '';
-    var existing = await db.prepare('SELECT email FROM users WHERE email = $1').get(email);
+    await ensureUsersTable();
+    var existing = await db.prepare('SELECT email FROM users WHERE LOWER(email) = $1').get(email);
     if (!existing) {
       var refCode = 'REF-' + crypto.randomBytes(3).toString('hex').toUpperCase();
       await db.prepare('INSERT INTO users (email, password, balance, referral_code, name) VALUES ($1, $2, 0, $3, $4)').run(email, '', refCode, name || null);
@@ -358,8 +475,7 @@ app.post('/api/auth/google-token', async function(req, res) {
     createUserSession(email, res);
     res.json({ email: email, name: name || null });
   } catch (err) {
-    console.error('[AUTH] google login error:', err.message);
-    res.status(500).json({ error: 'Google sign-in failed. Please try again.' });
+    sendAuthRouteError(res, 'sign in with Google', err);
   }
 });
 
@@ -512,24 +628,30 @@ var koraCurrencyRates = {
 };
 
 app.post('/api/deposit/kora', async function(req, res) {
-  var email = req.body.email;
-  var amount = parseFloat(req.body.amount);
+  var email = getUserSessionEmail(req);
+  var amount = Number(req.body.amount);
   var currency = String(req.body.currency || 'NGN').toUpperCase();
 
-  if (!email || !amount) return res.status(400).json({ error: 'All fields required' });
+  if (!email) return res.status(401).json({ error: 'Please sign in to deposit' });
+  if (req.body.email && String(req.body.email).trim().toLowerCase() !== email.toLowerCase()) {
+    return res.status(403).json({ error: 'Deposit account does not match signed-in user' });
+  }
+  if (!Number.isFinite(amount)) return res.status(400).json({ error: 'Enter a valid deposit amount' });
   if (amount < 2) return res.status(400).json({ error: 'Minimum deposit is $2.00' });
   if (amount > 1000) return res.status(400).json({ error: 'Maximum deposit is $1,000.00' });
+  if (!Object.prototype.hasOwnProperty.call(koraCurrencyRates, currency)) {
+    return res.status(400).json({ error: 'Unsupported payment currency' });
+  }
   if (!process.env.KORAPAY_SECRET_KEY) return res.status(500).json({ error: 'KoraPay secret key is not configured' });
 
-  var reference = 'DEP-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-  var rates = { NGN:1500, GHS:15, KES:150, ZAR:18, UGX:3700, TZS:2500, RWF:1300, XOF:600, XAF:600, EGP:30, MAD:10 };
-  var rate = rates[currency];
-  var chargeAmount = currency === 'USD' ? amount : (rate ? Math.round(amount * rate) : amount);
+  var reference = 'DEP-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(6).toString('hex').toUpperCase();
+  var chargeAmount = Math.round(amount * koraCurrencyRates[currency]);
   var frontendUrl = process.env.FRONTEND_URL || 'https://sonverify.com';
+  var publicBaseUrl = String(process.env.BACKEND_URL || frontendUrl).replace(/\/+$/, '');
 
   try {
-    await db.prepare('INSERT INTO deposits (email, amount, method, status, reference) VALUES ($1, $2, $3, $4, $5)')
-      .run(email, amount, 'kora', 'pending', reference);
+    await db.prepare('INSERT INTO deposits (email, amount, method, status, reference, pay_currency) VALUES ($1, $2, $3, $4, $5, $6)')
+      .run(email, amount, 'kora', 'pending', reference, currency);
 
     var koraResponse = await fetch('https://api.korapay.com/merchant/api/v1/charges/initialize', {
       method: 'POST',
@@ -543,7 +665,9 @@ app.post('/api/deposit/kora', async function(req, res) {
         reference: reference,
         customer: { name: email.split('@')[0], email: email },
         narration: 'Sonverify wallet top-up',
-        redirect_url: frontendUrl + '/app?deposit=success&ref=' + reference
+        channels: ['bank_transfer', 'card', 'mobile_money'],
+        notification_url: publicBaseUrl + '/api/webhook/korapay',
+        redirect_url: frontendUrl + '/app?deposit=success&ref=' + encodeURIComponent(reference)
       })
     });
 
@@ -560,47 +684,94 @@ app.post('/api/deposit/kora', async function(req, res) {
   }
 });
 
-app.post('/api/webhook/kora', async function(req, res) {
-  try {
-    var status = req.body.status || (req.body.data && req.body.data.status);
-    var reference = req.body.reference || (req.body.data && req.body.data.reference);
+app.get('/api/deposit/status/:reference', async function(req, res) {
+  var email = getUserSessionEmail(req);
+  if (!email) return res.status(401).json({ error: 'Please sign in to view this deposit' });
 
-    if (reference && String(status).toLowerCase() === 'success') {
-      var deposit = await db.prepare("SELECT * FROM deposits WHERE reference = $1 AND status = 'pending'").get(reference);
-      if (deposit) {
-        await db.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1").run(reference);
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
-          .run(parseFloat(deposit.amount), deposit.email);
-        console.log('[KORAPAY] Credited:', deposit.email, '$' + parseFloat(deposit.amount).toFixed(2));
-      }
-    }
+  try {
+    var reference = String(req.params.reference || '').trim();
+    if (!reference) return res.status(400).json({ error: 'Deposit reference is required' });
+    var deposit = await db.prepare('SELECT status, amount FROM deposits WHERE reference = $1 AND email = $2')
+      .get(reference, email);
+    if (!deposit) return res.status(404).json({ error: 'Deposit not found' });
+    res.json({ status: deposit.status, amount: parseFloat(deposit.amount) });
   } catch (err) {
-    console.error('[KORAPAY] Webhook error:', err.message);
+    console.error('[DEPOSIT] Status lookup failed:', err.message);
+    res.status(500).json({ error: 'Could not retrieve deposit status' });
   }
-  res.status(200).json({ status: 'ok' });
 });
 
-app.post('/api/webhook/korapay', async function(req, res) {
-  try {
-    var status = req.body.status || (req.body.data && req.body.data.status);
-    var data = req.body.data || {};
-    var transaction = data.transaction || {};
-    var reference = req.body.reference || data.reference || transaction.reference || transaction.merchant_reference || data.merchant_reference;
+function hasValidKorapaySignature(req) {
+  var secret = process.env.KORAPAY_SECRET_KEY;
+  var data = req.body && req.body.data;
+  var signature = String(req.get('x-korapay-signature') || '');
+  if (!secret || !data || typeof data !== 'object' || Array.isArray(data) || !/^[a-f0-9]{64}$/i.test(signature)) {
+    return false;
+  }
+  var expected = crypto.createHmac('sha256', secret).update(JSON.stringify(data)).digest();
+  var received = Buffer.from(signature, 'hex');
+  return received.length === expected.length && crypto.timingSafeEqual(expected, received);
+}
 
-    if (reference && ['success', 'successful', 'completed'].indexOf(String(status).toLowerCase()) !== -1) {
-      var deposit = await db.prepare("SELECT * FROM deposits WHERE reference = $1 AND status = 'pending'").get(reference);
-      if (deposit) {
-        await db.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1").run(reference);
-        await db.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
-          .run(parseFloat(deposit.amount), deposit.email);
-        console.log('[KORAPAY] Credited:', deposit.email, '$' + parseFloat(deposit.amount).toFixed(2));
-      }
+async function handleKorapayWebhook(req, res) {
+  if (!hasValidKorapaySignature(req)) {
+    return res.status(401).json({ error: 'Invalid KoraPay signature' });
+  }
+
+  var data = req.body.data;
+  var event = String(req.body.event || '').toLowerCase();
+  var status = String(data.status || '').toLowerCase();
+  var reference = String(data.reference || '').trim();
+  if (!reference) return res.status(400).json({ error: 'Transaction reference is required' });
+
+  try {
+    if (event === 'charge.failed' && status === 'failed') {
+      await db.prepare("UPDATE deposits SET status = 'failed' WHERE reference = $1 AND method = 'kora' AND status = 'pending'")
+        .run(reference);
+      return res.status(200).json({ status: 'ok' });
     }
+
+    if (event !== 'charge.success' || status !== 'success') {
+      return res.status(200).json({ status: 'ok' });
+    }
+
+    var result = await db.withTransaction(async function(tx) {
+      var deposit = await tx.prepare("SELECT email, amount, pay_currency FROM deposits WHERE reference = $1 AND method = 'kora' AND status = 'pending'")
+        .get(reference);
+      if (!deposit) return { state: 'duplicate-or-unknown' };
+
+      var currency = String(data.currency || '').toUpperCase();
+      var expectedCurrency = String(deposit.pay_currency || '').toUpperCase();
+      var rate = koraCurrencyRates[expectedCurrency];
+      var expectedAmount = rate ? Math.round(parseFloat(deposit.amount) * rate) : NaN;
+      if (currency !== expectedCurrency || Number(data.amount) !== expectedAmount) {
+        return { state: 'mismatch' };
+      }
+
+      var updated = await tx.prepare("UPDATE deposits SET status = 'completed' WHERE reference = $1 AND method = 'kora' AND status = 'pending'")
+        .run(reference);
+      if (!updated.rowCount) return { state: 'duplicate-or-unknown' };
+
+      var credited = await tx.prepare('UPDATE users SET balance = balance + $1 WHERE email = $2')
+        .run(parseFloat(deposit.amount), deposit.email);
+      if (credited.rowCount !== 1) throw new Error('Deposit owner account was not found');
+      return { state: 'credited', email: deposit.email, amount: parseFloat(deposit.amount) };
+    });
+
+    if (result.state === 'mismatch') {
+      console.error('[KORAPAY] Ignored signed webhook with unexpected amount or currency:', reference);
+    } else if (result.state === 'credited') {
+      console.log('[KORAPAY] Credited:', result.email, '$' + result.amount.toFixed(2));
+    }
+    return res.status(200).json({ status: 'ok' });
   } catch (err) {
     console.error('[KORAPAY] Webhook error:', err.message);
+    return res.status(500).json({ error: 'Could not process KoraPay notification' });
   }
-  res.status(200).json({ status: 'ok' });
-});
+}
+
+app.post('/api/webhook/kora', handleKorapayWebhook);
+app.post('/api/webhook/korapay', handleKorapayWebhook);
 
 // ====== DEPOSIT: PLISIO (Crypto) ======
 // ====================================================================
@@ -1404,7 +1575,7 @@ app.get('/api/admin/stats', async function(req, res) {
       db.prepare("SELECT COALESCE(SUM(history.cost), 0) AS total FROM history JOIN users ON users.email = history.email WHERE users.referred_by IS NOT NULL AND history.status = 'success'").get(),
       db.prepare("SELECT COUNT(*) AS total FROM esim_accounts WHERE status = 'active'").get(),
       db.prepare("SELECT COUNT(*) AS total FROM imessage_accounts WHERE status = 'active'").get(),
-      db.prepare("SELECT COUNT(*) AS total FROM cards WHERE status = 'active' AND frozen = 0").get()
+      db.prepare("SELECT COUNT(*) AS total FROM cards WHERE status = 'active' AND CAST(frozen AS TEXT) IN ('false','0')").get()
     ]);
     var today = new Date().toISOString().slice(0, 10);
     var totalDeposits = 0;
@@ -1539,18 +1710,18 @@ app.get('/api/admin/user/:email', async function(req, res) {
     var results = await Promise.all([
       db.prepare('SELECT id,service_name,phone,status,cost,created_at FROM numbers WHERE email=$1 ORDER BY created_at DESC LIMIT 100').all(email),
       db.prepare('SELECT * FROM rentals WHERE email=$1 ORDER BY created_at DESC LIMIT 100').all(email),
-      db.prepare('SELECT id,card_name,card_number,balance,status,frozen,expiry,created_at FROM cards WHERE email=$1 ORDER BY created_at DESC').all(email),
+      db.prepare('SELECT id,card_type,full_number,balance,status,frozen,exp_date,card_holder_name,created_at FROM cards WHERE email=$1 ORDER BY created_at DESC').all(email),
       db.prepare('SELECT email,created_at FROM users WHERE referred_by=$1 ORDER BY created_at DESC').all(email)
     ]);
     var cards = results[2].map(function(card) {
       return {
         id: card.id,
-        cardType: card.card_name,
-        fullNumber: card.card_number,
+        cardType: card.card_type,
+        fullNumber: card.full_number,
         balance: card.balance,
         status: card.status,
         frozen: !!card.frozen,
-        expiry: card.expiry,
+        expiry: card.exp_date,
         created_at: card.created_at
       };
     });
@@ -1877,7 +2048,7 @@ app.get('/api/admin/cards', async function(req, res) {
     var status = String(req.query.status || '').trim();
     var clauses = [];
     var params = [];
-    if (status === 'frozen') clauses.push('frozen=1');
+    if (status === 'frozen') clauses.push("CAST(frozen AS TEXT) IN ('true','1')");
     else if (status) {
       if (!['active', 'pending', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Invalid card status' });
       params.push(status);
@@ -1886,7 +2057,7 @@ app.get('/api/admin/cards', async function(req, res) {
     var result = await getAdminPage(
       req,
       'cards',
-      'id,email,card_name AS card_type,card_number AS full_number,balance,status,frozen,expiry,created_at',
+      'id,email,card_type,full_number,balance,status,frozen,exp_date AS expiry,created_at',
       'created_at DESC',
       clauses,
       params
@@ -1911,11 +2082,11 @@ app.post('/api/admin/cards', async function(req, res) {
     var user = await db.prepare('SELECT email FROM users WHERE email=$1').get(email);
     if (!user) return res.status(404).json({ error: 'User not found' });
     await db.prepare(
-      'INSERT INTO cards (email,card_name,card_number,expiry,cvv,balance,status,frozen,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)'
+      'INSERT INTO cards (email,card_type,full_number,exp_date,cvv,balance,status,frozen,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)'
     ).run(
       email, String(req.body.cardType || 'Virtual Dollar Card').trim(),
       number.slice(-4), String(req.body.expiry || '').trim(), '',
-      balance, status, req.body.frozen ? 1 : 0, new Date().toISOString()
+      balance, status, req.body.frozen ? '1' : '0', new Date().toISOString()
     );
     res.json({ ok: true });
   } catch (err) {
@@ -1945,7 +2116,7 @@ app.post('/api/admin/cards/:id/status', async function(req, res) {
   try {
     var id = parseInt(req.params.id, 10);
     var status = String(req.body.status || '').trim();
-    var frozen = req.body.frozen ? 1 : 0;
+    var frozen = req.body.frozen ? '1' : '0';
     if (!id || !['active', 'pending', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Invalid card status' });
     var result = await db.prepare('UPDATE cards SET status=$1,frozen=$2 WHERE id=$3').run(status, frozen, id);
     if (!result.rowCount) return res.status(404).json({ error: 'Card not found' });
@@ -2328,17 +2499,22 @@ app.post('/api/cards/save', async function(req, res) {
     var card = req.body.card || {};
     if (!email) return res.status(400).json({ error: 'Missing email' });
     await ensureCardsSchema();
-    // Upsert by card_number so re-saving the same card updates instead of duplicating.
-    var existing = await db.prepare('SELECT id FROM cards WHERE email = $1 AND card_number = $2').get(email, String(card.fullNumber || card.cardNumber || '').slice(-4));
+    // Upsert by the stored card number so re-saving does not duplicate a card.
+    var existing = await db.prepare('SELECT id FROM cards WHERE email = $1 AND full_number = $2').get(email, String(card.fullNumber || card.cardNumber || '').slice(-4));
     if (existing) {
-      await db.prepare('UPDATE cards SET card_name = $1, expiry = $2, cvv = $3, balance = $4, status = $5, frozen = $6 WHERE id = $7')
-        .run(String(card.cardHolderName || card.cardName || ''), String(card.expDate || card.expiry || ''), String(card.cvv || ''), parseFloat(card.balance) || 0, 'active', card.frozen ? 1 : 0, existing.id);
+      await db.prepare('UPDATE cards SET card_type = $1, card_holder_name = $2, exp_date = $3, cvv = $4, balance = $5, status = $6, frozen = $7 WHERE id = $8')
+        .run(String(card.cardType || card.cardName || card.cardHolderName || 'Virtual Card'), String(card.cardHolderName || ''), String(card.expDate || card.expiry || ''), String(card.cvv || ''), parseFloat(card.balance) || 0, 'active', card.frozen ? '1' : '0', existing.id);
       return res.json({ success: true, id: existing.id });
     }
     var result = await db.prepare(
-      'INSERT INTO cards (email, card_name, card_number, expiry, cvv, balance, status, frozen, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)'
-    ).run(email, String(card.cardHolderName || card.cardName || ''), String(card.fullNumber || card.cardNumber || '').slice(-4), String(card.expDate || card.expiry || ''), String(card.cvv || ''), parseFloat(card.balance) || 0, 'active', card.frozen ? 1 : 0, new Date().toISOString());
-    res.json({ success: true, id: result && result.lastInsertRowid ? result.lastInsertRowid : null });
+      'INSERT INTO cards (email,card_type,full_number,exp_date,cvv,balance,status,frozen,card_holder_name,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id'
+    ).run(email, String(card.cardType || card.cardName || card.cardHolderName || 'Virtual Card'), String(card.fullNumber || card.cardNumber || '').slice(-4), String(card.expDate || card.expiry || ''), String(card.cvv || ''), parseFloat(card.balance) || 0, 'active', card.frozen ? '1' : '0', String(card.cardHolderName || ''), new Date().toISOString());
+    // RETURNING id works on PostgreSQL and SQLite; lastInsertRowid only ever
+    // worked on better-sqlite3 (and was read off a Promise before — always null).
+    var newId = result && result.rows && result.rows[0] && result.rows[0].id != null
+      ? Number(result.rows[0].id)
+      : (result && result.lastInsertRowid ? Number(result.lastInsertRowid) : null);
+    res.json({ success: true, id: newId });
   } catch (err) {
     console.error('[CARD SAVE] Error:', err.message);
     res.status(500).json({ error: err.message });
@@ -2351,7 +2527,7 @@ app.get('/api/cards/:email', async function(req, res) {
   try {
     await ensureCardsSchema();
     var rows = await db.prepare(
-      'SELECT id, card_name, card_number, balance, status, created_at FROM cards WHERE email = $1 ORDER BY created_at DESC'
+      'SELECT id,card_type AS card_name,full_number AS card_number,balance,status,created_at FROM cards WHERE email = $1 ORDER BY created_at DESC'
     ).all(email);
     res.json(rows || []);
   } catch (err) {
@@ -2385,7 +2561,7 @@ app.post('/api/cards/update', async function(req, res) {
     var email = String(req.body.email || '').trim();
     var cardId = parseInt(req.body.cardId, 10);
     if (!email || !cardId) return res.status(400).json({ error: 'email and cardId are required' });
-    var frozen = req.body.frozen ? 1 : 0;
+    var frozen = req.body.frozen ? '1' : '0';
     await db.prepare('UPDATE cards SET frozen = $1 WHERE id = $2 AND email = $3').run(frozen, cardId, email);
     res.json({ success: true });
   } catch (err) {
@@ -2403,10 +2579,10 @@ app.get('/api/cards/shared/:token', async function(req, res) {
     var cardId = parseInt(token, 10);
     var card = null;
     if (cardId) {
-      card = await db.prepare('SELECT id, card_name, card_number, expiry, balance, status, frozen, created_at FROM cards WHERE id = $1').get(cardId);
+      card = await db.prepare('SELECT id,card_holder_name,card_type,full_number,exp_date,balance,status,frozen,created_at FROM cards WHERE id = $1').get(cardId);
     }
     if (!card) return res.status(404).json({ error: 'Card not found' });
-    res.json({ card: { id: card.id, cardHolderName: card.card_name, fullNumber: card.card_number, expDate: card.expiry, balance: parseFloat(card.balance) || 0, status: card.status, frozen: !!card.frozen } });
+    res.json({ card: { id: card.id, cardHolderName: card.card_holder_name || '', fullNumber: card.full_number, expDate: card.exp_date, balance: parseFloat(card.balance) || 0, status: card.status, frozen: !!card.frozen } });
   } catch (err) {
     console.error('[CARD SHARED] Error:', err.message);
     res.status(500).json({ error: err.message });

@@ -1,10 +1,7 @@
 // db.js — Railway PostgreSQL with proper SSL + resilient pool
-// Fixes: ECONNRESET / "Connection terminated due to connection timeout"
 //
-// IMPORTANT: index.js uses the SQLite-style API: db.prepare(sql).get()/.all()/.run()
-// This module wraps the PostgreSQL pool with a compatible prepare() so the whole
-// app (auth, balance, numbers, deposits, history, rentals, withdrawals) works
-// against Postgres without rewriting every query.
+// index.js uses db.prepare(sql).get()/.all()/.run(); this module adapts that
+// interface to PostgreSQL so the application can keep its existing queries.
 
 const { Pool } = require('pg');
 const BetterSqlite3 = require('better-sqlite3');
@@ -13,6 +10,12 @@ const path = require('path');
 var fallbackDb;
 var fallbackReady = false;
 var postgresUnavailable = false;
+
+function isPostgresConnectionError(err) {
+  var message = String(err && err.message || err);
+  var code = String(err && err.code || '');
+  return /ECONNRESET|ECONNREFUSED|ETIMEDOUT|connection timeout|connection terminated|ENOTFOUND|EPIPE|57P03|08001|08004|08006|08007|08P01|28P01/i.test(message + ' ' + code);
+}
 
 function openFallbackDb() {
   if (fallbackDb) return fallbackDb;
@@ -28,11 +31,11 @@ function openFallbackDb() {
     CREATE TABLE IF NOT EXISTS withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, method TEXT, address TEXT, amount REAL, status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS rentals (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, rent_id TEXT UNIQUE, sms_fetch_id TEXT, phone TEXT, dialing_code TEXT, plan_id TEXT, plan_name TEXT, duration_months INTEGER DEFAULT 1, provider_cost REAL DEFAULT 0, cost REAL, country_code TEXT, country_flag TEXT, country_name TEXT, status TEXT DEFAULT 'active', expires_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, sms TEXT DEFAULT '[]');
     CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, message TEXT, type TEXT, active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, card_name TEXT, card_number TEXT, expiry TEXT, cvv TEXT, balance REAL DEFAULT 0, status TEXT DEFAULT 'active', frozen INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, card_type TEXT, full_number TEXT, exp_date TEXT, cvv TEXT, balance REAL DEFAULT 0, status TEXT DEFAULT 'active', frozen INTEGER DEFAULT 0, card_holder_name TEXT, billing_address TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS esim_accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, provider TEXT, phone TEXT, status TEXT DEFAULT 'active', details TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS imessage_accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, provider TEXT, email_address TEXT, password TEXT, status TEXT DEFAULT 'active', details TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS number_refunds (id INTEGER PRIMARY KEY AUTOINCREMENT, number_id INTEGER, email TEXT, amount REAL, reason TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE IF NOT EXISTS gift_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, recipient_email TEXT, card_type TEXT, country TEXT, amount REAL DEFAULT 0, balance REAL DEFAULT 0, status TEXT DEFAULT 'active', code TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS gift_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, recipient_email TEXT, card_type TEXT, country TEXT, amount REAL DEFAULT 0, balance REAL DEFAULT 0, status TEXT DEFAULT 'active', code TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_refill_amount REAL, last_refill_at TEXT, last_refill_note TEXT);
   `);
 
   var numberColumns = fallbackDb.prepare('PRAGMA table_info(numbers)').all().map(function(c) { return c.name; });
@@ -46,6 +49,52 @@ function openFallbackDb() {
   Object.keys(userColumnsToAdd).forEach(function(column) {
     if (userColumns.indexOf(column) === -1) fallbackDb.exec('ALTER TABLE users ADD COLUMN ' + column + ' ' + userColumnsToAdd[column]);
   });
+
+  var cardColumns = fallbackDb.prepare('PRAGMA table_info(cards)').all().map(function(c) { return c.name; });
+  var cardColumnsToAdd = {
+    card_type: 'TEXT',
+    full_number: 'TEXT',
+    exp_date: 'TEXT',
+    card_holder_name: 'TEXT',
+    billing_address: 'TEXT'
+  };
+  Object.keys(cardColumnsToAdd).forEach(function(column) {
+    if (cardColumns.indexOf(column) === -1) fallbackDb.exec('ALTER TABLE cards ADD COLUMN ' + column + ' ' + cardColumnsToAdd[column]);
+  });
+  if (cardColumns.indexOf('card_name') !== -1) {
+    fallbackDb.exec('UPDATE cards SET card_type = COALESCE(card_type, card_name)');
+  }
+  if (cardColumns.indexOf('card_number') !== -1) {
+    fallbackDb.exec('UPDATE cards SET full_number = COALESCE(full_number, card_number)');
+  }
+  if (cardColumns.indexOf('expiry') !== -1) {
+    fallbackDb.exec('UPDATE cards SET exp_date = COALESCE(exp_date, expiry)');
+  }
+
+  var giftCardColumns = fallbackDb.prepare('PRAGMA table_info(gift_cards)').all().map(function(c) { return c.name; });
+  var giftCardColumnsToAdd = {
+    email: 'TEXT',
+    recipient_email: 'TEXT',
+    card_type: 'TEXT',
+    country: 'TEXT',
+    amount: 'REAL DEFAULT 0',
+    balance: 'REAL',
+    status: "TEXT DEFAULT 'active'",
+    code: 'TEXT',
+    created_at: 'TEXT',
+    last_refill_amount: 'REAL',
+    last_refill_at: 'TEXT',
+    last_refill_note: 'TEXT'
+  };
+  Object.keys(giftCardColumnsToAdd).forEach(function(column) {
+    if (giftCardColumns.indexOf(column) === -1) fallbackDb.exec('ALTER TABLE gift_cards ADD COLUMN ' + column + ' ' + giftCardColumnsToAdd[column]);
+  });
+  var giftCountrySource = giftCardColumns.indexOf('country_name') !== -1 ? 'country_name' :
+    (giftCardColumns.indexOf('country_flag') !== -1 ? 'country_flag' : null);
+  if (giftCountrySource) {
+    fallbackDb.exec('UPDATE gift_cards SET country = COALESCE(country, ' + giftCountrySource + ')');
+  }
+  fallbackDb.exec('UPDATE gift_cards SET balance = COALESCE(balance, amount, 0) WHERE balance IS NULL');
 
   if (!fallbackReady) {
     try {
@@ -104,7 +153,6 @@ const isProductionRuntime = process.env.NODE_ENV === 'production' ||
   Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
 const allowSqliteFallback = !isProductionRuntime && !connectionString;
 
-// Log the host (without credentials) so you can confirm you're pointing at the right DB.
 try {
   if (connectionString) {
     const u = new URL(connectionString);
@@ -130,8 +178,6 @@ pool.on('error', (err) => {
   console.error('[db] idle pool error (auto-recovering on next query):', err.message);
 });
 
-// More retries + longer backoff so a sleeping/paused Railway Postgres has time to wake up.
-// Delays: 500ms, 1s, 2s, 4s, 8s (total ~15.5s across 6 attempts).
 async function withRetry(fn, label = 'query', retries = 2, baseDelay = 200) {
   let lastErr;
   for (let i = 1; i <= retries; i++) {
@@ -139,9 +185,7 @@ async function withRetry(fn, label = 'query', retries = 2, baseDelay = 200) {
       return await fn();
     } catch (err) {
       lastErr = err;
-      const retryable = /ECONNRESET|ETIMEDOUT|connection timeout|Connection terminated|ENOTFOUND|EPIPE|57P03|08006/i.test(
-        (err.message || '') + ' ' + (err.code || '')
-      );
+      const retryable = isPostgresConnectionError(err);
       if (!retryable || i === retries) throw err;
       const delay = baseDelay * Math.pow(2, i - 1);
       console.warn(`[db] ${label} failed (attempt ${i}/${retries}): ${err.message} — retrying in ${delay}ms`);
@@ -168,17 +212,45 @@ function sqliteSql(sql) {
   return out;
 }
 
+function fallbackQuery(sql, params) {
+  try {
+    var local = openFallbackDb();
+    var localSql = sqliteSql(sql);
+    var stmt = local.prepare(localSql);
+
+    if (/^\s*(INSERT|UPDATE|DELETE|CREATE|ALTER)/i.test(localSql)) {
+      var result = stmt.run.apply(stmt, params);
+      return { rows: [], rowCount: result.changes, changes: result.changes };
+    }
+
+    if (/^\s*SELECT/i.test(localSql)) {
+      var rows = stmt.all.apply(stmt, params);
+      return { rows: rows, rowCount: rows.length };
+    }
+
+    stmt.run.apply(stmt, params);
+    return { rows: [], rowCount: 0 };
+  } catch (fallbackErr) {
+    throw new Error('Database temporarily unavailable: ' + fallbackErr.message);
+  }
+}
+
 async function query(text, params) {
   var pgParams = params || [];
 
-  if (!postgresUnavailable) {
+  if (allowSqliteFallback && !connectionString) {
+    return fallbackQuery(text, pgParams);
+  }
+
+  if (!postgresUnavailable || !allowSqliteFallback) {
     try {
       return await withRetry(() => pool.query(text, pgParams), 'query');
     } catch (pgErr) {
+      if (!isPostgresConnectionError(pgErr)) throw pgErr;
       postgresUnavailable = true;
       if (!allowSqliteFallback) {
         console.error('[db] PostgreSQL unavailable; local SQLite fallback is disabled:', pgErr.message);
-        throw new Error('Database temporarily unavailable');
+        throw new Error('Database temporarily unavailable', { cause: pgErr });
       }
       console.warn('[db] PostgreSQL unavailable — switching to local SQLite fallback:', pgErr.message);
     }
@@ -188,80 +260,229 @@ async function query(text, params) {
     throw new Error('Database temporarily unavailable');
   }
 
-  try {
-    var local = openFallbackDb();
-    var localSql = sqliteSql(text);
-    var stmt = local.prepare(localSql);
-    var localParams = pgParams;
-
-    if (/^\s*(INSERT|UPDATE|DELETE|CREATE|ALTER)/i.test(localSql)) {
-      var result = stmt.run.apply(stmt, localParams);
-      return { rows: [], rowCount: result.changes, changes: result.changes };
-    }
-
-    if (/^\s*SELECT/i.test(localSql)) {
-      var rows = stmt.all.apply(stmt, localParams);
-      return { rows: rows, rowCount: rows.length };
-    }
-
-    stmt.run.apply(stmt, localParams);
-    return { rows: [], rowCount: 0 };
-  } catch (fallbackErr) {
-    throw new Error('Database temporarily unavailable: ' + fallbackErr.message);
-  }
+  return fallbackQuery(text, pgParams);
 }
 
 async function testConnection() {
+  if (allowSqliteFallback && !connectionString) {
+    openFallbackDb().prepare('SELECT 1').get();
+    return { now: new Date().toISOString(), db: 'sqlite' };
+  }
+
   return withRetry(async () => {
     const res = await pool.query('SELECT NOW() AS now, current_database() AS db');
     return { now: res.rows[0].now, db: res.rows[0].db };
   }, 'connection-test');
 }
 
-// SQLite-style prepared-statement shim that maps onto pool.query().
-//   db.prepare(sql).get(...params) -> single row (or undefined)
-//   db.prepare(sql).all(...params) -> array of rows
-//   db.prepare(sql).run(...params) -> pg result (resolves to the query result;
-//                          callers that only need the side-effect can ignore it)
-function prepare(sql) {
+function prepareWithQuery(sql, queryFunction) {
   return {
     run: function (...params) {
-      return params.length ? query(sql, params) : query(sql);
+      return params.length ? queryFunction(sql, params) : queryFunction(sql);
     },
     get: async function (...params) {
-      const res = await (params.length ? query(sql, params) : query(sql));
+      const res = await (params.length ? queryFunction(sql, params) : queryFunction(sql));
       return res.rows[0];
     },
     all: async function (...params) {
-      const res = await (params.length ? query(sql, params) : query(sql));
+      const res = await (params.length ? queryFunction(sql, params) : queryFunction(sql));
       return res.rows;
     }
   };
 }
 
+function prepare(sql) {
+  return prepareWithQuery(sql, query);
+}
+
+async function withTransaction(callback) {
+  if (typeof callback !== 'function') throw new TypeError('Transaction callback is required');
+
+  if (connectionString && !postgresUnavailable) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await callback({
+        prepare: function(sql) {
+          return prepareWithQuery(sql, function(text, params) {
+            return client.query(text, params || []);
+          });
+        }
+      });
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackErr) {
+        console.error('[db] Transaction rollback failed:', rollbackErr.message);
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  if (allowSqliteFallback) {
+    const local = openFallbackDb();
+    local.exec('BEGIN IMMEDIATE');
+    try {
+      const result = await callback({
+        prepare: function(sql) {
+          return prepareWithQuery(sql, function(text, params) {
+            return fallbackQuery(text, params || []);
+          });
+        }
+      });
+      local.exec('COMMIT');
+      return result;
+    } catch (err) {
+      try {
+        local.exec('ROLLBACK');
+      } catch (rollbackErr) {
+        console.error('[db] SQLite transaction rollback failed:', rollbackErr.message);
+      }
+      throw err;
+    }
+  }
+
+  throw new Error('Database transactions are unavailable');
+}
+
+const schemaStatements = [
+  `CREATE TABLE IF NOT EXISTS users (
+    email TEXT PRIMARY KEY, password TEXT, balance REAL DEFAULT 0, referral_code TEXT,
+    referred_by TEXT, name TEXT, created_at TEXT, google_subject TEXT,
+    telegram_id TEXT, apple_subject TEXT, auth_provider TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS numbers (
+    id SERIAL PRIMARY KEY, email TEXT, service_name TEXT, service_id TEXT, service_icon TEXT,
+    phone TEXT, status TEXT, time_left INTEGER, total_time INTEGER, cost REAL, code TEXT,
+    sms_text TEXT, provider_request_id TEXT, country_code TEXT, country_flag TEXT,
+    country_name TEXT, created_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS deposits (
+    id SERIAL PRIMARY KEY, email TEXT, amount REAL, method TEXT, status TEXT, reference TEXT,
+    created_at TEXT, pay_currency TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS history (
+    id SERIAL PRIMARY KEY, email TEXT, service_name TEXT, phone TEXT, code TEXT, status TEXT,
+    cost REAL, created_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS withdrawals (
+    id SERIAL PRIMARY KEY, email TEXT, method TEXT, address TEXT, amount REAL,
+    status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS rentals (
+    id SERIAL PRIMARY KEY, email TEXT, rent_id TEXT UNIQUE, sms_fetch_id TEXT, phone TEXT,
+    dialing_code TEXT, plan_id TEXT, plan_name TEXT, duration_months INTEGER DEFAULT 1,
+    provider_cost REAL DEFAULT 0, cost REAL, country_code TEXT, country_flag TEXT,
+    country_name TEXT, status TEXT DEFAULT 'active', expires_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, sms TEXT DEFAULT '[]'
+  )`,
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY, title TEXT, message TEXT, type TEXT,
+    active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS cards (
+    id SERIAL PRIMARY KEY, email TEXT, card_type TEXT, full_number TEXT, exp_date TEXT, cvv TEXT,
+    balance REAL DEFAULT 0, status TEXT DEFAULT 'active', frozen INTEGER DEFAULT 0,
+    card_holder_name TEXT, billing_address TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS esim_accounts (
+    id SERIAL PRIMARY KEY, email TEXT, provider TEXT, phone TEXT,
+    status TEXT DEFAULT 'active', details TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS imessage_accounts (
+    id SERIAL PRIMARY KEY, email TEXT, provider TEXT, email_address TEXT, password TEXT,
+    status TEXT DEFAULT 'active', details TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS number_refunds (
+    id SERIAL PRIMARY KEY, number_id INTEGER, email TEXT, amount REAL, reason TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS gift_cards (
+    id SERIAL PRIMARY KEY, email TEXT, recipient_email TEXT, card_type TEXT, country TEXT,
+    amount REAL DEFAULT 0, balance REAL DEFAULT 0, status TEXT DEFAULT 'active', code TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_refill_amount REAL, last_refill_at TEXT,
+    last_refill_note TEXT
+  )`
+];
+
+const schemaMigrations = [
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT, ADD COLUMN IF NOT EXISTS password TEXT, ADD COLUMN IF NOT EXISTS balance REAL DEFAULT 0, ADD COLUMN IF NOT EXISTS referral_code TEXT, ADD COLUMN IF NOT EXISTS referred_by TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT',
+  'ALTER TABLE numbers ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS service_name TEXT, ADD COLUMN IF NOT EXISTS service_id TEXT, ADD COLUMN IF NOT EXISTS service_icon TEXT, ADD COLUMN IF NOT EXISTS phone TEXT, ADD COLUMN IF NOT EXISTS status TEXT, ADD COLUMN IF NOT EXISTS time_left INTEGER, ADD COLUMN IF NOT EXISTS total_time INTEGER, ADD COLUMN IF NOT EXISTS cost REAL, ADD COLUMN IF NOT EXISTS code TEXT, ADD COLUMN IF NOT EXISTS sms_text TEXT, ADD COLUMN IF NOT EXISTS provider_request_id TEXT, ADD COLUMN IF NOT EXISTS country_code TEXT, ADD COLUMN IF NOT EXISTS country_flag TEXT, ADD COLUMN IF NOT EXISTS country_name TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT',
+  'ALTER TABLE deposits ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS amount REAL, ADD COLUMN IF NOT EXISTS method TEXT, ADD COLUMN IF NOT EXISTS status TEXT, ADD COLUMN IF NOT EXISTS reference TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT, ADD COLUMN IF NOT EXISTS pay_currency TEXT',
+  'ALTER TABLE history ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS service_name TEXT, ADD COLUMN IF NOT EXISTS phone TEXT, ADD COLUMN IF NOT EXISTS code TEXT, ADD COLUMN IF NOT EXISTS status TEXT, ADD COLUMN IF NOT EXISTS cost REAL, ADD COLUMN IF NOT EXISTS created_at TEXT',
+  'ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS method TEXT, ADD COLUMN IF NOT EXISTS address TEXT, ADD COLUMN IF NOT EXISTS amount REAL, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'pending\', ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP',
+  'ALTER TABLE rentals ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS rent_id TEXT, ADD COLUMN IF NOT EXISTS sms_fetch_id TEXT, ADD COLUMN IF NOT EXISTS phone TEXT, ADD COLUMN IF NOT EXISTS dialing_code TEXT, ADD COLUMN IF NOT EXISTS plan_id TEXT, ADD COLUMN IF NOT EXISTS plan_name TEXT, ADD COLUMN IF NOT EXISTS duration_months INTEGER DEFAULT 1, ADD COLUMN IF NOT EXISTS provider_cost REAL DEFAULT 0, ADD COLUMN IF NOT EXISTS cost REAL, ADD COLUMN IF NOT EXISTS country_code TEXT, ADD COLUMN IF NOT EXISTS country_flag TEXT, ADD COLUMN IF NOT EXISTS country_name TEXT, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'active\', ADD COLUMN IF NOT EXISTS expires_at TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP, ADD COLUMN IF NOT EXISTS sms TEXT DEFAULT \'[]\'',
+  'ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title TEXT, ADD COLUMN IF NOT EXISTS message TEXT, ADD COLUMN IF NOT EXISTS type TEXT, ADD COLUMN IF NOT EXISTS active INTEGER DEFAULT 1, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP',
+  'ALTER TABLE cards ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS card_type TEXT, ADD COLUMN IF NOT EXISTS full_number TEXT, ADD COLUMN IF NOT EXISTS exp_date TEXT, ADD COLUMN IF NOT EXISTS cvv TEXT, ADD COLUMN IF NOT EXISTS balance REAL DEFAULT 0, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'active\', ADD COLUMN IF NOT EXISTS frozen INTEGER DEFAULT 0, ADD COLUMN IF NOT EXISTS card_holder_name TEXT, ADD COLUMN IF NOT EXISTS billing_address TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP',
+  'ALTER TABLE esim_accounts ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS provider TEXT, ADD COLUMN IF NOT EXISTS phone TEXT, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'active\', ADD COLUMN IF NOT EXISTS details TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP',
+  'ALTER TABLE imessage_accounts ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS provider TEXT, ADD COLUMN IF NOT EXISTS email_address TEXT, ADD COLUMN IF NOT EXISTS password TEXT, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'active\', ADD COLUMN IF NOT EXISTS details TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP',
+  'ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS email TEXT, ADD COLUMN IF NOT EXISTS recipient_email TEXT, ADD COLUMN IF NOT EXISTS card_type TEXT, ADD COLUMN IF NOT EXISTS country TEXT, ADD COLUMN IF NOT EXISTS amount REAL DEFAULT 0, ADD COLUMN IF NOT EXISTS balance REAL, ADD COLUMN IF NOT EXISTS status TEXT DEFAULT \'active\', ADD COLUMN IF NOT EXISTS code TEXT, ADD COLUMN IF NOT EXISTS created_at TEXT DEFAULT CURRENT_TIMESTAMP, ADD COLUMN IF NOT EXISTS last_refill_amount REAL, ADD COLUMN IF NOT EXISTS last_refill_at TEXT, ADD COLUMN IF NOT EXISTS last_refill_note TEXT',
+  'UPDATE gift_cards SET balance = COALESCE(balance, amount, 0) WHERE balance IS NULL',
+  'ALTER TABLE gift_cards ALTER COLUMN balance SET DEFAULT 0'
+];
+
+var schemaReady = false;
+var schemaPending = null;
+function ensureSchema() {
+  if (schemaReady) return Promise.resolve();
+  if (!schemaPending) {
+    schemaPending = (async function() {
+      if (!connectionString && allowSqliteFallback) {
+        openFallbackDb();
+      } else {
+        for (const statement of schemaStatements) await query(statement);
+        for (const migration of schemaMigrations) await query(migration);
+        const giftCardColumns = await query(
+          "SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=$1",
+          ['gift_cards']
+        );
+        const giftCardColumnNames = new Set(giftCardColumns.rows.map(function(column) { return column.column_name; }));
+        const countrySource = giftCardColumnNames.has('country_name') ? 'country_name' :
+          (giftCardColumnNames.has('country_flag') ? 'country_flag' : null);
+        if (countrySource) {
+          await query('UPDATE gift_cards SET country=COALESCE(country,' + countrySource + ') WHERE country IS NULL');
+        }
+        await ensureSocialAuthColumns();
+      }
+      schemaReady = true;
+    })().catch(function(err) {
+      schemaPending = null;
+      throw err;
+    });
+  }
+  return schemaPending;
+}
+
 async function ensureSocialAuthColumns() {
   if (!connectionString) return;
   try {
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS google_subject TEXT');
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id TEXT');
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider TEXT');
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_subject TEXT');
+    const migrations = [
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS google_subject TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider TEXT',
+      'ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_subject TEXT'
+    ];
+    for (const migration of migrations) {
+      await withRetry(() => pool.query(migration), 'social-auth-migration');
+    }
   } catch (err) {
     console.error('[DB] Could not migrate social auth columns:', err.message);
+    throw err;
   }
 }
 
-module.exports = { pool, query, testConnection, withRetry, prepare, openFallbackDb, ensureSocialAuthColumns };
+module.exports = { pool, query, testConnection, withRetry, prepare, withTransaction, openFallbackDb, ensureSocialAuthColumns, ensureSchema, isPostgresConnectionError };
 
-// ===== Startup connectivity self-test (runs on require, non-blocking) =====
-// Prints a clear verdict so you know immediately whether the DB is reachable.
-// This runs no matter which index.js version is loaded.
 testConnection()
   .then(function (info) {
     console.log('[DB] ✅ Connected to database "' + info.db + '" at ' + info.now);
   })
   .catch(function (err) {
-    postgresUnavailable = true;
+    if (isPostgresConnectionError(err)) postgresUnavailable = true;
     console.error('[DB] ❌ Cannot connect to database:', err.message);
     if (allowSqliteFallback) {
       openFallbackDb();

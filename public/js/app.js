@@ -1206,6 +1206,9 @@ var translations = {
 
 var currentLang = localStorage.getItem('language') || 'en';
 var langData = { en:{flag:'🇬🇧',label:'English'}, zh:{flag:'🇨🇳',label:'中文'}, ru:{flag:'🇷🇺',label:'Русский'} };
+var appOriginalTitle = document.title;
+var appDescriptionMeta = document.querySelector('meta[name="description"]');
+var appOriginalDescription = appDescriptionMeta ? appDescriptionMeta.content : '';
 
 function t(key) { return (translations[currentLang] && translations[currentLang][key]) || key; }
 
@@ -1234,6 +1237,8 @@ function applyTranslations() {
   var tr = translations[currentLang];
   if (!tr) return;
   document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : (currentLang === 'ru' ? 'ru' : 'en');
+  document.title = translateText(appOriginalTitle, tr);
+  if (appDescriptionMeta) appDescriptionMeta.content = translateText(appOriginalDescription, tr);
   document.querySelectorAll('[data-i18n]').forEach(function(el) {
     var k = el.getAttribute('data-i18n');
     el.textContent = tr[k] !== undefined ? tr[k] : (translations.en[k] !== undefined ? translations.en[k] : k);
@@ -1245,21 +1250,29 @@ function applyTranslations() {
     });
   });
   document.querySelectorAll('select option:not([data-i18n])').forEach(function(opt) {
-    var txt = canonicalText(opt.textContent.trim());
-    if (txt && tr[txt] !== undefined) opt.textContent = tr[txt];
+    translateElementValue(opt, 'textContent', opt.textContent, tr, function(value) {
+      opt.textContent = value;
+    });
   });
+  var attrI18nKeys = {
+    'aria-label': 'data-i18n-aria-label',
+    title: 'data-i18n-title',
+    placeholder: 'data-i18n-placeholder',
+    alt: 'data-i18n-alt'
+  };
   ['aria-label','title','placeholder','alt'].forEach(function(attr) {
     document.querySelectorAll('[' + attr + ']').forEach(function(el) {
       if (el.hasAttribute('data-notranslate')) return;
-      var raw = el.getAttribute(attr);
-      var translated = translateText(raw, tr);
-      if (translated !== raw) el.setAttribute(attr, translated);
+      if (el.hasAttribute(attrI18nKeys[attr])) return;
+      translateElementValue(el, attr, el.getAttribute(attr), tr, function(value) {
+        el.setAttribute(attr, value);
+      });
     });
   });
-  ultraScanTextNodes(tr, currentLang);
+  ultraScanTextNodes(tr);
 }
 
-function ultraScanTextNodes(tr, activeLang) {
+function ultraScanTextNodes(tr) {
   var root = document.documentElement;
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: function(node) {
@@ -1277,9 +1290,9 @@ function ultraScanTextNodes(tr, activeLang) {
   var node;
   while (node = walker.nextNode()) nodes.push(node);
   nodes.forEach(function(textNode) {
-    var original = textNode.textContent;
-    var result = translateText(original, tr);
-    if (result !== original) textNode.textContent = result;
+    translateElementValue(textNode, 'textContent', textNode.textContent, tr, function(value) {
+      textNode.textContent = value;
+    });
   });
 }
 
@@ -1368,53 +1381,63 @@ Object.assign(translations.ru, {
   'Help Center':'Центр помощи','General Questions':'Общие вопросы','Virtual Numbers':'Виртуальные номера','Rent Numbers':'Аренда номеров','eSIM Services':'Сервисы eSIM','Virtual Cards':'Виртуальные карты','About Us':'О нас','Terms of Service':'Условия обслуживания','Refund Policy':'Политика возврата','Privacy Policy':'Политика конфиденциальности','Contact Us':'Связаться с нами','Search for a question...':'Поиск по вопросам...','All categories':'Все категории','All Categories':'Все категории','Back':'Назад','Last updated: December 2026':'Последнее обновление: декабрь 2026','Close':'Закрыть','Send Message':'Отправить сообщение','Your name':'Ваше имя','Your email':'Ваш e-mail','Subject':'Тема','Message':'Сообщение','What is this about?':'Тема обращения','Write your message here...':'Напишите сообщение здесь...','Send message':'Отправить сообщение','Google':'Google','Apple':'Apple','Telegram':'Telegram','OR':'ИЛИ','Welcome back':'С возвращением','Create account':'Создать аккаунт','Remember me':'Запомнить меня','Forgot password?':'Забыли пароль?','Log in':'Войти','Log In':'Войти','Sign Up':'Регистрация','Sign in to your account':'Войдите в аккаунт','Create a password':'Создайте пароль','Confirm Password':'Подтверждение пароля','Name':'Имя','Email':'Электронная почта','Password':'Пароль','you@example.com':'you@example.com','Send reset link':'Отправить ссылку','Reset your password':'Сбросьте пароль','Send us a message and we\'ll get back to you.':'Отправьте нам сообщение — мы скоро ответим.','Message sent successfully':'Сообщение отправлено','Error sending message':'Не удалось отправить сообщение'
 });
 
-// Canonicalization and reversible translation helpers
-function getReverseTranslationMap() {
-  var reverse = {};
-  Object.keys(translations).forEach(function(lang) {
-    var dict = translations[lang];
-    Object.keys(dict).forEach(function(key) {
-      if (typeof dict[key] === 'string' && dict[key]) reverse[dict[key]] = key;
-    });
-  });
-  Object.keys(translations.en).forEach(function(key) { reverse[key] = key; });
-  return reverse;
-}
+Object.assign(translations.zh, {
+  'Welcome to':'欢迎来到','Your global digital services in one place.':'一站式畅享全球数字服务。',
+  'Sonverify — Virtual Phone Numbers & SMS Verification':'Sonverify — 虚拟电话号码与短信验证',
+  'Get temporary and rental virtual phone numbers for SMS verification. Fast, private, affordable. WhatsApp, Telegram, Facebook and 100+ services.':'获取用于短信验证的临时及租用虚拟号码。快速、私密、实惠，支持 WhatsApp、Telegram、Facebook 等 100 多项服务。',
+  'Account service is temporarily unavailable. Please try again later.':'账户服务暂时不可用，请稍后重试。',
+  'Unable to create account right now. Please try again.':'暂时无法创建账户，请重试。',
+  'Unable to sign in right now. Please try again.':'暂时无法登录，请重试。',
+  'Email already registered':'该邮箱已注册','Invalid email or password':'邮箱或密码错误',
+  'This account has no password set':'此账户尚未设置密码','All fields are required':'请填写所有必填项',
+  'Please enter a valid email address':'请输入有效的电子邮箱地址',
+  'Simple. Fast. Reliable.':'简单、快速、可靠。','Worldwide Coverage':'全球覆盖',
+  'Bank-Level Security':'银行级安全','Instant Activation':'即时启用',
+  'Sign in to continue to your Sonverify dashboard.':'登录以继续使用 Sonverify 控制面板。',
+  'Sign In':'登录','Sign Up':'注册','Continue with Google':'使用 Google 继续',
+  'Show password':'显示密码','New here?':'新用户？','Create an account':'创建账户',
+  'Your data is protected with bank-grade encryption.':'您的数据受到银行级加密保护。',
+  'Enter your password':'输入密码','Forgot password?':'忘记密码？',
+  'View notifications':'查看通知','Search services...':'搜索服务...'
+});
+Object.assign(translations.ru, {
+  'Welcome to':'Добро пожаловать в','Your global digital services in one place.':'Все цифровые услуги по всему миру в одном месте.',
+  'Sonverify — Virtual Phone Numbers & SMS Verification':'Sonverify — виртуальные номера и SMS-проверка',
+  'Get temporary and rental virtual phone numbers for SMS verification. Fast, private, affordable. WhatsApp, Telegram, Facebook and 100+ services.':'Получайте временные и арендуемые виртуальные номера для SMS-проверки. Быстро, конфиденциально и доступно: WhatsApp, Telegram, Facebook и ещё 100+ сервисов.',
+  'Account service is temporarily unavailable. Please try again later.':'Сервис аккаунтов временно недоступен. Повторите попытку позже.',
+  'Unable to create account right now. Please try again.':'Не удалось создать аккаунт. Повторите попытку.',
+  'Unable to sign in right now. Please try again.':'Не удалось войти. Повторите попытку.',
+  'Email already registered':'Этот адрес электронной почты уже зарегистрирован','Invalid email or password':'Неверный адрес электронной почты или пароль',
+  'This account has no password set':'Для этого аккаунта не задан пароль','All fields are required':'Заполните все обязательные поля',
+  'Please enter a valid email address':'Введите корректный адрес электронной почты',
+  'Simple. Fast. Reliable.':'Просто. Быстро. Надёжно.','Worldwide Coverage':'Весь мир',
+  'Bank-Level Security':'Банковский уровень защиты','Instant Activation':'Мгновенная активация',
+  'Sign in to continue to your Sonverify dashboard.':'Войдите, чтобы перейти в панель Sonverify.',
+  'Sign In':'Войти','Sign Up':'Регистрация','Continue with Google':'Продолжить с Google',
+  'Show password':'Показать пароль','New here?':'Впервые у нас?','Create an account':'Создать аккаунт',
+  'Your data is protected with bank-grade encryption.':'Ваши данные защищены банковским шифрованием.',
+  'Enter your password':'Введите пароль','Forgot password?':'Забыли пароль?',
+  'View notifications':'Просмотреть уведомления','Search services...':'Поиск сервисов...'
+});
 
-function canonicalText(text) {
-  if (typeof text !== 'string' || !text) return text;
-  var reverse = getReverseTranslationMap();
-  var values = Object.keys(reverse).sort(function(a, b) { return b.length - a.length; });
-  var result = text;
-  values.forEach(function(value) {
-    if (!value || value === reverse[value]) return;
-    if (result.indexOf(value) !== -1) result = result.split(value).join(reverse[value]);
-  });
-  return result;
+var translationOrigins = new WeakMap();
+
+function translateElementValue(element, slot, value, tr, update) {
+  var slots = translationOrigins.get(element) || {};
+  var state = slots[slot];
+  var original = state && state.translated === value ? state.original : value;
+  var translated = translateText(original, tr);
+  slots[slot] = { original: original, translated: translated };
+  translationOrigins.set(element, slots);
+  if (translated !== value) update(translated);
 }
 
 function translateText(text, tr) {
   if (typeof text !== 'string' || !text.trim()) return text;
-  var canonical = canonicalText(text);
-  var exact = tr[canonical.trim()];
+  var trimmed = text.trim();
+  var exact = tr[trimmed];
   if (exact !== undefined) {
-    var start = text.indexOf(canonical.trim());
-    if (start >= 0) {
-      return text.substring(0, start) + exact + text.substring(start + canonical.trim().length);
-    }
+    return text.substring(0, text.indexOf(trimmed)) + exact + text.substring(text.indexOf(trimmed) + trimmed.length);
   }
-  var keys = Object.keys(tr).sort(function(a, b) { return b.length - a.length; });
-  var result = canonical;
-  keys.forEach(function(key) {
-    var value = tr[key];
-    if (typeof value !== 'string' || !value || result.indexOf(key) === -1) return;
-    if (key.length > 4 || /[\u0400-\u04ff\u4e00-\u9fff]/.test(key)) {
-      result = result.split(key).join(value);
-    } else {
-      var escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      var regex = new RegExp('\\b' + escaped + '\\b', 'gi');
-      if (regex.test(result)) result = result.replace(regex, value);
-    }
-  });
-  return result;
+  return text;
 }
