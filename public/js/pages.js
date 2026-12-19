@@ -922,12 +922,12 @@ function renderNumbersPage(main) {
 
   var activeNumbersHTML = totalActive > 0
     ? visibleNumbers.map(renderActiveNumberCard).join('')
-    : '<div style="padding:22px;border:1px dashed var(--border);border-radius:14px;color:var(--text-secondary);font-size:14px;">No active numbers yet. Buy one from below.</div>';
+    : '<div style="padding:22px;border:1px dashed var(--border);border-radius:14px;color:var(--text-secondary);font-size:14px;">' + t('No active numbers yet. Buy one from below.') + '</div>';
 
     var serviceGridHTML = '<div id="mobileServiceGridWrapper" style="margin-bottom:28px;">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
       '<h2 style="font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;">' +
-        '<i class="fas fa-shopping-cart" style="color:var(--accent);font-size:16px;"></i> Get Virtual Number</h2>' +
+        '<i class="fas fa-shopping-cart" style="color:var(--accent);font-size:16px;"></i> ' + t('Get Virtual Number') + '</h2>' +
     '</div>' +
     '<div id="mobileServiceGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;">' +
       getDashboardServiceListHTML() +
@@ -940,7 +940,7 @@ function renderNumbersPage(main) {
         'style="display:inline-flex;align-items:center;gap:6px;padding:8px 20px;background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:inherit;" ' +
         'onmouseover="this.style.background=\'var(--accent)\';this.style.color=\'#fff\'" ' +
         'onmouseout="this.style.background=\'var(--accent-dim)\';this.style.color=\'var(--accent)\'">' +
-        '<i class="fas fa-chevron-down"></i> Browse Services Below' +
+        '<i class="fas fa-chevron-down"></i> ' + t('Browse Services Below') +
       '</button>' +
     '</div>' : '';
 
@@ -948,8 +948,8 @@ function renderNumbersPage(main) {
     '<div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
         '<h2 style="font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;">' +
-          '<i class="fas fa-phone-alt" style="color:var(--accent);font-size:15px;"></i> Active Numbers</h2>' +
-        '<span style="font-size:12px;padding:3px 10px;border-radius:8px;font-weight:600;background:var(--cent-dim);color:var(--accent);">' + totalActive + ' active</span>' +
+          '<i class="fas fa-phone-alt" style="color:var(--accent);font-size:15px;"></i> ' + t('Active Numbers') + '</h2>' +
+        '<span style="font-size:12px;padding:3px 10px;border-radius:8px;font-weight:600;background:var(--cent-dim);color:var(--accent);">' + t('Active count').replace('{count}', String(totalActive)) + '</span>' +
       '</div>' +
       '<div style="display:flex;flex-direction:column;gap:12px;">' + activeNumbersHTML + '</div>' +
       scrollDownBtn +
@@ -959,23 +959,23 @@ function renderNumbersPage(main) {
   var infoSectionsHTML = 
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:28px;">' +
       '<div style="background:rgba(13,155,122,0.08);border:1px solid rgba(13,155,122,0.2);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm);">' +
-        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">No Cancellations Within 45s</h3>' +
-        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">Orders cannot be canceled within 45 seconds after a number is purchased.</p>' +
+        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">' + t('No Cancellations Within 45s') + '</h3>' +
+        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">' + t('Orders cannot be canceled within 45 seconds after a number is purchased.') + '</p>' +
       '</div>' +
       '<div style="background:rgba(13,155,122,0.08);border:1px solid rgba(13,155,122,0.2);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm);">' +
-        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">SMS Not Received?</h3>' +
-        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">Try removing the country code from the number and attempt again.</p>' +
+        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">' + t('SMS Not Received?') + '</h3>' +
+        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">' + t('Try removing the country code from the number and attempt again.') + '</p>' +
       '</div>' +
       '<div style="background:rgba(13,155,122,0.08);border:1px solid rgba(13,155,122,0.2);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm);">' +
-        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">Automatic Refunds</h3>' +
-        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">Funds are automatically refunded if the number expires without receiving a code.</p>' +
+        '<h3 style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--accent);">' + t('Automatic Refunds') + '</h3>' +
+        '<p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">' + t('Funds are automatically refunded if the number expires without receiving a code.') + '</p>' +
       '</div>' +
     '</div>' +
     '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:28px;box-shadow:var(--shadow-sm);margin-bottom:28px;">' +
-      '<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">Why use temporary phone numbers</h2>' +
-      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;">When creating accounts, most websites require a valid mobile number. Temporary numbers let you create and manage multiple accounts without limitations.</p>' +
-      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;"><strong>Protect your privacy</strong> — Your personal phone number can reveal sensitive details. Using temporary numbers helps keep your identity secure.</p>' +
-      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;"><strong>Bypass regional restrictions</strong> — Temporary numbers from different countries allow you to register on platforms without geographic barriers.</p>' +
+      '<h2 style="font-size:22px;font-weight:700;margin-bottom:16px;">' + t('Why use temporary phone numbers') + '</h2>' +
+      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;">' + t('When creating accounts, most websites require a valid mobile number. Temporary numbers let you create and manage multiple accounts without limitations.') + '</p>' +
+      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;margin-bottom:14px;"><strong>' + t('Protect your privacy') + '</strong> — ' + t('Your personal phone number can reveal sensitive details. Using temporary numbers helps keep your identity secure.') + '</p>' +
+      '<p style="font-size:14px;color:var(--text-secondary);line-height:1.8;"><strong>' + t('Bypass regional restrictions') + '</strong> — ' + t('Temporary numbers from different countries allow you to register on platforms without geographic barriers.') + '</p>' +
     '</div>';
 
   // ===== NEW WALLET-STYLE HOME =====
